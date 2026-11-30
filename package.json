@@ -41,7 +41,7 @@
 		"zustand": "5.1.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.9",
 		"@remotion/cli": "4.0.547",
 		"@remotion/google-fonts": "4.0.547",
 		"@tailwindcss/postcss": "4",
