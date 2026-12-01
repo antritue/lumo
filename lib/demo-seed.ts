@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { useOverviewStore } from "@/components/dashboard/overview/store";
 import { usePropertyServicesStore } from "@/components/dashboard/properties/property-services-store";
 import { usePropertiesStore } from "@/components/dashboard/properties/store";
 import type {
@@ -47,6 +48,7 @@ interface SeedTexts {
 	wifi: string;
 	cleaning: string;
 	parking: string;
+	vehicle: string;
 	kwh: string;
 	m3: string;
 	tenantNotes: [string, string];
@@ -58,13 +60,14 @@ interface SeedAmounts {
 	waterUnitA: number;
 	netFlatA: number;
 	cleanFlatA: number;
-	parkFlatA: number;
+	parkUnitA: number;
 	elecUnitB: number;
 	waterUnitB: number;
 	netFlatB: number;
 	cleanFlatB: number;
 	pay101ElecUsage: number;
 	pay101WaterUsage: number;
+	pay101ParkUsage: number;
 	pay102ElecUsage: number;
 	pay102WaterUsage: number;
 	pay201ElecUsage: number;
@@ -89,6 +92,7 @@ const EN_TEXTS: SeedTexts = {
 	wifi: "WiFi",
 	cleaning: "Cleaning",
 	parking: "Parking",
+	vehicle: "vehicle",
 	kwh: "kWh",
 	m3: "m³",
 	tenantNotes: ["Lease renewed in June", "Moved out last month"],
@@ -110,6 +114,7 @@ const VI_TEXTS: SeedTexts = {
 	wifi: "WiFi",
 	cleaning: "Vệ sinh",
 	parking: "Giữ xe",
+	vehicle: "xe",
 	kwh: "kWh",
 	m3: "m³",
 	tenantNotes: ["Đã gia hạn hợp đồng tháng 6", "Đã chuyển đi tháng trước"],
@@ -121,13 +126,14 @@ const VND_AMOUNTS: SeedAmounts = {
 	waterUnitA: 25000,
 	netFlatA: 150000,
 	cleanFlatA: 150000,
-	parkFlatA: 100000,
+	parkUnitA: 100000,
 	elecUnitB: 4000,
 	waterUnitB: 25000,
 	netFlatB: 150000,
 	cleanFlatB: 200000,
 	pay101ElecUsage: 100,
 	pay101WaterUsage: 10,
+	pay101ParkUsage: 1,
 	pay102ElecUsage: 100,
 	pay102WaterUsage: 14,
 	pay201ElecUsage: 100,
@@ -190,10 +196,11 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				id: "demo-svc-park-a",
 				propertyId: "demo-prop-a",
 				serviceName: t.parking,
-				unitLabel: null,
-				pricingType: "flat",
-				flatAmount: a.parkFlatA,
-				unitPrice: null,
+				unitLabel: t.vehicle,
+				pricingType: "variable",
+				flatAmount: null,
+				isMetered: false,
+				unitPrice: a.parkUnitA,
 			},
 		],
 		"demo-prop-b": [
@@ -330,6 +337,14 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		flatAmount: number;
 	}
 
+	interface CountedChargeInput {
+		serviceId: string;
+		serviceName: string;
+		unitLabel: string;
+		unitPrice: number;
+		usage: number;
+	}
+
 	const variable = ({
 		serviceId,
 		serviceName,
@@ -366,6 +381,26 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		total: flatAmount,
 	});
 
+	const counted = ({
+		serviceId,
+		serviceName,
+		unitLabel,
+		unitPrice,
+		usage,
+	}: CountedChargeInput): ServiceCharge => ({
+		serviceId,
+		serviceName,
+		pricingType: "variable",
+		unitLabel,
+		unitPrice,
+		flatAmount: null,
+		usage,
+		isMetered: false,
+		previousReading: null,
+		currentReading: null,
+		total: round2(usage * unitPrice),
+	});
+
 	const serviceChargesByPaymentId: Record<string, ServiceCharge[]> = {
 		"demo-pay-101": [
 			variable({
@@ -394,10 +429,12 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				serviceName: t.cleaning,
 				flatAmount: a.cleanFlatA,
 			}),
-			flat({
+			counted({
 				serviceId: "demo-svc-park-a",
 				serviceName: t.parking,
-				flatAmount: a.parkFlatA,
+				unitLabel: t.vehicle,
+				unitPrice: a.parkUnitA,
+				usage: a.pay101ParkUsage,
 			}),
 		],
 		"demo-pay-102": [
@@ -603,10 +640,12 @@ export function isDemoSeeded(): boolean {
 	return properties.length > 0 && rooms.length > 0;
 }
 
+let seededLocale: Locale | null = null;
+
 export function seedDemoStoresIfEmpty(locale: Locale = "en"): void {
 	const user = useAuthStore.getState().user;
 	if (user) return;
-	if (isDemoSeeded()) return;
+	if (isDemoSeeded() && seededLocale === locale) return;
 
 	const seed = buildDemoSeed(getCurrentPeriod(), locale);
 
@@ -650,4 +689,11 @@ export function seedDemoStoresIfEmpty(locale: Locale = "en"): void {
 		hasTenantsFetched: true,
 		isTenantsFetchFailed: false,
 	});
+
+	seededLocale = locale;
+
+	const overview = useOverviewStore.getState();
+	if (overview.hasOverviewFetched && overview.period) {
+		void overview.fetchOverview(overview.period);
+	}
 }
