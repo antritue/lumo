@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/constants";
 
-export interface PromoCopy {
+interface PromoCopy {
 	painEyebrow: string;
 	painHeadline: [string, string];
 	pageHeaderTitle: string;

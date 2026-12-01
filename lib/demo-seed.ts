@@ -21,7 +21,7 @@ import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import type { Tenant } from "@/components/dashboard/tenants/types";
 import type { Locale } from "./constants";
 
-export interface DemoSeed {
+interface DemoSeed {
 	period: string;
 	properties: Property[];
 	propertyServicesByPropertyId: Record<string, PropertyService[]>;

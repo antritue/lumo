@@ -8,7 +8,7 @@ import { CURRENCY_CODE } from "@/lib/constants";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { ServiceCharge } from "./types";
 
-export type ReadingField = "previousReading" | "currentReading";
+type ReadingField = "previousReading" | "currentReading";
 export type EditableField = "flatAmount" | "usage" | ReadingField;
 export type ReadingErrorKey = "readingRequired" | "readingInvalid";
 

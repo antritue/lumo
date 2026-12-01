@@ -9,7 +9,7 @@ export interface TenantListItem {
 	propertyName?: string;
 }
 
-export interface TenantListSelection {
+interface TenantListSelection {
 	items: TenantListItem[];
 	counts: Record<TenantTab, number>;
 }

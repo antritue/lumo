@@ -1,6 +1,6 @@
 import type { Locale } from "./constants";
 
-export interface PromoAssets {
+interface PromoAssets {
 	video: string;
 	poster: string;
 }

@@ -21,7 +21,7 @@ const POLAR_PRODUCT_IDS = {
 	lifetime: process.env.POLAR_PRODUCT_ID_LIFETIME,
 } as const;
 
-export type PolarTier = keyof typeof POLAR_PRODUCT_IDS;
+type PolarTier = keyof typeof POLAR_PRODUCT_IDS;
 
 export function getPolarProductId(tier: PolarTier): string {
 	const id = POLAR_PRODUCT_IDS[tier];
