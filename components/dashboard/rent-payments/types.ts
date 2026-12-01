@@ -18,5 +18,8 @@ export interface ServiceCharge {
 	unitPrice?: number | null;
 	flatAmount?: number | null;
 	usage?: number | null;
+	isMetered?: boolean;
+	previousReading?: number | null;
+	currentReading?: number | null;
 	total: number;
 }

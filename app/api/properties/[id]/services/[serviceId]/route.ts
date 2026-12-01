@@ -38,8 +38,14 @@ export async function updatePropertyService(
 			);
 		}
 
-		const { serviceName, unitLabel, pricingType, flatAmount, unitPrice } =
-			validation.data;
+		const {
+			serviceName,
+			unitLabel,
+			pricingType,
+			flatAmount,
+			unitPrice,
+			isMetered,
+		} = validation.data;
 
 		const updateData: Record<string, unknown> = {};
 		if (serviceName !== undefined) updateData.service_name = serviceName;
@@ -47,6 +53,7 @@ export async function updatePropertyService(
 		if (pricingType !== undefined) updateData.pricing_type = pricingType;
 		if (flatAmount !== undefined) updateData.flat_amount = flatAmount;
 		if (unitPrice !== undefined) updateData.unit_price = unitPrice;
+		if (isMetered !== undefined) updateData.is_metered = isMetered;
 
 		if (Object.keys(updateData).length === 0) {
 			const { data, error } = await supabase

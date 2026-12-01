@@ -57,6 +57,7 @@ erDiagram
         uuid user_id FK
         text service_name
         text pricing_type
+        boolean is_metered
         text unit_label
         numeric flat_amount
         numeric unit_price
@@ -85,9 +86,12 @@ erDiagram
         uuid user_id FK
         text service_name
         text pricing_type
+        boolean is_metered
         text unit_label
         numeric unit_price
         numeric flat_amount
+        numeric previous_reading
+        numeric current_reading
         numeric usage
         numeric total
     }
@@ -151,16 +155,17 @@ Stores tenant contact records. A tenant is either active (assigned to a room) or
 
 Stores property-level service configurations (the master catalog). Each row defines a service assigned to a property with its own name, pricing type, and amount. Rooms inherit these services by default; room-level rows in `room_service_overrides` only exist when a room deviates from the property default.
 
-| Key  | Column         | Type      | Description                                                  |
-| :--- | :------------- | :-------- | :----------------------------------------------------------- |
-| `PK` | `id`           | `uuid`    | Primary Key (Default: `gen_random_uuid()`)                   |
-| `FK` | `property_id`  | `uuid`    | Foreign Key to `properties(id)`. Cascades on delete.         |
-| `FK` | `user_id`      | `uuid`    | Foreign Key to `auth.users(id)`.                             |
-|      | `service_name` | `text`    | The display name of the service (e.g. "Electricity").        |
-|      | `pricing_type` | `text`    | `'flat'` or `'variable'`.                                    |
-|      | `unit_label`   | `text`    | Optional unit label for variable pricing (e.g. "kWh", "m³"). |
-|      | `flat_amount`  | `numeric` | Optional flat monthly fee.                                   |
-|      | `unit_price`   | `numeric` | Optional price per unit for variable services.               |
+| Key  | Column         | Type      | Description                                                                 |
+| :--- | :------------- | :-------- | :-------------------------------------------------------------------------- |
+| `PK` | `id`           | `uuid`    | Primary Key (Default: `gen_random_uuid()`)                                  |
+| `FK` | `property_id`  | `uuid`    | Foreign Key to `properties(id)`. Cascades on delete.                        |
+| `FK` | `user_id`      | `uuid`    | Foreign Key to `auth.users(id)`.                                            |
+|      | `service_name` | `text`    | The display name of the service (e.g. "Electricity").                       |
+|      | `pricing_type` | `text`    | `'flat'` or `'variable'`.                                                   |
+|      | `is_metered`   | `boolean` | Whether variable usage is derived from meter readings. Defaults to `false`. |
+|      | `unit_label`   | `text`    | Optional unit label for variable pricing (e.g. "kWh", "m³").                |
+|      | `flat_amount`  | `numeric` | Optional flat monthly fee.                                                  |
+|      | `unit_price`   | `numeric` | Optional price per unit for variable services.                              |
 
 Unique constraint on `(property_id, service_name)`.
 
@@ -201,19 +206,27 @@ Unique constraint on `(room_id, period)`.
 
 Stores service charge line items associated with a rent payment.
 
-| Key  | Column            | Type      | Description                                                                |
-| :--- | :---------------- | :-------- | :------------------------------------------------------------------------- |
-| `PK` | `id`              | `uuid`    | Primary Key (Default: `gen_random_uuid()`)                                 |
-| `FK` | `rent_payment_id` | `uuid`    | Foreign Key to `rent_payments(id)`. Cascades on delete.                    |
-|      | `service_id`      | `text`    | Text snapshot of the service reference at charge time (not a foreign key). |
-| `FK` | `user_id`         | `uuid`    | Foreign Key to `auth.users(id)`.                                           |
-|      | `service_name`    | `text`    | The display name of the service.                                           |
-|      | `pricing_type`    | `text`    | `'flat'` or `'variable'`.                                                  |
-|      | `unit_label`      | `text`    | Optional unit label for variable pricing (e.g. "kWh").                     |
-|      | `unit_price`      | `numeric` | Optional price per unit.                                                   |
-|      | `flat_amount`     | `numeric` | Optional flat fee.                                                         |
-|      | `usage`           | `numeric` | Optional usage amount for variable pricing.                                |
-|      | `total`           | `numeric` | Computed total for this charge line.                                       |
+| Key  | Column             | Type      | Description                                                                |
+| :--- | :----------------- | :-------- | :------------------------------------------------------------------------- |
+| `PK` | `id`               | `uuid`    | Primary Key (Default: `gen_random_uuid()`)                                 |
+| `FK` | `rent_payment_id`  | `uuid`    | Foreign Key to `rent_payments(id)`. Cascades on delete.                    |
+|      | `service_id`       | `text`    | Text snapshot of the service reference at charge time (not a foreign key). |
+| `FK` | `user_id`          | `uuid`    | Foreign Key to `auth.users(id)`.                                           |
+|      | `service_name`     | `text`    | The display name of the service.                                           |
+|      | `pricing_type`     | `text`    | `'flat'` or `'variable'`.                                                  |
+|      | `is_metered`       | `boolean` | Whether this charge is based on meter readings. Defaults to `false`.       |
+|      | `previous_reading` | `numeric` | Optional previous meter reading for metered charges.                       |
+|      | `current_reading`  | `numeric` | Optional current meter reading for metered charges.                        |
+|      | `unit_label`       | `text`    | Optional unit label for variable pricing (e.g. "kWh").                     |
+|      | `unit_price`       | `numeric` | Optional price per unit.                                                   |
+|      | `flat_amount`      | `numeric` | Optional flat fee.                                                         |
+|      | `usage`            | `numeric` | Optional usage amount for variable pricing.                                |
+|      | `total`            | `numeric` | Computed total for this charge line.                                       |
+
+For metered variable charges, both readings are required; the server derives
+`usage = current_reading - previous_reading` and `total = usage * unit_price`,
+and requires `current_reading >= previous_reading`. Non-metered charges keep
+`is_metered = false` and both reading columns null.
 
 ### `user_entitlements`
 

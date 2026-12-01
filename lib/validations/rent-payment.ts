@@ -23,5 +23,8 @@ export const rentPaymentChargesSchema = z.array(
 		unitPrice: z.number().nonnegative().optional().nullable(),
 		flatAmount: z.number().nonnegative().optional().nullable(),
 		usage: z.number().nonnegative().optional().nullable(),
+		isMetered: z.boolean().optional().default(false),
+		previousReading: z.number().nonnegative().optional().nullable(),
+		currentReading: z.number().nonnegative().optional().nullable(),
 	}),
 );

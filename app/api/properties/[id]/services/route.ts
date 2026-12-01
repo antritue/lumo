@@ -77,14 +77,21 @@ export async function createPropertyService(
 			);
 		}
 
-		const { serviceName, unitLabel, pricingType, flatAmount, unitPrice } =
-			validation.data;
+		const {
+			serviceName,
+			unitLabel,
+			pricingType,
+			flatAmount,
+			unitPrice,
+			isMetered,
+		} = validation.data;
 
 		const row: Record<string, unknown> = {
 			property_id: propertyId,
 			service_name: serviceName,
 			user_id: user.id,
 			pricing_type: pricingType,
+			is_metered: isMetered ?? false,
 		};
 		if (unitLabel !== undefined) row.unit_label = unitLabel;
 		if (flatAmount !== undefined) row.flat_amount = flatAmount;

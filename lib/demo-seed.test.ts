@@ -138,6 +138,14 @@ describe("buildDemoSeedEn", () => {
 						(charge.usage ?? 0) * (charge.unitPrice ?? 0),
 						2,
 					);
+					if (charge.isMetered) {
+						expect(charge.previousReading).not.toBeNull();
+						expect(charge.currentReading).not.toBeNull();
+						expect(charge.usage).toBeCloseTo(
+							(charge.currentReading ?? 0) - (charge.previousReading ?? 0),
+							2,
+						);
+					}
 				} else {
 					expect(charge.total).toBe(charge.flatAmount);
 				}
@@ -185,6 +193,25 @@ describe("buildDemoSeedEn", () => {
 		expect(parking?.isOverridden).toBe(true);
 
 		expect(seed.roomPropertyMap["demo-room-102"]).toBe("demo-prop-a");
+	});
+
+	it("inherits metered flags onto effective room services", () => {
+		const seed = buildDemoSeedEn(PERIOD);
+		const roomServices = seed.roomServicesByRoomId["demo-room-101"];
+
+		const elec = roomServices.find(
+			(s) => s.propertyServiceId === "demo-svc-elec-a",
+		);
+		const water = roomServices.find(
+			(s) => s.propertyServiceId === "demo-svc-water-a",
+		);
+		const wifi = roomServices.find(
+			(s) => s.propertyServiceId === "demo-svc-net-a",
+		);
+
+		expect(elec?.isMetered).toBe(true);
+		expect(water?.isMetered).toBe(true);
+		expect(wifi?.isMetered).toBe(false);
 	});
 
 	it.each(["en", "vi"] as const)(

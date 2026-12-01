@@ -1,21 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import {
+	calculateChargeValues,
+	hasLowerCurrentReading,
+	hasMissingMeterReading,
+} from "@/components/dashboard/rent-payments/service-charges";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
 import { rentPaymentChargesSchema } from "@/lib/validations/rent-payment";
-
-function calculateChargeTotal(
-	pricingType: string,
-	flatAmount?: number | null,
-	usage?: number | null,
-	unitPrice?: number | null,
-): number {
-	if (pricingType === "flat") {
-		return flatAmount ?? 0;
-	}
-	return (usage ?? 0) * (unitPrice ?? 0);
-}
 
 async function listPaymentServiceCharges(
 	_request: NextRequest,
@@ -104,27 +97,47 @@ async function updatePaymentServiceCharges(
 			return NextResponse.json({ error: "Payment not found" }, { status: 404 });
 		}
 
+		for (const charge of charges) {
+			if (hasMissingMeterReading(charge)) {
+				return NextResponse.json(
+					{ error: "Meter readings are required for metered services" },
+					{ status: 400 },
+				);
+			}
+			if (hasLowerCurrentReading(charge)) {
+				return NextResponse.json(
+					{ error: "Current reading cannot be lower than previous reading" },
+					{ status: 400 },
+				);
+			}
+		}
+
 		if (charges.length > 0) {
 			const { error: upsertError } = await supabase
 				.from(DATABASE_TABLES.RENT_PAYMENT_CHARGES)
 				.upsert(
-					charges.map((charge) => ({
-						rent_payment_id: paymentId,
-						user_id: user.id,
-						service_id: charge.serviceId,
-						service_name: charge.serviceName,
-						pricing_type: charge.pricingType,
-						unit_label: charge.unitLabel,
-						unit_price: charge.unitPrice,
-						flat_amount: charge.flatAmount,
-						usage: charge.usage,
-						total: calculateChargeTotal(
-							charge.pricingType,
-							charge.flatAmount,
-							charge.usage,
-							charge.unitPrice,
-						),
-					})),
+					charges.map((charge) => {
+						const { usage, total } = calculateChargeValues(charge);
+						return {
+							rent_payment_id: paymentId,
+							user_id: user.id,
+							service_id: charge.serviceId,
+							service_name: charge.serviceName,
+							pricing_type: charge.pricingType,
+							unit_label: charge.unitLabel,
+							unit_price: charge.unitPrice,
+							flat_amount: charge.flatAmount,
+							usage,
+							is_metered: charge.isMetered ?? false,
+							previous_reading: charge.isMetered
+								? (charge.previousReading ?? null)
+								: null,
+							current_reading: charge.isMetered
+								? (charge.currentReading ?? null)
+								: null,
+							total,
+						};
+					}),
 					{ onConflict: "rent_payment_id, service_id" },
 				);
 

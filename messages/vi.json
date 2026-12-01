@@ -293,6 +293,9 @@
 			"flatAmountPlaceholder": "Số tiền hàng tháng",
 			"unitPricePlaceholder": "Đơn giá",
 			"unitLabel": "Đơn vị",
+			"metered": "Tính theo chỉ số đồng hồ",
+			"meteredInfoLabel": "Hướng dẫn chỉ số đồng hồ",
+			"meteredTooltip": "Chỉ áp dụng cho dịch vụ theo số lượng. Mỗi kỳ, bạn nhập chỉ số đầu và chỉ số cuối, hệ thống sẽ tự tính lượng dùng và thành tiền. Chỉ số đầu được tự điền từ kỳ trước.",
 			"errors": {
 				"create": {
 					"title": "Thêm dịch vụ thất bại",
@@ -498,6 +501,11 @@
 			"usage": "Số lượng",
 			"flat": "Cố định",
 			"unit": "đơn vị",
+			"previousReading": "Chỉ số đầu",
+			"currentReading": "Chỉ số cuối",
+			"readingInvalid": "Chỉ số cuối nhỏ hơn chỉ số đầu",
+			"readingRequired": "Cần nhập cả hai chỉ số",
+			"chargeAmount": "Số tiền dịch vụ",
 			"form": {
 				"period": "Tháng thanh toán",
 				"amount": "Số tiền",

@@ -221,6 +221,44 @@ describe("POST /api/properties/[id]/services", () => {
 		});
 	});
 
+	it("persists is_metered when creating a metered service", async () => {
+		mockAuthenticatedUser();
+		mockInsert.mockReturnValue({
+			select: () => ({
+				single: vi.fn().mockResolvedValue({
+					data: {
+						id: "ps-3",
+						property_id: PROP_ID,
+						user_id: USER_ID,
+						service_name: "Electricity",
+						pricing_type: "variable",
+						unit_price: 3500,
+						unit_label: "kWh",
+						flat_amount: null,
+						is_metered: true,
+					},
+					error: null,
+				}),
+			}),
+		});
+
+		const req = createRequest({
+			serviceName: "Electricity",
+			pricingType: "variable",
+			unitPrice: 3500,
+			unitLabel: "kWh",
+			isMetered: true,
+		});
+		const res = await createPropertyService(req, createParams(PROP_ID));
+		const data = await res.json();
+
+		expect(res.status).toBe(201);
+		expect(data.isMetered).toBe(true);
+		expect(mockInsert).toHaveBeenCalledWith(
+			expect.objectContaining({ is_metered: true }),
+		);
+	});
+
 	it("should return 401 when user is not authenticated", async () => {
 		mockUnauthenticated();
 
