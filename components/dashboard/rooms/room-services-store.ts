@@ -107,9 +107,7 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 						set((state) => ({
 							roomServicesByRoomId: {
 								...state.roomServicesByRoomId,
-								[roomId]: propertyServices
-									.map(buildInheritedService)
-									.sort((a, b) => a.serviceName.localeCompare(b.serviceName)),
+								[roomId]: propertyServices.map(buildInheritedService),
 							},
 							roomPropertyMap: {
 								...state.roomPropertyMap,

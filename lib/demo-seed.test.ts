@@ -195,6 +195,36 @@ describe("buildDemoSeedEn", () => {
 		expect(seed.roomPropertyMap["demo-room-102"]).toBe("demo-prop-a");
 	});
 
+	it.each([
+		["en", "vehicle"],
+		["vi", "xe"],
+	] as const)(
+		"makes parking a counted variable service (%s)",
+		(locale, vehicleLabel) => {
+			const seed = buildDemoSeed(PERIOD, locale);
+
+			const parking = seed.propertyServicesByPropertyId["demo-prop-a"].find(
+				(s) => s.id === "demo-svc-park-a",
+			);
+			expect(parking?.pricingType).toBe("variable");
+			expect(parking?.unitLabel).toBe(vehicleLabel);
+			expect(parking?.flatAmount).toBeNull();
+			expect(parking?.unitPrice).not.toBeNull();
+			expect(parking?.isMetered).toBe(false);
+
+			const charge = seed.serviceChargesByPaymentId["demo-pay-101"].find(
+				(c) => c.serviceId === "demo-svc-park-a",
+			);
+			expect(charge?.pricingType).toBe("variable");
+			expect(charge?.isMetered).toBe(false);
+			expect(charge?.usage).toBeGreaterThan(0);
+			expect(charge?.total).toBeCloseTo(
+				(charge?.usage ?? 0) * (charge?.unitPrice ?? 0),
+				2,
+			);
+		},
+	);
+
 	it("inherits metered flags onto effective room services", () => {
 		const seed = buildDemoSeedEn(PERIOD);
 		const roomServices = seed.roomServicesByRoomId["demo-room-101"];
@@ -354,13 +384,45 @@ describe("seedDemoStoresIfEmpty", () => {
 		expect(isDemoSeeded()).toBe(false);
 	});
 
-	it("does not overwrite existing data or switch locale mid-session", () => {
+	it("re-seeds localized demo data when the locale changes", () => {
 		seedDemoStoresIfEmpty("en");
+		expect(useRoomsStore.getState().rooms[0].name).toBe("Room 101");
+		expect(
+			usePropertyServicesStore
+				.getState()
+				.propertyServicesByPropertyId["demo-prop-a"].find(
+					(s) => s.id === "demo-svc-park-a",
+				)?.unitLabel,
+		).toBe("vehicle");
+
 		seedDemoStoresIfEmpty("vi");
 
-		// First-seeded EN data is kept
-		expect(usePropertiesStore.getState().properties[0].name).toContain(
-			"Vinhomes",
+		expect(useRoomsStore.getState().rooms[0].name).toBe("P.101");
+		expect(usePropertiesStore.getState().properties[1].name).toBe(
+			"Masteri Thảo Điền",
 		);
+		expect(
+			usePropertyServicesStore
+				.getState()
+				.propertyServicesByPropertyId["demo-prop-a"].find(
+					(s) => s.id === "demo-svc-park-a",
+				)?.unitLabel,
+		).toBe("xe");
+	});
+
+	it("does not overwrite demo data when the locale is unchanged", () => {
+		seedDemoStoresIfEmpty("en");
+		usePropertiesStore.setState({
+			properties: [
+				...usePropertiesStore.getState().properties,
+				{ id: "extra", userId: "", name: "Extra" },
+			],
+		});
+
+		seedDemoStoresIfEmpty("en");
+
+		expect(
+			usePropertiesStore.getState().properties.some((p) => p.id === "extra"),
+		).toBe(true);
 	});
 });
