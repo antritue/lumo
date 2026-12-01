@@ -315,6 +315,15 @@ components:
                 type: string
               pricingType:
                 type: string
+              isMetered:
+                type: boolean
+                default: false
+              previousReading:
+                type: ["number", "null"]
+                minimum: 0
+              currentReading:
+                type: ["number", "null"]
+                minimum: 0
               unitLabel:
                 type: ["string", "null"]
               unitPrice:
@@ -358,6 +367,15 @@ components:
         pricingType:
           type: string
           enum: [flat, variable]
+        isMetered:
+          type: boolean
+          default: false
+        previousReading:
+          type: ["number", "null"]
+          minimum: 0
+        currentReading:
+          type: ["number", "null"]
+          minimum: 0
         unitLabel:
           type: ["string", "null"]
         unitPrice:
@@ -374,6 +392,7 @@ components:
         - serviceId
         - serviceName
         - pricingType
+        - isMetered
         - total
 
     RentPaymentChargeInput:
@@ -386,6 +405,15 @@ components:
         pricingType:
           type: string
           enum: [flat, variable]
+        isMetered:
+          type: boolean
+          default: false
+        previousReading:
+          type: ["number", "null"]
+          minimum: 0
+        currentReading:
+          type: ["number", "null"]
+          minimum: 0
         unitLabel:
           type: ["string", "null"]
         unitPrice:
@@ -421,6 +449,9 @@ components:
         pricingType:
           type: string
           enum: [flat, variable]
+        isMetered:
+          type: boolean
+          default: false
         flatAmount:
           type: ["number", "null"]
           minimum: 0
@@ -443,6 +474,9 @@ components:
         pricingType:
           type: string
           enum: [flat, variable]
+        isMetered:
+          type: boolean
+          default: false
         flatAmount:
           type: ["number", "null"]
           minimum: 0
@@ -450,7 +484,6 @@ components:
           type: ["number", "null"]
           minimum: 0
       required:
-        - serviceId
         - serviceName
         - pricingType
 
@@ -464,6 +497,8 @@ components:
         pricingType:
           type: ["string", "null"]
           enum: [flat, variable]
+        isMetered:
+          type: boolean
         flatAmount:
           type: ["number", "null"]
           minimum: 0
@@ -1442,7 +1477,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/RentPaymentCharge"
         "400":
-          description: Validation error
+          description: Validation error, including missing meter readings or current reading lower than previous reading
           content:
             application/json:
               schema:

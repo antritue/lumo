@@ -31,6 +31,7 @@ const mockEffectiveService = (
 	pricingType: "variable",
 	flatAmount: null,
 	unitPrice: 0.12,
+	isMetered: false,
 	isOverridden: false,
 	isEnabled: true,
 	...overrides,

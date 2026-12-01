@@ -44,6 +44,7 @@ const buildInheritedService = (
 	pricingType: propertyService.pricingType,
 	flatAmount: propertyService.flatAmount,
 	unitPrice: propertyService.unitPrice,
+	isMetered: propertyService.isMetered ?? false,
 	isEnabled: true,
 	isOverridden: false,
 });
@@ -161,6 +162,7 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 									pricingType: ps.pricingType,
 									flatAmount: override?.custom_flat_amount ?? ps.flatAmount,
 									unitPrice: override?.custom_unit_price ?? ps.unitPrice,
+									isMetered: ps.isMetered ?? false,
 									isEnabled: override?.is_enabled ?? true,
 									isOverridden: !!override,
 								};

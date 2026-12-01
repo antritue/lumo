@@ -18,6 +18,7 @@ interface PropertyServicesState {
 			pricingType: "flat" | "variable";
 			flatAmount: number | null;
 			unitPrice: number | null;
+			isMetered?: boolean;
 		},
 	) => Promise<void>;
 	updatePropertyService: (
@@ -29,6 +30,7 @@ interface PropertyServicesState {
 			unitPrice?: number | null;
 			serviceName?: string;
 			unitLabel?: string | null;
+			isMetered?: boolean;
 		},
 	) => Promise<void>;
 	deletePropertyService: (
@@ -107,6 +109,7 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 						pricingType: data.pricingType,
 						flatAmount: data.flatAmount,
 						unitPrice: data.unitPrice,
+						isMetered: data.isMetered ?? false,
 					};
 
 					set((state) => ({

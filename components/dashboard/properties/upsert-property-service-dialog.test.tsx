@@ -174,6 +174,7 @@ describe("UpsertPropertyServiceDialog", () => {
 				"flat",
 				null,
 				null,
+				false,
 			);
 			expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 		});
@@ -217,6 +218,7 @@ describe("UpsertPropertyServiceDialog", () => {
 				"variable",
 				null,
 				0.15,
+				false,
 			);
 		});
 
@@ -247,6 +249,7 @@ describe("UpsertPropertyServiceDialog", () => {
 				"flat",
 				15,
 				null,
+				false,
 			);
 			expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 		});
@@ -355,6 +358,69 @@ describe("UpsertPropertyServiceDialog", () => {
 
 			expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 			expect(mockOnSave).not.toHaveBeenCalled();
+		});
+
+		it("saves metered variable service in add mode", async () => {
+			const user = userEvent.setup();
+			renderWithProviders(
+				<UpsertPropertyServiceDialog
+					mode="add"
+					open={true}
+					onOpenChange={mockOnOpenChange}
+					onSave={mockOnSave}
+				/>,
+			);
+
+			const dialog = screen.getByRole("dialog");
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /service name/i }),
+				"Electricity",
+			);
+			await user.click(within(dialog).getByRole("radio", { name: /usage/i }));
+			await user.click(
+				within(dialog).getByRole("checkbox", { name: /meter/i }),
+			);
+
+			const form = within(dialog)
+				.getByRole("button", { name: /add service/i })
+				.closest("form");
+			expect(form).not.toBeNull();
+			fireEvent.submit(form as HTMLFormElement);
+
+			expect(mockOnSave).toHaveBeenCalledWith(
+				null,
+				"Electricity",
+				null,
+				"variable",
+				null,
+				null,
+				true,
+			);
+		});
+
+		it("explains meter readings without toggling the checkbox", async () => {
+			const user = userEvent.setup();
+			renderWithProviders(
+				<UpsertPropertyServiceDialog
+					mode="add"
+					open={true}
+					onOpenChange={mockOnOpenChange}
+					onSave={mockOnSave}
+				/>,
+			);
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(within(dialog).getByRole("radio", { name: /usage/i }));
+
+			const checkbox = within(dialog).getByRole("checkbox", { name: /meter/i });
+			await user.click(
+				within(dialog).getByRole("button", { name: /meter reading help/i }),
+			);
+
+			expect(checkbox).not.toBeChecked();
+			expect(
+				screen.getByText(/work out the usage and charge/i),
+			).toBeInTheDocument();
 		});
 	});
 });

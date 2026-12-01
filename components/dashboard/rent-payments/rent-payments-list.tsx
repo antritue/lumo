@@ -180,6 +180,18 @@ export function RentPaymentsList({
 											<span className="text-muted-foreground">
 												{charge.serviceName}
 												{charge.pricingType === "variable" &&
+													charge.isMetered &&
+													charge.previousReading != null &&
+													charge.currentReading != null && (
+														<span className="text-xs text-muted-foreground ml-1">
+															({charge.previousReading} →{" "}
+															{charge.currentReading} = {charge.usage}{" "}
+															{charge.unitLabel ?? ""} ×{" "}
+															{formatCurrency(charge.unitPrice ?? 0)})
+														</span>
+													)}
+												{charge.pricingType === "variable" &&
+													!charge.isMetered &&
 													charge.usage != null && (
 														<span className="text-xs text-muted-foreground ml-1">
 															({charge.usage} {charge.unitLabel ?? ""} ×{" "}

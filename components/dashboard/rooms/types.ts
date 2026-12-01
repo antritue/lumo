@@ -15,6 +15,7 @@ export interface EffectiveRoomService {
 	pricingType: "flat" | "variable";
 	flatAmount: number | null;
 	unitPrice: number | null;
+	isMetered?: boolean;
 	isEnabled: boolean;
 	isOverridden: boolean;
 }

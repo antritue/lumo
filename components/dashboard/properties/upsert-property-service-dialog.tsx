@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
 import { AmountInput } from "@/components/shared/amount-input";
@@ -14,6 +14,11 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { CURRENCY_CODE } from "@/lib/constants";
 
 interface UpsertPropertyServiceDialogProps {
@@ -25,6 +30,7 @@ interface UpsertPropertyServiceDialogProps {
 		pricingType: "flat" | "variable";
 		flatAmount: number | null;
 		unitPrice: number | null;
+		isMetered?: boolean | null;
 	};
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -35,6 +41,7 @@ interface UpsertPropertyServiceDialogProps {
 		pricingType: "flat" | "variable",
 		flatAmount: number | null,
 		unitPrice: number | null,
+		isMetered: boolean,
 	) => Promise<void>;
 }
 
@@ -51,6 +58,7 @@ export function UpsertPropertyServiceDialog({
 	const [unitLabel, setUnitLabel] = useState("");
 	const [pricingType, setPricingType] = useState<"flat" | "variable">("flat");
 	const [amount, setAmount] = useState("");
+	const [isMetered, setIsMetered] = useState(false);
 
 	const [errorOpen, setErrorOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
@@ -71,11 +79,13 @@ export function UpsertPropertyServiceDialog({
 					? (service.flatAmount?.toString() ?? "")
 					: (service.unitPrice?.toString() ?? ""),
 			);
+			setIsMetered(service.isMetered ?? false);
 		} else {
 			setServiceName("");
 			setUnitLabel("");
 			setPricingType("flat");
 			setAmount("");
+			setIsMetered(false);
 		}
 	}, [service, open]);
 
@@ -96,6 +106,7 @@ export function UpsertPropertyServiceDialog({
 				pricingType,
 				pricingType === "flat" ? parsedAmount : null,
 				pricingType === "variable" ? parsedAmount : null,
+				isMetered,
 			);
 			onOpenChange(false);
 		} catch {
@@ -161,6 +172,7 @@ export function UpsertPropertyServiceDialog({
 											onChange={() => {
 												setPricingType("flat");
 												setAmount("");
+												setIsMetered(false);
 											}}
 											className="h-4 w-4"
 										/>
@@ -206,21 +218,52 @@ export function UpsertPropertyServiceDialog({
 							</div>
 
 							{pricingType === "variable" && (
-								<div className="space-y-2">
-									<label htmlFor="unitLabel" className="text-sm font-medium">
-										{t("unitLabel")}
-										<span className="text-muted-foreground font-normal ml-1">
-											({t("optional")})
-										</span>
-									</label>
-									<Input
-										id="unitLabel"
-										type="text"
-										value={unitLabel}
-										onChange={(e) => setUnitLabel(e.target.value)}
-										className="text-base h-12 mt-2"
-									/>
-								</div>
+								<>
+									<div className="space-y-2">
+										<label htmlFor="unitLabel" className="text-sm font-medium">
+											{t("unitLabel")}
+											<span className="text-muted-foreground font-normal ml-1">
+												({t("optional")})
+											</span>
+										</label>
+										<Input
+											id="unitLabel"
+											type="text"
+											value={unitLabel}
+											onChange={(e) => setUnitLabel(e.target.value)}
+											className="text-base h-12 mt-2"
+										/>
+									</div>
+									<div className="flex items-center gap-2">
+										<label className="flex items-center gap-2 cursor-pointer">
+											<input
+												type="checkbox"
+												checked={isMetered}
+												onChange={(e) => setIsMetered(e.target.checked)}
+												className="h-4 w-4"
+											/>
+											<span className="text-sm">{t("metered")}</span>
+										</label>
+										<Popover>
+											<PopoverTrigger asChild>
+												<button
+													type="button"
+													className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+													aria-label={t("meteredInfoLabel")}
+												>
+													<Info className="h-3.5 w-3.5" />
+												</button>
+											</PopoverTrigger>
+											<PopoverContent
+												side="top"
+												align="start"
+												className="max-w-80 text-xs leading-relaxed"
+											>
+												<p>{t("meteredTooltip")}</p>
+											</PopoverContent>
+										</Popover>
+									</div>
+								</>
 							)}
 						</div>
 

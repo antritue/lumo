@@ -280,6 +280,9 @@ describe("useRoomPayments", () => {
 					unitPrice: 0.15,
 					flatAmount: null,
 					usage: null,
+					isMetered: false,
+					previousReading: null,
+					currentReading: null,
 					total: 0,
 				},
 				{
@@ -290,6 +293,9 @@ describe("useRoomPayments", () => {
 					unitPrice: null,
 					flatAmount: 100,
 					usage: null,
+					isMetered: false,
+					previousReading: null,
+					currentReading: null,
 					total: 100,
 				},
 			]);

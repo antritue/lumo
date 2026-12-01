@@ -319,6 +319,9 @@
 			"flatAmountPlaceholder": "Monthly amount",
 			"unitPricePlaceholder": "Price per unit",
 			"unitLabel": "Unit",
+			"metered": "Track by meter readings",
+			"meteredInfoLabel": "Meter reading help",
+			"meteredTooltip": "Only for usage-based services. Each period, enter the previous and current readings and we'll work out the usage and charge for you. The previous reading fills in automatically from last time.",
 			"errors": {
 				"create": {
 					"title": "Failed to add service",
@@ -524,6 +527,11 @@
 			"usage": "Usage",
 			"flat": "Flat",
 			"unit": "unit",
+			"previousReading": "Previous",
+			"currentReading": "Current",
+			"readingInvalid": "Current reading is lower than previous",
+			"readingRequired": "Both readings are required",
+			"chargeAmount": "Charge amount",
 			"form": {
 				"period": "Payment period",
 				"amount": "Amount",

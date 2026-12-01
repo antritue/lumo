@@ -2,7 +2,14 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type SubmitEvent, useEffect, useMemo, useState } from "react";
+import {
+	type SubmitEvent,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { AmountInput } from "@/components/shared/amount-input";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { Button } from "@/components/ui/button";
@@ -16,6 +23,17 @@ import {
 import { CURRENCY_CODE } from "@/lib/constants";
 import { cn, formatCurrency } from "@/lib/utils";
 import { MonthPicker } from "./month-picker";
+import {
+	type EditableField,
+	type ReadingErrorKey,
+	ServiceChargeCard,
+} from "./service-charge-card";
+import {
+	calculateChargeValues,
+	hasLowerCurrentReading,
+	hasMissingMeterReading,
+	isMeteredVariableCharge,
+} from "./service-charges";
 import type { PaymentRecord, PaymentStatus, ServiceCharge } from "./types";
 
 interface UpsertRentPaymentDialogProps {
@@ -37,24 +55,133 @@ interface UpsertRentPaymentDialogProps {
 		charges: ServiceCharge[],
 		paymentId: string,
 	) => Promise<void>;
+	serviceChargesByPeriod?: Record<string, ServiceCharge[]>;
 }
 
-function calculateServiceChargesTotal(charges: ServiceCharge[]): number {
-	return charges.reduce((sum, c) => sum + c.total, 0);
+interface ReadingAutoFillState {
+	period: string;
+	reading: number;
 }
 
-function calculateChargeTotal(charge: ServiceCharge): number {
-	if (charge.pricingType === "flat") {
-		return charge.flatAmount ?? 0;
-	}
-	return (charge.usage ?? 0) * (charge.unitPrice ?? 0);
+type AutoFilledReadings = Map<string, ReadingAutoFillState>;
+
+function getReadingError(charge: ServiceCharge): ReadingErrorKey | null {
+	if (hasMissingMeterReading(charge)) return "readingRequired";
+	if (hasLowerCurrentReading(charge)) return "readingInvalid";
+	return null;
 }
 
 function isChargeFilled(charge: ServiceCharge): boolean {
-	const value =
-		charge.pricingType === "flat" ? charge.flatAmount : charge.usage;
-	return value != null && !Number.isNaN(value);
+	if (charge.pricingType === "flat") {
+		return charge.flatAmount != null && !Number.isNaN(charge.flatAmount);
+	}
+	if (charge.isMetered) {
+		return getReadingError(charge) === null;
+	}
+	return charge.usage != null && !Number.isNaN(charge.usage);
 }
+
+function findPreviousReading(
+	serviceId: string,
+	period: string,
+	chargesByPeriod: Record<string, ServiceCharge[]>,
+): number | null {
+	const priorPeriods = Object.keys(chargesByPeriod)
+		.filter((earlierPeriod) => earlierPeriod < period)
+		.sort((a, b) => b.localeCompare(a));
+
+	for (const priorPeriod of priorPeriods) {
+		const charge = chargesByPeriod[priorPeriod]?.find(
+			(candidate) => candidate.serviceId === serviceId,
+		);
+		if (charge?.currentReading != null) return charge.currentReading;
+	}
+
+	return null;
+}
+
+type ReadingUpdate =
+	| { action: "keep" }
+	| { action: "clear" }
+	| { action: "set"; reading: number };
+
+function resolveReadingUpdate(
+	charge: ServiceCharge,
+	period: string,
+	previousReading: number | null,
+	autoFilled: ReadingAutoFillState | undefined,
+): ReadingUpdate {
+	const currentReading = charge.previousReading;
+	const wasAutoFilled =
+		autoFilled != null && currentReading === autoFilled.reading;
+
+	if (previousReading == null) {
+		if (currentReading == null || !wasAutoFilled) return { action: "keep" };
+		return { action: "clear" };
+	}
+
+	if (currentReading == null) {
+		return { action: "set", reading: previousReading };
+	}
+
+	if (wasAutoFilled && autoFilled?.period !== period) {
+		return { action: "set", reading: previousReading };
+	}
+
+	return { action: "keep" };
+}
+
+function applyAutoFilledReadings(
+	charges: ServiceCharge[],
+	period: string,
+	chargesByPeriod: Record<string, ServiceCharge[]>,
+	autoFilledReadings: AutoFilledReadings,
+): { charges: ServiceCharge[]; changed: boolean } {
+	let changed = false;
+
+	const nextCharges = charges.map((charge) => {
+		if (!isMeteredVariableCharge(charge)) return charge;
+
+		const autoFilled = autoFilledReadings.get(charge.serviceId);
+		const previousReading = findPreviousReading(
+			charge.serviceId,
+			period,
+			chargesByPeriod,
+		);
+		const update = resolveReadingUpdate(
+			charge,
+			period,
+			previousReading,
+			autoFilled,
+		);
+
+		if (update.action === "keep") return charge;
+
+		const targetReading = update.action === "clear" ? null : update.reading;
+		if (targetReading === charge.previousReading) return charge;
+
+		if (targetReading == null) {
+			autoFilledReadings.delete(charge.serviceId);
+		} else {
+			autoFilledReadings.set(charge.serviceId, {
+				period,
+				reading: targetReading,
+			});
+		}
+
+		changed = true;
+		const updatedCharge = { ...charge, previousReading: targetReading };
+		return { ...updatedCharge, ...calculateChargeValues(updatedCharge) };
+	});
+
+	return { charges: changed ? nextCharges : charges, changed };
+}
+
+function calculateServiceChargesTotal(charges: ServiceCharge[]): number {
+	return charges.reduce((sum, charge) => sum + charge.total, 0);
+}
+
+const EMPTY_CHARGES_BY_PERIOD: Record<string, ServiceCharge[]> = {};
 
 export function UpsertRentPaymentDialog({
 	mode,
@@ -66,6 +193,7 @@ export function UpsertRentPaymentDialog({
 	existingPayments = [],
 	initialServiceCharges,
 	onSaveServiceCharges,
+	serviceChargesByPeriod = EMPTY_CHARGES_BY_PERIOD,
 }: UpsertRentPaymentDialogProps) {
 	const t = useTranslations("app.rentPayments");
 
@@ -89,35 +217,65 @@ export function UpsertRentPaymentDialog({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorOpen, setErrorOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
+	const autoFilledReadingsRef = useRef<AutoFilledReadings>(new Map());
+	const serviceChargesRef = useRef(serviceCharges);
 
 	const otherPayments =
 		mode === "add"
 			? existingPayments
-			: existingPayments.filter((p) => p.id !== payment?.id);
+			: existingPayments.filter((candidate) => candidate.id !== payment?.id);
 
-	const takenMonths = otherPayments.map((p) => p.period);
+	const takenMonths = otherPayments.map((candidate) => candidate.period);
 
 	const isPeriodInvalid = period ? takenMonths.includes(period) : false;
 
+	useLayoutEffect(() => {
+		serviceChargesRef.current = serviceCharges;
+	}, [serviceCharges]);
+
 	// Reset form when dialog opens
+	// biome-ignore lint/correctness/useExhaustiveDependencies: prior data is only used to seed readings; depending on it would reset in-progress edits whenever prior charges refresh.
 	useEffect(() => {
+		const nextPeriod =
+			mode === "edit" && payment ? payment.period : currentMonth;
+
 		if (open) {
+			autoFilledReadingsRef.current.clear();
 			setIsSubmitting(false);
 			setErrorOpen(false);
 			setErrorMessage("");
 		}
+
 		if (mode === "edit" && payment) {
-			setPeriod(payment.period);
+			setPeriod(nextPeriod);
 			setRentAmount(payment.rentAmount.toString());
 			setStatus(payment.status);
-			setServiceCharges(initialServiceCharges);
 		} else {
-			setPeriod(currentMonth);
+			setPeriod(nextPeriod);
 			setRentAmount(defaultAmount ? defaultAmount.toString() : "");
 			setStatus("pending");
-			setServiceCharges(initialServiceCharges);
 		}
+
+		const { charges } = applyAutoFilledReadings(
+			initialServiceCharges,
+			nextPeriod,
+			serviceChargesByPeriod,
+			autoFilledReadingsRef.current,
+		);
+		serviceChargesRef.current = charges;
+		setServiceCharges(charges);
 	}, [mode, payment, defaultAmount, currentMonth, open, initialServiceCharges]);
+
+	// Recompute auto-filled readings when the selected period or prior data changes.
+	useEffect(() => {
+		const { charges, changed } = applyAutoFilledReadings(
+			serviceChargesRef.current,
+			period,
+			serviceChargesByPeriod,
+			autoFilledReadingsRef.current,
+		);
+		if (changed) setServiceCharges(charges);
+	}, [period, serviceChargesByPeriod]);
 
 	const serviceChargesTotal = useMemo(
 		() => calculateServiceChargesTotal(serviceCharges),
@@ -132,45 +290,52 @@ export function UpsertRentPaymentDialog({
 	const areAllChargesFilled =
 		serviceCharges.length > 0 && filledChargesCount === serviceCharges.length;
 
+	const hasInvalidReadings = serviceCharges.some(
+		(charge) => getReadingError(charge) !== null,
+	);
+
 	const parsedRentAmount = Number.parseFloat(rentAmount);
 	const totalAmount = Number.isNaN(parsedRentAmount)
 		? serviceChargesTotal
 		: parsedRentAmount + serviceChargesTotal;
+	const isRentAmountInvalid =
+		!Number.isFinite(parsedRentAmount) || parsedRentAmount <= 0;
+	const canSave =
+		Boolean(period) &&
+		!isPeriodInvalid &&
+		!hasInvalidReadings &&
+		!isRentAmountInvalid;
 
-	const handleChargeFlatChange = (index: number, value: string) => {
-		setServiceCharges((prev) => {
-			if (value.startsWith("-")) return prev;
-			const next = [...prev];
-			const charge = { ...next[index] };
-			const flatAmount = value === "" ? null : Number.parseFloat(value);
-			charge.flatAmount = flatAmount;
-			charge.total = calculateChargeTotal(charge);
-			next[index] = charge;
-			return next;
-		});
+	const handleChargeChange = (
+		index: number,
+		field: EditableField,
+		value: string,
+	) => {
+		if (field === "previousReading") {
+			const charge = serviceCharges[index];
+			if (charge) autoFilledReadingsRef.current.delete(charge.serviceId);
+		}
+
+		const parsed = value === "" ? null : Number.parseFloat(value);
+		const nextValue =
+			parsed !== null && Number.isFinite(parsed) ? parsed : null;
+
+		setServiceCharges((previousCharges) =>
+			previousCharges.map((charge, chargeIndex) => {
+				if (chargeIndex !== index) return charge;
+				const updatedCharge = { ...charge, [field]: nextValue };
+				return { ...updatedCharge, ...calculateChargeValues(updatedCharge) };
+			}),
+		);
 	};
 
-	const handleChargeUsageChange = (index: number, value: string) => {
-		setServiceCharges((prev) => {
-			if (value.startsWith("-")) return prev;
-			const next = [...prev];
-			const charge = { ...next[index] };
-			const usage = value === "" ? null : Number.parseFloat(value);
-			charge.usage = usage;
-			charge.total = calculateChargeTotal(charge);
-			next[index] = charge;
-			return next;
-		});
-	};
-
-	const handleSubmit = (e: SubmitEvent) => {
-		e.preventDefault();
+	const handleSubmit = (event: SubmitEvent) => {
+		event.preventDefault();
 		handleSave();
 	};
 
 	const handleSave = async () => {
-		if (!period || Number.isNaN(parsedRentAmount) || parsedRentAmount <= 0)
-			return;
+		if (!canSave || !period) return;
 
 		const id = mode === "edit" && payment ? payment.id : null;
 
@@ -262,58 +427,16 @@ export function UpsertRentPaymentDialog({
 											{filledChargesCount}/{serviceCharges.length}
 										</span>
 									</div>
-									<div className="rounded-xl border border-border divide-y divide-border">
+									<div className="space-y-2.5">
 										{serviceCharges.map((charge, index) => (
-											<div
+											<ServiceChargeCard
 												key={charge.serviceId}
-												className="flex items-center gap-4 px-4 py-3"
-											>
-												<div className="flex-1 min-w-0">
-													<p className="text-sm font-medium">
-														{charge.serviceName}
-													</p>
-													{charge.pricingType === "flat" ? (
-														<p className="text-xs text-muted-foreground">
-															{t("flat")}
-														</p>
-													) : charge.unitPrice != null ? (
-														<p className="text-xs text-muted-foreground">
-															{formatCurrency(charge.unitPrice)}
-															{charge.unitLabel
-																? `/${charge.unitLabel}`
-																: `/${t("unit")}`}
-														</p>
-													) : null}
-												</div>
-												{charge.pricingType === "flat" ? (
-													<div className="relative w-48 shrink-0">
-														<AmountInput
-															value={charge.flatAmount?.toString() ?? ""}
-															onChange={(v) => handleChargeFlatChange(index, v)}
-															className="text-sm h-9 pr-12 text-right"
-															aria-label={`${charge.serviceName} flat amount`}
-														/>
-														<span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-															{CURRENCY_CODE}
-														</span>
-													</div>
-												) : (
-													<div className="flex items-center gap-2 w-48 shrink-0">
-														<AmountInput
-															value={charge.usage?.toString() ?? ""}
-															onChange={(v) =>
-																handleChargeUsageChange(index, v)
-															}
-															placeholder={charge.unitLabel ?? t("unit")}
-															className="flex-1 min-w-0 text-sm h-9 text-right"
-															aria-label={`${charge.serviceName} usage`}
-														/>
-														<span className="text-sm font-medium whitespace-nowrap">
-															{formatCurrency(charge.total)}
-														</span>
-													</div>
-												)}
-											</div>
+												charge={charge}
+												readingErrorKey={getReadingError(charge)}
+												onChange={(field, value) =>
+													handleChargeChange(index, field, value)
+												}
+											/>
 										))}
 									</div>
 								</div>
@@ -361,9 +484,7 @@ export function UpsertRentPaymentDialog({
 											name="status"
 											value="pending"
 											checked={status === "pending"}
-											onChange={(e) =>
-												setStatus(e.target.value as PaymentStatus)
-											}
+											onChange={() => setStatus("pending")}
 											className="h-4 w-4"
 										/>
 										<span className="text-sm">{t("form.statusPending")}</span>
@@ -374,9 +495,7 @@ export function UpsertRentPaymentDialog({
 											name="status"
 											value="paid"
 											checked={status === "paid"}
-											onChange={(e) =>
-												setStatus(e.target.value as PaymentStatus)
-											}
+											onChange={() => setStatus("paid")}
 											className="h-4 w-4"
 										/>
 										<span className="text-sm">{t("form.statusPaid")}</span>
@@ -390,12 +509,7 @@ export function UpsertRentPaymentDialog({
 								type="button"
 								size="lg"
 								className="flex-1"
-								disabled={
-									!period ||
-									isPeriodInvalid ||
-									!rentAmount ||
-									Number.parseFloat(rentAmount) <= 0
-								}
+								disabled={!canSave}
 								onClick={handleSave}
 							>
 								{t("form.save")}

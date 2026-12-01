@@ -170,6 +170,38 @@ describe("RentPaymentsList", () => {
 			expect(screen.getByText(/500 kWh.*₫0/)).toBeInTheDocument();
 		});
 
+		it("shows previous and current readings for metered charges", async () => {
+			const user = userEvent.setup();
+			const meteredCharges: Record<string, ServiceCharge[]> = {
+				"2026-01": [
+					{
+						serviceId: "svc-1",
+						serviceName: "Electricity",
+						pricingType: "variable",
+						unitLabel: "kWh",
+						unitPrice: 3500,
+						flatAmount: null,
+						usage: 100,
+						isMetered: true,
+						previousReading: 1000,
+						currentReading: 1100,
+						total: 350000,
+					},
+				],
+			};
+			renderWithProviders(
+				<RentPaymentsList
+					payments={mockPayments}
+					serviceChargesByPeriod={meteredCharges}
+					{...defaultProps}
+				/>,
+			);
+
+			await user.click(screen.getByRole("button", { name: /01-2026/i }));
+
+			expect(screen.getByText(/1000 → 1100 = 100 kWh/)).toBeInTheDocument();
+		});
+
 		it("shows the payer snapshot in expanded details", async () => {
 			const user = userEvent.setup();
 			const payment = {

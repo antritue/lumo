@@ -185,6 +185,38 @@ describe("PropertyServicesStore", () => {
 			expect(mockFetch).not.toHaveBeenCalled();
 		});
 
+		it("stores isMetered on added service", async () => {
+			authenticate();
+			mockFetch.mockResolvedValue({
+				ok: true,
+				json: async () => ({
+					id: "svc-1",
+					propertyId: "prop-1",
+					serviceName: "Electricity",
+					unitLabel: "kWh",
+					pricingType: "variable",
+					flatAmount: null,
+					unitPrice: 3500,
+					isMetered: true,
+				}),
+			});
+
+			await usePropertyServicesStore.getState().addPropertyService("prop-1", {
+				serviceName: "Electricity",
+				unitLabel: "kWh",
+				pricingType: "variable",
+				flatAmount: null,
+				unitPrice: 3500,
+				isMetered: true,
+			});
+
+			const services =
+				usePropertyServicesStore.getState().propertyServicesByPropertyId[
+					"prop-1"
+				];
+			expect(services[0].isMetered).toBe(true);
+		});
+
 		it("calls API and updates state when authenticated", async () => {
 			authenticate();
 

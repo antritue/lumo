@@ -6,6 +6,7 @@ export const propertyServiceSchema = z.object({
 	pricingType: z.enum(["flat", "variable"]),
 	flatAmount: z.number().positive().nullable().optional(),
 	unitPrice: z.number().positive().nullable().optional(),
+	isMetered: z.boolean().optional(),
 });
 
 export type PropertyServiceInput = z.infer<typeof propertyServiceSchema>;

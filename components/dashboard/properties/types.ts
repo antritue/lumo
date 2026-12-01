@@ -14,4 +14,5 @@ export interface PropertyService {
 	pricingType: "flat" | "variable";
 	flatAmount: number | null;
 	unitPrice: number | null;
+	isMetered?: boolean;
 }

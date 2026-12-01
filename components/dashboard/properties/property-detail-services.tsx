@@ -122,6 +122,7 @@ export function PropertyDetailServices({
 			pricingType: defaults.pricingType,
 			flatAmount: null,
 			unitPrice: null,
+			isMetered: false,
 		};
 	};
 
@@ -132,6 +133,7 @@ export function PropertyDetailServices({
 		pricingType: "flat" | "variable",
 		flatAmount: number | null,
 		unitPrice: number | null,
+		isMetered: boolean,
 	) => {
 		if (id) {
 			await updatePropertyService(propertyId, id, {
@@ -140,6 +142,7 @@ export function PropertyDetailServices({
 				pricingType,
 				flatAmount,
 				unitPrice,
+				isMetered,
 			});
 		} else {
 			await addPropertyService(propertyId, {
@@ -148,6 +151,7 @@ export function PropertyDetailServices({
 				pricingType,
 				flatAmount,
 				unitPrice,
+				isMetered,
 			});
 		}
 		setDialogMode(null);

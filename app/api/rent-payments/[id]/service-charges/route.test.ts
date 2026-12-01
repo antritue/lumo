@@ -306,11 +306,125 @@ describe("PATCH /api/rent-payments/:id/service-charges", () => {
 					unit_price: null,
 					flat_amount: 30,
 					usage: null,
+					is_metered: false,
+					previous_reading: null,
+					current_reading: null,
 					total: 30,
 				},
 			],
 			{ onConflict: "rent_payment_id, service_id" },
 		);
+	});
+
+	it("derives usage and total from meter readings", async () => {
+		mockAuthenticatedUser();
+		mockPaymentSingle.mockResolvedValue({
+			data: { id: PAYMENT_ID, user_id: USER_ID },
+			error: null,
+		});
+		mockUpsert.mockResolvedValue({ error: null });
+		mockChargesEq.mockResolvedValue({ data: [], error: null });
+
+		const req = createRequest([
+			{
+				serviceId: "electricity",
+				serviceName: "Electricity",
+				pricingType: "variable",
+				unitPrice: 3500,
+				isMetered: true,
+				previousReading: 1000,
+				currentReading: 1100,
+			},
+		]);
+		const res = await PATCH(req, createParams(PAYMENT_ID));
+
+		expect(res.status).toBe(200);
+		expect(mockUpsert).toHaveBeenCalledWith(
+			[
+				expect.objectContaining({
+					usage: 100,
+					total: 350000,
+					previous_reading: 1000,
+					current_reading: 1100,
+					is_metered: true,
+				}),
+			],
+			{ onConflict: "rent_payment_id, service_id" },
+		);
+	});
+
+	it("rejects when current reading is below previous reading", async () => {
+		mockAuthenticatedUser();
+		mockPaymentSingle.mockResolvedValue({
+			data: { id: PAYMENT_ID, user_id: USER_ID },
+			error: null,
+		});
+
+		const req = createRequest([
+			{
+				serviceId: "electricity",
+				serviceName: "Electricity",
+				pricingType: "variable",
+				unitPrice: 3500,
+				isMetered: true,
+				previousReading: 1100,
+				currentReading: 1000,
+			},
+		]);
+		const res = await PATCH(req, createParams(PAYMENT_ID));
+
+		expect(res.status).toBe(400);
+		expect(mockUpsert).not.toHaveBeenCalled();
+	});
+
+	it("rejects when the current reading is missing", async () => {
+		mockAuthenticatedUser();
+		mockPaymentSingle.mockResolvedValue({
+			data: { id: PAYMENT_ID, user_id: USER_ID },
+			error: null,
+		});
+
+		const req = createRequest([
+			{
+				serviceId: "electricity",
+				serviceName: "Electricity",
+				pricingType: "variable",
+				unitPrice: 3500,
+				isMetered: true,
+				previousReading: 1000,
+			},
+		]);
+		const res = await PATCH(req, createParams(PAYMENT_ID));
+		const data = await res.json();
+
+		expect(res.status).toBe(400);
+		expect(data.error).toBe("Meter readings are required for metered services");
+		expect(mockUpsert).not.toHaveBeenCalled();
+	});
+
+	it("rejects when the previous reading is missing", async () => {
+		mockAuthenticatedUser();
+		mockPaymentSingle.mockResolvedValue({
+			data: { id: PAYMENT_ID, user_id: USER_ID },
+			error: null,
+		});
+
+		const req = createRequest([
+			{
+				serviceId: "electricity",
+				serviceName: "Electricity",
+				pricingType: "variable",
+				unitPrice: 3500,
+				isMetered: true,
+				currentReading: 1100,
+			},
+		]);
+		const res = await PATCH(req, createParams(PAYMENT_ID));
+		const data = await res.json();
+
+		expect(res.status).toBe(400);
+		expect(data.error).toBe("Meter readings are required for metered services");
+		expect(mockUpsert).not.toHaveBeenCalled();
 	});
 
 	it("should return 200 with empty array when saving empty charges", async () => {

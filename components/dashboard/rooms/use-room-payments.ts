@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { calculateChargeValues } from "@/components/dashboard/rent-payments/service-charges";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import type {
 	PaymentStatus,
@@ -13,16 +14,21 @@ function generateChargesFromServices(
 ): ServiceCharge[] {
 	return services
 		.filter((s) => s.isEnabled)
-		.map((s) => ({
-			serviceId: s.propertyServiceId,
-			serviceName: s.serviceName,
-			pricingType: s.pricingType,
-			unitLabel: s.unitLabel,
-			unitPrice: s.unitPrice,
-			flatAmount: s.pricingType === "flat" ? s.flatAmount : null,
-			usage: null,
-			total: s.pricingType === "flat" ? (s.flatAmount ?? 0) : 0,
-		}));
+		.map((s) => {
+			const charge = {
+				serviceId: s.propertyServiceId,
+				serviceName: s.serviceName,
+				pricingType: s.pricingType,
+				unitLabel: s.unitLabel,
+				unitPrice: s.unitPrice,
+				flatAmount: s.pricingType === "flat" ? s.flatAmount : null,
+				usage: null,
+				isMetered: s.isMetered ?? false,
+				previousReading: null,
+				currentReading: null,
+			};
+			return { ...charge, ...calculateChargeValues(charge) };
+		});
 }
 
 type ChargesState = {

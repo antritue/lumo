@@ -1,9 +1,13 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ComponentProps, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import type { PaymentRecord, ServiceCharge } from "./types";
 import { UpsertRentPaymentDialog } from "./upsert-rent-payment-dialog";
+
+type DialogProps = ComponentProps<typeof UpsertRentPaymentDialog>;
+type User = ReturnType<typeof userEvent.setup>;
 
 describe("UpsertRentPaymentDialog", () => {
 	const mockPayment: PaymentRecord = {
@@ -15,9 +19,14 @@ describe("UpsertRentPaymentDialog", () => {
 		payerTenantId: null,
 		payerName: null,
 	};
+	const takenPayment: PaymentRecord = {
+		...mockPayment,
+		id: "p1",
+		status: "paid",
+	};
 	const mockOnOpenChange = vi.fn();
 	const mockOnSave = vi.fn().mockResolvedValue("payment-1");
-	const mockOnSaveServiceCharges = vi.fn();
+	const mockOnSaveServiceCharges = vi.fn().mockResolvedValue(undefined);
 	const mockServiceCharges: ServiceCharge[] = [
 		{
 			serviceId: "svc-1",
@@ -40,6 +49,76 @@ describe("UpsertRentPaymentDialog", () => {
 			total: 50,
 		},
 	];
+	const partialServiceCharges: ServiceCharge[] = [
+		{ ...mockServiceCharges[0], usage: null, total: 0 },
+		mockServiceCharges[1],
+	];
+
+	const meteredCharge = (
+		overrides: Partial<ServiceCharge> = {},
+	): ServiceCharge => ({
+		serviceId: "svc-1",
+		serviceName: "Electricity",
+		pricingType: "variable",
+		unitLabel: "kWh",
+		unitPrice: 3500,
+		flatAmount: null,
+		usage: null,
+		isMetered: true,
+		previousReading: 1000,
+		currentReading: null,
+		total: 0,
+		...overrides,
+	});
+
+	const completedMeteredCharge = (
+		previousReading: number,
+		currentReading: number,
+	): ServiceCharge =>
+		meteredCharge({
+			usage: currentReading - previousReading,
+			previousReading,
+			currentReading,
+			total: (currentReading - previousReading) * 3500,
+		});
+
+	function renderDialog(props: Partial<DialogProps> = {}, strict = false) {
+		const dialog = (
+			<UpsertRentPaymentDialog
+				mode="add"
+				open={true}
+				onOpenChange={mockOnOpenChange}
+				onSave={mockOnSave}
+				initialServiceCharges={[]}
+				{...props}
+			/>
+		);
+
+		renderWithProviders(strict ? <StrictMode>{dialog}</StrictMode> : dialog);
+
+		return screen.getByRole("dialog");
+	}
+
+	async function selectMonth(user: User, name: RegExp) {
+		await user.click(screen.getByRole("combobox"));
+		await user.click(screen.getByRole("button", { name }));
+	}
+
+	async function selectPreviousDecember(user: User) {
+		await user.click(screen.getByRole("combobox"));
+		const previousYearButton = screen
+			.getAllByRole("button")
+			.find((button) => button.querySelector("svg.lucide-chevron-left"));
+		if (!previousYearButton) throw new Error("Previous year button not found");
+		await user.click(previousYearButton);
+		await user.click(screen.getByRole("button", { name: /dec/i }));
+	}
+
+	function submitForm(dialog: HTMLElement) {
+		const form = dialog.querySelector("form");
+		if (!form) throw new Error("Form not found");
+		fireEvent.submit(form);
+	}
 
 	beforeEach(() => {
 		vi.setSystemTime(new Date("2026-01-25"));
@@ -51,121 +130,71 @@ describe("UpsertRentPaymentDialog", () => {
 	});
 
 	describe("Display", () => {
-		it("displays add mode with current month and optional default amount", () => {
-			renderWithProviders(
-				<UpsertRentPaymentDialog
-					mode="add"
-					open={true}
-					onOpenChange={mockOnOpenChange}
-					onSave={mockOnSave}
-					defaultAmount={1500}
-					initialServiceCharges={[]}
-				/>,
-			);
+		it("displays add mode with current month and default amount", () => {
+			const dialog = renderDialog({ defaultAmount: 1500 });
 
-			const dialog = screen.getByRole("dialog");
 			expect(
 				within(dialog).getByRole("heading", { name: /add payment/i }),
 			).toBeInTheDocument();
 
-			const periodTrigger = within(dialog).getByRole("combobox", {
-				name: /payment period/i,
-			});
 			const today = new Date();
 			const month = (today.getMonth() + 1).toString().padStart(2, "0");
-			const year = today.getFullYear();
-			expect(periodTrigger).toHaveTextContent(`${month}-${year}`);
-
-			const pendingRadio = within(dialog).getByLabelText(/pending/i);
-			expect(pendingRadio).toBeChecked();
+			expect(
+				within(dialog).getByRole("combobox", { name: /payment period/i }),
+			).toHaveTextContent(`${month}-${today.getFullYear()}`);
+			expect(within(dialog).getByLabelText(/rent/i)).toHaveValue("1,500");
+			expect(within(dialog).getByLabelText(/pending/i)).toBeChecked();
 		});
 
 		it("displays edit mode with payment data", () => {
-			renderWithProviders(
-				<UpsertRentPaymentDialog
-					mode="edit"
-					payment={mockPayment}
-					open={true}
-					onOpenChange={mockOnOpenChange}
-					onSave={mockOnSave}
-					initialServiceCharges={[]}
-				/>,
-			);
+			const dialog = renderDialog({ mode: "edit", payment: mockPayment });
 
-			const dialog = screen.getByRole("dialog");
 			expect(
 				within(dialog).getByRole("heading", { name: /edit payment record/i }),
 			).toBeInTheDocument();
-
 			expect(
 				within(dialog).getByRole("combobox", { name: /payment period/i }),
 			).toHaveTextContent("01-2026");
-			const pendingRadio = within(dialog).getByLabelText(/pending/i);
-			expect(pendingRadio).toBeChecked();
+			expect(within(dialog).getByLabelText(/pending/i)).toBeChecked();
 		});
 	});
 
 	describe("Validation", () => {
-		it("disables save button for invalid amounts", async () => {
+		it("disables save and blocks submit for invalid amounts", async () => {
 			const user = userEvent.setup();
-			renderWithProviders(
-				<UpsertRentPaymentDialog
-					mode="add"
-					open={true}
-					onOpenChange={mockOnOpenChange}
-					onSave={mockOnSave}
-					initialServiceCharges={[]}
-				/>,
-			);
-
-			const dialog = screen.getByRole("dialog");
+			const dialog = renderDialog();
 			const amountInput = within(dialog).getByLabelText(/rent/i);
 			const saveButton = within(dialog).getByRole("button", { name: /save/i });
 
-			// Empty amount
 			expect(saveButton).toBeDisabled();
 
-			// Zero amount
 			await user.type(amountInput, "0");
 			expect(saveButton).toBeDisabled();
 
-			// Valid amount
+			await user.clear(amountInput);
+			await user.type(amountInput, ".");
+			expect(saveButton).toBeDisabled();
+			submitForm(dialog);
+			expect(mockOnSave).not.toHaveBeenCalled();
+
 			await user.clear(amountInput);
 			await user.type(amountInput, "1200");
 			expect(saveButton).not.toBeDisabled();
 		});
 
-		it("disables save button and shows helper text when month is already taken", async () => {
-			const existingPayments: PaymentRecord[] = [
-				{
-					id: "p1",
-					roomId: "room-1",
-					period: "2026-01",
-					rentAmount: 1000,
-					status: "paid",
-					payerTenantId: null,
-					payerName: null,
-				},
-			];
-
-			renderWithProviders(
-				<UpsertRentPaymentDialog
-					mode="add"
-					open={true}
-					onOpenChange={mockOnOpenChange}
-					onSave={mockOnSave}
-					existingPayments={existingPayments}
-					initialServiceCharges={[]}
-				/>,
-			);
-
-			const dialog = screen.getByRole("dialog");
+		it("disables save and blocks submit when the month is taken", async () => {
+			const user = userEvent.setup();
+			const dialog = renderDialog({ existingPayments: [takenPayment] });
 			const saveButton = within(dialog).getByRole("button", { name: /save/i });
 
 			expect(saveButton).toBeDisabled();
 			expect(
 				screen.getByText(/already exists for this month/i),
 			).toBeInTheDocument();
+
+			await user.type(within(dialog).getByLabelText(/rent/i), "1000");
+			submitForm(dialog);
+			expect(mockOnSave).not.toHaveBeenCalled();
 		});
 	});
 
@@ -173,60 +202,28 @@ describe("UpsertRentPaymentDialog", () => {
 		describe("PaymentFlow", () => {
 			it("saves payment with correct data in add mode", async () => {
 				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={[]}
-					/>,
-				);
+				const dialog = renderDialog();
 
-				const dialog = screen.getByRole("dialog");
-				const periodTrigger = within(dialog).getByRole("combobox", {
-					name: /payment period/i,
-				});
-				const amountInput = within(dialog).getByLabelText(/rent/i);
-
-				await user.click(periodTrigger);
-				await user.click(screen.getByRole("button", { name: /mar/i }));
-
-				await user.type(amountInput, "1500");
+				await selectMonth(user, /mar/i);
+				await user.type(within(dialog).getByLabelText(/rent/i), "1500");
+				await user.click(within(dialog).getByLabelText(/paid/i));
 				await user.click(within(dialog).getByRole("button", { name: /save/i }));
 
-				const currentYear = new Date().getFullYear();
 				expect(mockOnSave).toHaveBeenCalledWith(
 					null,
-					`${currentYear}-03`,
+					`${new Date().getFullYear()}-03`,
 					1500,
-					"pending",
+					"paid",
 				);
 				expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 			});
 
 			it("saves payment with correct data in edit mode", async () => {
 				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="edit"
-						payment={mockPayment}
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={[]}
-					/>,
-				);
+				const dialog = renderDialog({ mode: "edit", payment: mockPayment });
 
-				const dialog = screen.getByRole("dialog");
-				const periodTrigger = within(dialog).getByRole("combobox", {
-					name: /payment period/i,
-				});
+				await selectMonth(user, /mar/i);
 				const amountInput = within(dialog).getByLabelText(/rent/i);
-
-				await user.click(periodTrigger);
-				await user.click(screen.getByRole("button", { name: /mar/i }));
-
 				await user.clear(amountInput);
 				await user.type(amountInput, "1500");
 				await user.click(within(dialog).getByRole("button", { name: /save/i }));
@@ -242,23 +239,14 @@ describe("UpsertRentPaymentDialog", () => {
 
 			it("shows loading state while saving", async () => {
 				const onSave = vi.fn();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={vi.fn()}
-						onSave={onSave}
-						initialServiceCharges={[]}
-					/>,
-				);
-
-				const dialog = screen.getByRole("dialog");
-				const amountInput = within(dialog).getByLabelText(/rent/i);
+				const dialog = renderDialog({ onSave });
 				const saveButton = within(dialog).getByRole("button", {
 					name: /save/i,
 				});
 
-				await userEvent.setup().type(amountInput, "1200");
+				await userEvent
+					.setup()
+					.type(within(dialog).getByLabelText(/rent/i), "1200");
 				fireEvent.click(saveButton);
 
 				expect(onSave).toHaveBeenCalledWith(null, "2026-01", 1200, "pending");
@@ -270,23 +258,14 @@ describe("UpsertRentPaymentDialog", () => {
 
 			it("shows error dialog on save failure and restores form", async () => {
 				const onSave = vi.fn().mockRejectedValue(new Error("API error"));
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={vi.fn()}
-						onSave={onSave}
-						initialServiceCharges={[]}
-					/>,
-				);
-
-				const dialog = screen.getByRole("dialog");
-				const amountInput = within(dialog).getByLabelText(/rent/i);
+				const dialog = renderDialog({ onSave });
 				const saveButton = within(dialog).getByRole("button", {
 					name: /save/i,
 				});
 
-				await userEvent.setup().type(amountInput, "1200");
+				await userEvent
+					.setup()
+					.type(within(dialog).getByLabelText(/rent/i), "1200");
 				fireEvent.click(saveButton);
 
 				expect(
@@ -297,20 +276,10 @@ describe("UpsertRentPaymentDialog", () => {
 
 			it("closes dialog without saving on cancel", async () => {
 				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={[]}
-					/>,
-				);
+				const dialog = renderDialog();
 
 				await user.click(
-					within(screen.getByRole("dialog")).getByRole("button", {
-						name: /cancel/i,
-					}),
+					within(dialog).getByRole("button", { name: /cancel/i }),
 				);
 
 				expect(mockOnOpenChange).toHaveBeenCalledWith(false);
@@ -319,130 +288,38 @@ describe("UpsertRentPaymentDialog", () => {
 		});
 
 		describe("ServiceCharges", () => {
-			it("renders service charge inputs when initialServiceCharges provided", () => {
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={mockServiceCharges}
-					/>,
-				);
-
-				expect(screen.getByText("Electricity")).toBeInTheDocument();
-				expect(screen.getByText("Water")).toBeInTheDocument();
-
-				const dialog = screen.getByRole("dialog");
-				const usageInput = within(dialog).getByDisplayValue("500");
-				expect(usageInput).toBeInTheDocument();
-
-				const flatInput = within(dialog).getByDisplayValue("50");
-				expect(flatInput).toBeInTheDocument();
-			});
-
-			it("calls onSaveServiceCharges after successful save", async () => {
-				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={mockServiceCharges}
-						onSaveServiceCharges={mockOnSaveServiceCharges}
-					/>,
-				);
-
-				const dialog = screen.getByRole("dialog");
-				const amountInput = within(dialog).getByLabelText(/rent/i);
-				await user.type(amountInput, "1000");
-
-				await user.click(within(dialog).getByRole("button", { name: /save/i }));
-
-				const currentYear = new Date().getFullYear();
-				expect(mockOnSaveServiceCharges).toHaveBeenCalledWith(
-					`${currentYear}-01`,
-					mockServiceCharges.map((c) => ({ ...c })),
-					"payment-1",
-				);
-			});
-
 			it("does not render service charges section when initialServiceCharges is empty", () => {
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={[]}
-					/>,
-				);
+				const dialog = renderDialog();
 
-				expect(screen.queryByText("Electricity")).not.toBeInTheDocument();
-				expect(screen.queryByText("Water")).not.toBeInTheDocument();
+				expect(
+					within(dialog).queryByText("Electricity"),
+				).not.toBeInTheDocument();
+				expect(within(dialog).queryByText("Water")).not.toBeInTheDocument();
 			});
 
 			it("shows combined rent and service charges total in summary", () => {
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						defaultAmount={1000}
-						initialServiceCharges={mockServiceCharges}
-					/>,
-				);
+				renderDialog({
+					defaultAmount: 1000,
+					initialServiceCharges: mockServiceCharges,
+				});
 
 				expect(screen.getByText("₫1,000")).toBeInTheDocument();
 				expect(screen.getByText("₫125")).toBeInTheDocument();
 				expect(screen.getByText("₫1,125")).toBeInTheDocument();
 			});
 
-			it("updates total when flat charge is modified and calls onSaveServiceCharges with updated total", async () => {
+			it("updates flat and usage charges and saves their totals", async () => {
 				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						defaultAmount={1000}
-						initialServiceCharges={mockServiceCharges}
-						onSaveServiceCharges={mockOnSaveServiceCharges}
-					/>,
-				);
+				const dialog = renderDialog({
+					defaultAmount: 1000,
+					initialServiceCharges: mockServiceCharges,
+					onSaveServiceCharges: mockOnSaveServiceCharges,
+				});
 
-				const dialog = screen.getByRole("dialog");
 				const flatInput = within(dialog).getByDisplayValue("50");
 				await user.clear(flatInput);
 				await user.type(flatInput, "75");
 
-				await user.click(within(dialog).getByRole("button", { name: /save/i }));
-
-				const savedCharges = mockOnSaveServiceCharges.mock
-					.calls[0][1] as ServiceCharge[];
-				const waterCharge = savedCharges.find((c) => c.serviceId === "svc-2");
-				expect(waterCharge?.flatAmount).toBe(75);
-				expect(waterCharge?.total).toBe(75);
-			});
-
-			it("updates total when variable charge usage is modified and calls onSaveServiceCharges with updated total", async () => {
-				const user = userEvent.setup();
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						defaultAmount={1000}
-						initialServiceCharges={mockServiceCharges}
-						onSaveServiceCharges={mockOnSaveServiceCharges}
-					/>,
-				);
-
-				const dialog = screen.getByRole("dialog");
 				const usageInput = within(dialog).getByDisplayValue("500");
 				await user.clear(usageInput);
 				await user.type(usageInput, "600");
@@ -451,153 +328,152 @@ describe("UpsertRentPaymentDialog", () => {
 
 				const savedCharges = mockOnSaveServiceCharges.mock
 					.calls[0][1] as ServiceCharge[];
-				const electricityCharge = savedCharges.find(
-					(c) => c.serviceId === "svc-1",
+				expect(savedCharges.find((c) => c.serviceId === "svc-2")).toMatchObject(
+					{ flatAmount: 75, total: 75 },
 				);
-				expect(electricityCharge?.usage).toBe(600);
-				expect(electricityCharge?.total).toBe(90); // 600 * 0.15
+				expect(savedCharges.find((c) => c.serviceId === "svc-1")).toMatchObject(
+					{ usage: 600, total: 90 },
+				);
 			});
 
 			it("renders and saves charges in edit mode", async () => {
 				const user = userEvent.setup();
-				const onSave = vi.fn().mockResolvedValue("payment-1");
-				const onSaveServiceCharges = vi.fn();
-				const payment = {
-					id: "payment-1",
-					roomId: "room-1",
-					period: "2026-01",
-					rentAmount: 1000,
-					status: "pending" as const,
-					payerTenantId: null,
-					payerName: null,
-				};
-
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="edit"
-						payment={payment}
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={onSave}
-						initialServiceCharges={mockServiceCharges}
-						onSaveServiceCharges={onSaveServiceCharges}
-					/>,
-				);
+				const dialog = renderDialog({
+					mode: "edit",
+					payment: mockPayment,
+					initialServiceCharges: mockServiceCharges,
+					onSaveServiceCharges: mockOnSaveServiceCharges,
+				});
 
 				expect(screen.getByText("Electricity")).toBeInTheDocument();
 				expect(screen.getByText("Water")).toBeInTheDocument();
-
-				const dialog = screen.getByRole("dialog");
-				const amountInput = within(dialog).getByLabelText(/rent/i);
-				expect(amountInput).toHaveValue("1,000");
+				expect(within(dialog).getByLabelText(/rent/i)).toHaveValue("1,000");
 
 				await user.click(within(dialog).getByRole("button", { name: /save/i }));
 
-				expect(onSaveServiceCharges).toHaveBeenCalledWith(
+				expect(mockOnSaveServiceCharges).toHaveBeenCalledWith(
 					"2026-01",
 					mockServiceCharges.map((c) => ({ ...c })),
 					"payment-1",
 				);
 			});
 
-			it("shows filled progress with pending style when partially filled", () => {
-				const partialCharges: ServiceCharge[] = [
-					{
-						serviceId: "svc-1",
-						serviceName: "Electricity",
-						pricingType: "variable",
-						unitLabel: "kWh",
-						unitPrice: 0.15,
-						flatAmount: null,
-						usage: null,
-						total: 0,
-					},
-					{
-						serviceId: "svc-2",
-						serviceName: "Water",
-						pricingType: "flat",
-						unitLabel: null,
-						unitPrice: null,
-						flatAmount: 50,
-						usage: null,
-						total: 50,
-					},
-				];
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={partialCharges}
-					/>,
-				);
-
-				const badge = screen.getByText("1/2");
-				expect(badge).toBeInTheDocument();
-				expect(badge.className).toContain("bg-amber-500/10");
-				expect(badge.className).toContain("text-amber-600");
-			});
-
-			it("shows filled progress with complete style when all filled", () => {
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={mockServiceCharges}
-					/>,
-				);
-
-				const badge = screen.getByText("2/2");
-				expect(badge).toBeInTheDocument();
-				expect(badge.className).toContain("bg-green-500/10");
-				expect(badge.className).toContain("text-green-600");
-			});
-
-			it("updates progress from partial to complete when usage is filled", async () => {
+			it("updates filled progress from partial to complete", async () => {
 				const user = userEvent.setup();
-				const partialCharges: ServiceCharge[] = [
-					{
-						serviceId: "svc-1",
-						serviceName: "Electricity",
-						pricingType: "variable",
-						unitLabel: "kWh",
-						unitPrice: 0.15,
-						flatAmount: null,
-						usage: null,
-						total: 0,
-					},
-					{
-						serviceId: "svc-2",
-						serviceName: "Water",
-						pricingType: "flat",
-						unitLabel: null,
-						unitPrice: null,
-						flatAmount: 50,
-						usage: null,
-						total: 50,
-					},
-				];
-				renderWithProviders(
-					<UpsertRentPaymentDialog
-						mode="add"
-						open={true}
-						onOpenChange={mockOnOpenChange}
-						onSave={mockOnSave}
-						initialServiceCharges={partialCharges}
-					/>,
+				const dialog = renderDialog({
+					initialServiceCharges: partialServiceCharges,
+				});
+
+				const partialBadge = screen.getByText("1/2");
+				expect(partialBadge.className).toContain("bg-amber-500/10");
+				expect(partialBadge.className).toContain("text-amber-600");
+
+				await user.type(
+					within(dialog).getByLabelText("Electricity usage"),
+					"100",
 				);
 
-				expect(screen.getByText("1/2")).toBeInTheDocument();
+				const completeBadge = screen.getByText("2/2");
+				expect(completeBadge.className).toContain("bg-green-500/10");
+			});
 
-				const dialog = screen.getByRole("dialog");
-				const usageInput = within(dialog).getByLabelText("Electricity usage");
-				await user.type(usageInput, "100");
+			it("renders reading inputs and derives usage for a metered charge", async () => {
+				const user = userEvent.setup();
+				renderDialog({
+					defaultAmount: 1000,
+					initialServiceCharges: [meteredCharge()],
+					onSaveServiceCharges: mockOnSaveServiceCharges,
+				});
 
-				expect(screen.getByText("2/2")).toBeInTheDocument();
-				expect(screen.getByText("2/2").className).toContain("bg-green-500/10");
+				await user.type(
+					screen.getByLabelText("Electricity current reading"),
+					"1100",
+				);
+				await user.click(screen.getByRole("button", { name: /save/i }));
+
+				expect(mockOnSaveServiceCharges).toHaveBeenCalled();
+				const [, charges] = mockOnSaveServiceCharges.mock.calls[0];
+				expect(charges[0]).toMatchObject({ usage: 100, total: 350000 });
+			});
+
+			it("auto-fills and recomputes readings under StrictMode", async () => {
+				const user = userEvent.setup();
+				renderDialog(
+					{
+						initialServiceCharges: [meteredCharge({ previousReading: null })],
+						serviceChargesByPeriod: {
+							"2025-11": [completedMeteredCharge(800, 900)],
+							"2025-12": [completedMeteredCharge(900, 1000)],
+						},
+					},
+					true,
+				);
+
+				expect(
+					screen.getByLabelText("Electricity previous reading"),
+				).toHaveValue("1000");
+
+				await selectPreviousDecember(user);
+
+				expect(
+					screen.getByLabelText("Electricity previous reading"),
+				).toHaveValue("900");
+			});
+
+			it("preserves a manually edited previous reading when the period changes", async () => {
+				const user = userEvent.setup();
+				renderDialog({
+					initialServiceCharges: [meteredCharge({ previousReading: null })],
+					serviceChargesByPeriod: {
+						"2025-12": [completedMeteredCharge(900, 1000)],
+					},
+				});
+
+				const previous = screen.getByLabelText("Electricity previous reading");
+				expect(previous).toHaveValue("1000");
+				await user.clear(previous);
+				await user.type(previous, "950");
+
+				await selectPreviousDecember(user);
+
+				expect(
+					screen.getByLabelText("Electricity previous reading"),
+				).toHaveValue("950");
+			});
+
+			it("shows required-reading feedback on blur and blocks submit", async () => {
+				const user = userEvent.setup();
+				const dialog = renderDialog({
+					defaultAmount: 1000,
+					initialServiceCharges: [meteredCharge()],
+					onSaveServiceCharges: mockOnSaveServiceCharges,
+				});
+				const saveButton = within(dialog).getByRole("button", {
+					name: /save/i,
+				});
+
+				expect(
+					screen.queryByText(/both readings are required/i),
+				).not.toBeInTheDocument();
+				expect(
+					screen.queryByText(/current reading is lower than previous/i),
+				).not.toBeInTheDocument();
+				expect(saveButton).toBeDisabled();
+
+				const current = screen.getByLabelText("Electricity current reading");
+				await user.type(current, "1000");
+				await user.clear(current);
+				fireEvent.blur(current);
+
+				expect(
+					screen.getByText(/both readings are required/i),
+				).toBeInTheDocument();
+				expect(current).toHaveAttribute("aria-invalid", "true");
+				expect(saveButton).toBeDisabled();
+
+				submitForm(dialog);
+				expect(mockOnSave).not.toHaveBeenCalled();
+				expect(mockOnSaveServiceCharges).not.toHaveBeenCalled();
 			});
 		});
 	});

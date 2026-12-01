@@ -86,11 +86,11 @@ If a feature adds complexity without removing confusion, it does not belong in L
 - **Rooms** — Create, update, delete rooms within properties. Dedicated room detail page with payments and services.
 - **Rent Payments** — Record payments per room per period (YYYY-MM). Status tracking (paid/pending). Period validation prevents duplicate months.
 - **Rent Overview** — Cross-property payment status per period with summary cards. Backed by `GET /api/overview`.
-- **Rent Payment Charges** — Line-item service charges attached to each payment. Flat or variable pricing with usage entry. Auto-calculated totals.
+- **Rent Payment Charges** — Line-item service charges attached to each payment. Flat or usage-based pricing with auto-calculated totals; metered variable charges derive usage from previous and current readings.
 
 ### Service Management (2-Layer Hierarchy)
 
-- **Property-Level Services** — Master catalog per property. Add services (Electricity, Water, WiFi, Cleaning, Parking) with pricing type (flat/variable) and rates. Quick-add presets for common services.
+- **Property-Level Services** — Master catalog per property. Add services (Electricity, Water, WiFi, Cleaning, Parking) with pricing type (flat/variable), rates, and an optional "Track by meter readings" toggle for variable services. Quick-add presets for common services.
 - **Room-Level Services** — Rooms inherit all property services automatically. Landlords can override pricing per room or disable a service for specific rooms. Clear "Inherited" vs "Custom" indicators with one-click reset to property default.
 
 ### Authentication & Data Model

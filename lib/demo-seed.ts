@@ -155,6 +155,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				unitLabel: t.kwh,
 				pricingType: "variable",
 				flatAmount: null,
+				isMetered: true,
 				unitPrice: a.elecUnitA,
 			},
 			{
@@ -164,6 +165,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				unitLabel: t.m3,
 				pricingType: "variable",
 				flatAmount: null,
+				isMetered: true,
 				unitPrice: a.waterUnitA,
 			},
 			{
@@ -202,6 +204,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				unitLabel: t.kwh,
 				pricingType: "variable",
 				flatAmount: null,
+				isMetered: true,
 				unitPrice: a.elecUnitB,
 			},
 			{
@@ -211,6 +214,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				unitLabel: t.m3,
 				pricingType: "variable",
 				flatAmount: null,
+				isMetered: true,
 				unitPrice: a.waterUnitB,
 			},
 			{
@@ -311,13 +315,29 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		},
 	];
 
-	const variable = (
-		serviceId: string,
-		serviceName: string,
-		unitLabel: string,
-		unitPrice: number,
-		usage: number,
-	): ServiceCharge => ({
+	interface VariableChargeInput {
+		serviceId: string;
+		serviceName: string;
+		unitLabel: string;
+		unitPrice: number;
+		usage: number;
+		previousReading: number;
+	}
+
+	interface FlatChargeInput {
+		serviceId: string;
+		serviceName: string;
+		flatAmount: number;
+	}
+
+	const variable = ({
+		serviceId,
+		serviceName,
+		unitLabel,
+		unitPrice,
+		usage,
+		previousReading,
+	}: VariableChargeInput): ServiceCharge => ({
 		serviceId,
 		serviceName,
 		pricingType: "variable",
@@ -325,14 +345,17 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		unitPrice,
 		flatAmount: null,
 		usage,
+		isMetered: true,
+		previousReading,
+		currentReading: previousReading + usage,
 		total: round2(usage * unitPrice),
 	});
 
-	const flat = (
-		serviceId: string,
-		serviceName: string,
-		flatAmount: number,
-	): ServiceCharge => ({
+	const flat = ({
+		serviceId,
+		serviceName,
+		flatAmount,
+	}: FlatChargeInput): ServiceCharge => ({
 		serviceId,
 		serviceName,
 		pricingType: "flat",
@@ -345,77 +368,121 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 
 	const serviceChargesByPaymentId: Record<string, ServiceCharge[]> = {
 		"demo-pay-101": [
-			variable(
-				"demo-svc-elec-a",
-				t.electricity,
-				t.kwh,
-				a.elecUnitA,
-				a.pay101ElecUsage,
-			),
-			variable(
-				"demo-svc-water-a",
-				t.water,
-				t.m3,
-				a.waterUnitA,
-				a.pay101WaterUsage,
-			),
-			flat("demo-svc-net-a", t.wifi, a.netFlatA),
-			flat("demo-svc-clean-a", t.cleaning, a.cleanFlatA),
-			flat("demo-svc-park-a", t.parking, a.parkFlatA),
+			variable({
+				serviceId: "demo-svc-elec-a",
+				serviceName: t.electricity,
+				unitLabel: t.kwh,
+				unitPrice: a.elecUnitA,
+				usage: a.pay101ElecUsage,
+				previousReading: 0,
+			}),
+			variable({
+				serviceId: "demo-svc-water-a",
+				serviceName: t.water,
+				unitLabel: t.m3,
+				unitPrice: a.waterUnitA,
+				usage: a.pay101WaterUsage,
+				previousReading: 100,
+			}),
+			flat({
+				serviceId: "demo-svc-net-a",
+				serviceName: t.wifi,
+				flatAmount: a.netFlatA,
+			}),
+			flat({
+				serviceId: "demo-svc-clean-a",
+				serviceName: t.cleaning,
+				flatAmount: a.cleanFlatA,
+			}),
+			flat({
+				serviceId: "demo-svc-park-a",
+				serviceName: t.parking,
+				flatAmount: a.parkFlatA,
+			}),
 		],
 		"demo-pay-102": [
-			variable(
-				"demo-svc-elec-a",
-				t.electricity,
-				t.kwh,
-				a.elecUnitA,
-				a.pay102ElecUsage,
-			),
-			variable(
-				"demo-svc-water-a",
-				t.water,
-				t.m3,
-				a.waterUnitA,
-				a.pay102WaterUsage,
-			),
-			flat("demo-svc-net-a", t.wifi, a.netFlatA),
-			flat("demo-svc-clean-a", t.cleaning, a.cleanFlatA),
+			variable({
+				serviceId: "demo-svc-elec-a",
+				serviceName: t.electricity,
+				unitLabel: t.kwh,
+				unitPrice: a.elecUnitA,
+				usage: a.pay102ElecUsage,
+				previousReading: 200,
+			}),
+			variable({
+				serviceId: "demo-svc-water-a",
+				serviceName: t.water,
+				unitLabel: t.m3,
+				unitPrice: a.waterUnitA,
+				usage: a.pay102WaterUsage,
+				previousReading: 300,
+			}),
+			flat({
+				serviceId: "demo-svc-net-a",
+				serviceName: t.wifi,
+				flatAmount: a.netFlatA,
+			}),
+			flat({
+				serviceId: "demo-svc-clean-a",
+				serviceName: t.cleaning,
+				flatAmount: a.cleanFlatA,
+			}),
 		],
 		"demo-pay-201": [
-			variable(
-				"demo-svc-elec-b",
-				t.electricity,
-				t.kwh,
-				a.elecUnitB,
-				a.pay201ElecUsage,
-			),
-			variable(
-				"demo-svc-water-b",
-				t.water,
-				t.m3,
-				a.waterUnitB,
-				a.pay201WaterUsage,
-			),
-			flat("demo-svc-net-b", t.wifi, a.netFlatB),
-			flat("demo-svc-clean-b", t.cleaning, a.cleanFlatB),
+			variable({
+				serviceId: "demo-svc-elec-b",
+				serviceName: t.electricity,
+				unitLabel: t.kwh,
+				unitPrice: a.elecUnitB,
+				usage: a.pay201ElecUsage,
+				previousReading: 400,
+			}),
+			variable({
+				serviceId: "demo-svc-water-b",
+				serviceName: t.water,
+				unitLabel: t.m3,
+				unitPrice: a.waterUnitB,
+				usage: a.pay201WaterUsage,
+				previousReading: 500,
+			}),
+			flat({
+				serviceId: "demo-svc-net-b",
+				serviceName: t.wifi,
+				flatAmount: a.netFlatB,
+			}),
+			flat({
+				serviceId: "demo-svc-clean-b",
+				serviceName: t.cleaning,
+				flatAmount: a.cleanFlatB,
+			}),
 		],
 		"demo-pay-202": [
-			variable(
-				"demo-svc-elec-b",
-				t.electricity,
-				t.kwh,
-				a.elecUnitB,
-				a.pay202ElecUsage,
-			),
-			variable(
-				"demo-svc-water-b",
-				t.water,
-				t.m3,
-				a.waterUnitB,
-				a.pay202WaterUsage,
-			),
-			flat("demo-svc-net-b", t.wifi, a.netFlatB),
-			flat("demo-svc-clean-b", t.cleaning, a.cleanFlatB),
+			variable({
+				serviceId: "demo-svc-elec-b",
+				serviceName: t.electricity,
+				unitLabel: t.kwh,
+				unitPrice: a.elecUnitB,
+				usage: a.pay202ElecUsage,
+				previousReading: 600,
+			}),
+			variable({
+				serviceId: "demo-svc-water-b",
+				serviceName: t.water,
+				unitLabel: t.m3,
+				unitPrice: a.waterUnitB,
+				usage: a.pay202WaterUsage,
+				previousReading: 700,
+			}),
+			flat({
+				serviceId: "demo-svc-net-b",
+				serviceName: t.wifi,
+				flatAmount: a.netFlatB,
+			}),
+			flat({
+				serviceId: "demo-svc-clean-b",
+				serviceName: t.cleaning,
+				flatAmount: a.cleanFlatB,
+			}),
 		],
 	};
 
@@ -426,6 +493,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		pricingType: svc.pricingType,
 		flatAmount: svc.flatAmount,
 		unitPrice: svc.unitPrice,
+		isMetered: svc.isMetered ?? false,
 		isEnabled: true,
 		isOverridden: false,
 	});

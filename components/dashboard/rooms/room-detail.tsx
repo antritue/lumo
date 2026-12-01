@@ -184,6 +184,7 @@ export function RoomDetail({ room }: RoomDetailProps) {
 					defaultAmount={room.monthlyRent}
 					existingPayments={rentPayments}
 					initialServiceCharges={initialServiceCharges}
+					serviceChargesByPeriod={serviceChargesByPeriod}
 					onSaveServiceCharges={updateServiceCharges}
 				/>
 			)}
