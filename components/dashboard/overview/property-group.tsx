@@ -25,8 +25,20 @@ export function PropertyGroup({ property, vacantRoomIds }: PropertyGroupProps) {
 		0,
 	);
 
+	const paidCount = t("paidCount", {
+		paid: property.paidCount,
+		total: property.rooms.length,
+	});
+
+	const paidBadgeClassName = cn(
+		"inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium shrink-0",
+		isFullyPaid
+			? "border-green-500/30 bg-green-500/10 text-green-600"
+			: "border-amber-500/30 bg-amber-500/10 text-amber-600",
+	);
+
 	return (
-		<div className="rounded-xl border border-border bg-card overflow-hidden">
+		<div className="overflow-hidden rounded-2xl border border-border bg-card">
 			<button
 				type="button"
 				onClick={toggleExpand}
@@ -36,16 +48,16 @@ export function PropertyGroup({ property, vacantRoomIds }: PropertyGroupProps) {
 						? t("collapseAria", { name: property.name })
 						: t("expandAria", { name: property.name })
 				}
-				className="flex w-full items-center gap-3 px-4 py-3 text-left cursor-pointer bg-transparent border-0 transition-colors hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				className="grid w-full grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-2 px-4 py-3.5 text-left cursor-pointer bg-transparent border-0 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:grid-cols-[auto_auto_auto_1fr_auto] sm:gap-y-0"
 			>
 				{isExpanded ? (
-					<ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+					<ChevronDown className="col-start-1 row-start-1 h-4 w-4 shrink-0 text-muted-foreground" />
 				) : (
-					<ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+					<ChevronRight className="col-start-1 row-start-1 h-4 w-4 shrink-0 text-muted-foreground" />
 				)}
 				<div
 					className={cn(
-						"flex h-8 w-8 items-center justify-center rounded-lg shrink-0",
+						"col-start-2 row-start-1 flex h-8 w-8 items-center justify-center rounded-lg shrink-0",
 						isFullyPaid ? "bg-green-500/10" : "bg-amber-500/10",
 					)}
 				>
@@ -56,32 +68,26 @@ export function PropertyGroup({ property, vacantRoomIds }: PropertyGroupProps) {
 						)}
 					/>
 				</div>
-				<span className="font-semibold text-sm text-foreground truncate">
+				<span className="col-start-3 row-start-1 min-w-0 font-semibold text-sm text-foreground break-words">
 					{property.name}
 				</span>
 				<span
 					className={cn(
-						"inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium shrink-0",
-						isFullyPaid
-							? "border-green-500/30 bg-green-500/10 text-green-600"
-							: "border-amber-500/30 bg-amber-500/10 text-amber-600",
+						paidBadgeClassName,
+						"col-start-1 col-span-2 row-start-2 justify-self-start sm:col-span-1 sm:col-start-4 sm:row-start-1",
 					)}
 				>
-					{t("paidCount", {
-						paid: property.paidCount,
-						total: property.rooms.length,
-					})}
+					{paidCount}
 				</span>
-				<div className="flex-1" />
-				<div className="text-right shrink-0">
-					<p className="text-sm font-semibold text-foreground">
+				<div className="col-start-3 row-start-2 justify-self-end text-right sm:col-start-5 sm:row-start-1">
+					<p className="text-sm font-semibold text-foreground tabular-nums">
 						{formatCurrency(totalCollected)}
 					</p>
 					<p className="text-xs text-muted-foreground">{t("collectedLabel")}</p>
 				</div>
 			</button>
 			{isExpanded && (
-				<div className="border-t border-border p-2 space-y-2">
+				<div className="divide-y divide-border/60 border-t border-border">
 					{property.rooms.map((room) => (
 						<RoomStatusRow
 							key={room.id}
