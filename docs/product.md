@@ -88,6 +88,13 @@ If a feature adds complexity without removing confusion, it does not belong in L
 - **Rent Overview** — Cross-property payment status per period with summary cards. Backed by `GET /api/overview`.
 - **Rent Payment Charges** — Line-item service charges attached to each payment. Flat or usage-based pricing with auto-calculated totals; metered variable charges derive usage from previous and current readings.
 
+### Tenant Directory
+
+- **Tenants** — Create, update, deactivate, and delete tenant contact records (name, optional phone/email, notes).
+- **Room Assignment** — One active tenant per room; deactivating keeps the tenant as an inactive contact. Room detail shows the current tenant.
+- **Tenant Directory** — Dedicated page with active/inactive/all tabs, search, and pagination.
+- **Payer Snapshot** — Rent payments capture the payer's name at creation so history stays accurate when tenants change.
+
 ### Service Management (2-Layer Hierarchy)
 
 - **Property-Level Services** — Master catalog per property. Add services (Electricity, Water, WiFi, Cleaning, Parking) with pricing type (flat/variable), rates, and an optional "Track by meter readings" toggle for variable services. Quick-add presets for common services.
@@ -187,7 +194,7 @@ All pricing and thresholds are working hypotheses until validated by real usage.
 ## 9. Architecture & Conventions
 
 - **App Router** — Public routes under `/[locale]/`, dashboard under `/dashboard/`, API under `/api/`.
-- **Feature-based organization** — Dashboard code grouped by feature (properties, rooms, rent-payments). Each feature has its own Zustand store, types, components, and dialogs with barrel exports.
+- **Feature-based organization** — Dashboard code grouped by feature (properties, rooms, tenants, rent-payments). Each feature has its own Zustand store, types, components, and dialogs with barrel exports.
 - **Auth-branching stores** — Every store operation checks `useAuthStore.getState().user`. If null, operations work on local state. Enables the offline-first experience.
 - **Self-contained services** — `property_services` is the master catalog per property. `room_service_overrides` stores only overrides (custom prices or disabled services) with a FK to `property_services`. Rooms inherit property services automatically.
 - **No prop drilling** — Components access Zustand stores directly. UI state (dialog open/close) stays local.
@@ -196,7 +203,7 @@ All pricing and thresholds are working hypotheses until validated by real usage.
 
 ### DB Schema
 
-`properties`, `rooms`, `rent_payments`, `rent_payment_charges`, `property_services`, `room_service_overrides`, `user_entitlements`
+`properties`, `rooms`, `tenants`, `rent_payments`, `rent_payment_charges`, `property_services`, `room_service_overrides`, `user_entitlements`
 
 All tables have RLS scoping access to the owner; `user_entitlements` allows select-only for the
 owner with writes performed via the service-role client (Polar webhooks).
@@ -247,7 +254,7 @@ Design should feel:
 
 Be explicit about what we are not building:
 
-- **Not a full property management system** (no tenant CRM, maintenance, leases)
+- **Not a full property management system** (no full tenant CRM, maintenance, or leases)
 - **Not built for teams or agencies** (single-user tool)
 - **Not feature-rich** (we win by staying small)
 - **Not trying to replace accountants** (no complex reporting or tax features)
@@ -283,7 +290,6 @@ Lumo is successful when:
 Extensions to consider **only after** core workflow is proven and loved:
 
 - First-run onboarding (P0)
-- Tenant management
 - Payment reminder notifications
 - Multi-currency support (deferred; ADR-0012 makes VND the only app currency)
 

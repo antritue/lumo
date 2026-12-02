@@ -12,10 +12,25 @@ import type { OverviewSummary } from "./types";
 
 type CardId = "collected" | "pending" | "not-recorded";
 
-const cardStyles: Record<CardId, string> = {
-	collected: "border-green-500/30 bg-green-500/10",
-	pending: "border-amber-500/30 bg-amber-500/10",
-	"not-recorded": "border-border bg-muted/40",
+const cardStyles: Record<
+	CardId,
+	{ iconBg: string; iconClass: string; valueClass: string }
+> = {
+	collected: {
+		iconBg: "bg-green-500/10",
+		iconClass: "text-green-600",
+		valueClass: "text-green-700",
+	},
+	pending: {
+		iconBg: "bg-amber-500/10",
+		iconClass: "text-amber-600",
+		valueClass: "text-amber-700",
+	},
+	"not-recorded": {
+		iconBg: "bg-muted",
+		iconClass: "text-muted-foreground",
+		valueClass: "text-foreground",
+	},
 };
 
 interface SummaryCardsProps {
@@ -28,8 +43,6 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
 	const cards: {
 		id: CardId;
 		icon: LucideIcon;
-		iconClass: string;
-		valueClass: string;
 		label: string;
 		value: string;
 		subtitle: string | null;
@@ -37,8 +50,6 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
 		{
 			id: "collected",
 			icon: CircleCheck,
-			iconClass: "text-green-500",
-			valueClass: "text-green-600",
 			label: t("cardCollected"),
 			value: formatCurrency(summary.collected),
 			subtitle: t("collectedSubtitle", {
@@ -49,8 +60,6 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
 		{
 			id: "pending",
 			icon: Clock,
-			iconClass: "text-amber-500",
-			valueClass: "text-amber-600",
 			label: t("cardPending"),
 			value: formatCurrency(summary.pending),
 			subtitle: t("pendingSubtitle", { count: summary.pendingCount }),
@@ -58,8 +67,6 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
 		{
 			id: "not-recorded",
 			icon: CircleDashed,
-			iconClass: "text-muted-foreground",
-			valueClass: "text-foreground",
 			label: t("cardNotRecorded"),
 			value: t("notRecordedValue", { count: summary.notRecordedCount }),
 			subtitle: t("notRecordedHint"),
@@ -67,33 +74,48 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
 	];
 
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-			{cards.map((card) => (
-				<div
-					key={card.id}
-					className={cn("rounded-xl border p-5", cardStyles[card.id])}
-				>
-					<div className="flex items-center justify-between gap-2">
-						<p className="text-sm font-medium text-muted-foreground">
-							{card.label}
-						</p>
-						<card.icon className={cn("h-4 w-4", card.iconClass)} />
-					</div>
-					<p
-						className={cn(
-							"mt-1 text-2xl font-semibold tracking-tight",
-							card.valueClass,
-						)}
-					>
-						{card.value}
-					</p>
-					{card.subtitle && (
-						<p className="mt-1 text-sm text-muted-foreground">
-							{card.subtitle}
-						</p>
-					)}
-				</div>
-			))}
+		<div className="overflow-hidden rounded-2xl border border-border bg-card">
+			<div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+				{cards.map((card) => {
+					const styles = cardStyles[card.id];
+
+					return (
+						<div
+							key={card.id}
+							className="flex items-start gap-3 px-4 py-3.5 sm:px-5 sm:py-4"
+						>
+							<span
+								className={cn(
+									"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+									styles.iconBg,
+								)}
+							>
+								<card.icon className={cn("h-4 w-4", styles.iconClass)} />
+							</span>
+							<div className="min-w-0 flex-1">
+								<div className="flex items-baseline justify-between gap-3 sm:block">
+									<p className="text-sm font-medium text-foreground/80">
+										{card.label}
+									</p>
+									<p
+										className={cn(
+											"text-lg font-semibold tracking-tight tabular-nums sm:mt-1 sm:text-xl",
+											styles.valueClass,
+										)}
+									>
+										{card.value}
+									</p>
+								</div>
+								{card.subtitle && (
+									<p className="mt-0.5 text-xs text-muted-foreground sm:mt-1 sm:text-sm">
+										{card.subtitle}
+									</p>
+								)}
+							</div>
+						</div>
+					);
+				})}
+			</div>
 		</div>
 	);
 }

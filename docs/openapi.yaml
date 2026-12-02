@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lumo API
-  description: API for managing properties and rooms
+  description: API for managing properties, rooms, tenants, and rent payments
   version: 1.0.0
 
 servers:
