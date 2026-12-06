@@ -54,3 +54,24 @@ Add sidebar label under `app.sidebar`:
   "<feature>": "<Feature>"
 }
 ```
+
+## Mobile bottom bar
+
+Every `navItems` entry renders in the mobile bottom bar (`mobile-nav.tsx`), which
+divides its width equally between the items, so adding an entry never changes the
+layout code. Labels truncate to fit, and `aria-label` keeps the full label for
+screen readers.
+
+When the sidebar label is too long to read in a narrow tab, add a `shortLabelKey`
+to the item and the matching key under `app.sidebar` in both messages files:
+
+```json
+"sidebar": {
+  "<feature>": "<Long Label>",
+  "<feature>Short": "<Short>"
+}
+```
+
+The bar stays legible up to about five items. Past that, add an overflow tab
+(e.g. a "More" entry opening a sheet) or switch to icon-only tabs, rather than
+widening the bar or shrinking the labels further.

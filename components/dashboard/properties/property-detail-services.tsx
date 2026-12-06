@@ -171,8 +171,8 @@ export function PropertyDetailServices({
 		formatServicePrice(service, ts("perMonth"), ts("unit"));
 
 	return (
-		<div className="space-y-4">
-			<div className="flex items-center gap-3">
+		<div className="space-y-3 sm:space-y-4">
+			<div className="flex items-center gap-2 sm:gap-3">
 				<h3 className="text-sm font-medium text-foreground">{t("title")}</h3>
 				<div className="flex items-center justify-center rounded-full bg-primary h-5 px-2 text-xs font-medium text-primary-foreground">
 					{propertyServices.length}
@@ -207,7 +207,7 @@ export function PropertyDetailServices({
 			</div>
 
 			{isPropertyServicesLoading && (
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap gap-1.5 sm:gap-2">
 					{["s-sk-0", "s-sk-1", "s-sk-2"].map((key) => (
 						<Skeleton key={key} className="h-8 w-20 rounded-full" />
 					))}
@@ -219,7 +219,7 @@ export function PropertyDetailServices({
 			)}
 
 			{isReady && propertyServices.length > 0 && (
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap gap-1.5 sm:gap-2">
 					{propertyServices.map((propertyService) => (
 						<div
 							key={propertyService.id}
@@ -231,7 +231,7 @@ export function PropertyDetailServices({
 									setEditingService(propertyService);
 									setDialogMode("edit");
 								}}
-								className="flex flex-col items-start justify-center gap-0.5 pl-3 pr-1.5 py-1.5 hover:bg-muted transition-colors cursor-pointer min-w-0"
+								className="flex flex-col items-start justify-center gap-0.5 pl-2.5 pr-1 py-1.5 hover:bg-muted transition-colors cursor-pointer min-w-0 sm:pl-3 sm:pr-1.5"
 							>
 								<span className="truncate max-w-[140px] leading-tight">
 									{propertyService.serviceName}
@@ -246,7 +246,7 @@ export function PropertyDetailServices({
 							<button
 								type="button"
 								onClick={() => setDeletingService(propertyService)}
-								className="flex items-center justify-center pr-2 pl-1.5 py-1.5 hover:bg-muted hover:text-red-500 transition-colors cursor-pointer"
+								className="flex items-center justify-center pr-1.5 pl-1 py-1.5 hover:bg-muted hover:text-red-500 transition-colors cursor-pointer sm:pr-2 sm:pl-1.5"
 								aria-label={`${t("remove")} ${propertyService.serviceName}`}
 							>
 								<X className="h-3 w-3" />
@@ -257,7 +257,7 @@ export function PropertyDetailServices({
 			)}
 
 			{isReady && existingPresetKeys.length > 0 && (
-				<div className="flex items-center gap-2 flex-wrap">
+				<div className="flex items-center gap-1.5 flex-wrap sm:gap-2">
 					<span className="text-sm text-muted-foreground shrink-0">
 						{t("quickAddPresets")}
 					</span>

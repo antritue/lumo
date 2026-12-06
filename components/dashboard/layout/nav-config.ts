@@ -11,6 +11,8 @@ export type NavItem = {
 	href: string;
 	icon: ComponentType<SVGProps<SVGSVGElement>>;
 	labelKey: string;
+	/** Shorter label for the mobile bottom bar; falls back to labelKey. */
+	shortLabelKey?: string;
 	activeMatch?: string[];
 };
 
@@ -25,6 +27,7 @@ export const navItems: NavItem[] = [
 		href: "/dashboard/properties",
 		icon: Home,
 		labelKey: "properties",
+		shortLabelKey: "propertiesShort",
 		activeMatch: ["/dashboard/properties", "/dashboard/rooms"],
 	},
 	{

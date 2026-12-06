@@ -158,6 +158,7 @@
 		"sidebar": {
 			"overview": "Overview",
 			"properties": "Properties",
+			"propertiesShort": "Properties",
 			"tenants": "Tenants",
 			"feedback": "Feedback",
 			"settings": "Settings"

@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { MobileNav } from "./mobile-nav";
+import { navItems } from "./nav-config";
 
 // Mock next/navigation
 vi.mock("next/navigation", () => ({
@@ -15,6 +16,22 @@ describe("MobileNav", () => {
 		renderWithProviders(<MobileNav />);
 
 		expect(screen.getByText(/properties/i)).toBeInTheDocument();
+	});
+
+	it("renders one tab per navigation item", () => {
+		vi.mocked(usePathname).mockReturnValue("/dashboard/overview");
+		renderWithProviders(<MobileNav />);
+
+		expect(screen.getAllByRole("link")).toHaveLength(navItems.length);
+	});
+
+	it("falls back to the full label when an item has no short label", () => {
+		vi.mocked(usePathname).mockReturnValue("/dashboard/overview");
+		renderWithProviders(<MobileNav />);
+
+		expect(screen.getByRole("link", { name: /tenants/i })).toHaveTextContent(
+			/tenants/i,
+		);
 	});
 
 	it("highlights active item", () => {
