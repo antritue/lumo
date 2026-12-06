@@ -1,8 +1,18 @@
 import { Home } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { isPathActive, type NavItem } from "./nav-config";
+import { isPathActive, type NavItem, navItems } from "./nav-config";
 
 describe("nav-config", () => {
+	describe("navItems", () => {
+		it("gives the properties item a short label for the mobile nav", () => {
+			const properties = navItems.find(
+				(item) => item.labelKey === "properties",
+			);
+
+			expect(properties?.shortLabelKey).toBe("propertiesShort");
+		});
+	});
+
 	describe("isPathActive", () => {
 		const mockItem: NavItem = {
 			href: "/dashboard/properties",

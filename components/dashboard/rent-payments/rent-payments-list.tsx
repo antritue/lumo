@@ -79,13 +79,13 @@ export function RentPaymentsList({
 
 				return (
 					<div key={payment.id}>
-						<div className="flex items-center gap-3 px-3.5 py-3 rounded-xl border border-border w-full">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-3 rounded-xl border border-border w-full">
 							{isExpandable ? (
 								<button
 									type="button"
 									onClick={() => toggleExpand(payment.id)}
 									aria-expanded={isExpanded}
-									className="flex items-center gap-3 min-w-0 text-left cursor-pointer bg-transparent border-0 p-0 rounded-md hover:bg-muted/50 transition-colors"
+									className="flex flex-1 items-center gap-3 min-w-0 text-left cursor-pointer bg-transparent border-0 p-0 rounded-md hover:bg-muted/50 transition-colors sm:flex-none"
 								>
 									<span className="flex items-center justify-center rounded-lg bg-secondary p-2 shrink-0">
 										{isExpanded ? (
@@ -94,26 +94,28 @@ export function RentPaymentsList({
 											<ChevronRight className="h-4 w-4 text-muted-foreground" />
 										)}
 									</span>
-									<p className="text-sm font-medium text-foreground whitespace-nowrap">
+									<p className="truncate text-sm font-medium text-foreground">
 										{formatPeriod(payment.period)}
 									</p>
 								</button>
 							) : (
-								<>
+								<div className="flex flex-1 items-center gap-3 min-w-0 sm:flex-none">
 									<span className="flex items-center justify-center rounded-lg bg-secondary p-2 shrink-0">
 										<Receipt className="h-4 w-4 text-muted-foreground" />
 									</span>
-									<p className="text-sm font-medium text-foreground whitespace-nowrap">
+									<p className="truncate text-sm font-medium text-foreground">
 										{formatPeriod(payment.period)}
 									</p>
-								</>
+								</div>
 							)}
-							<PaymentStatusBadge
-								status={payment.status}
-								onClick={() => onToggleStatus(payment)}
-								isLoading={togglingPaymentId === payment.id}
-							/>
-							<div className="flex-1" />
+							<div className="order-last basis-full pl-11 sm:order-none sm:basis-auto sm:pl-0">
+								<PaymentStatusBadge
+									status={payment.status}
+									onClick={() => onToggleStatus(payment)}
+									isLoading={togglingPaymentId === payment.id}
+								/>
+							</div>
+							<div className="hidden flex-1 sm:block" />
 							<div className="text-right shrink-0">
 								<p className="text-sm font-semibold text-foreground">
 									{formatCurrency(payment.rentAmount + serviceTotal)}

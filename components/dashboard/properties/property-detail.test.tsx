@@ -71,6 +71,23 @@ describe("PropertyDetail", () => {
 				screen.getByRole("button", { name: /back to properties/i }),
 			).toBeInTheDocument();
 		});
+
+		it("wraps a long property name instead of truncating it", () => {
+			renderWithProviders(
+				<PropertyDetail
+					property={{ ...mockProperty, name: "Vincom Center Residences" }}
+					onEdit={onEdit}
+					onDelete={onDelete}
+				/>,
+			);
+
+			const heading = screen.getByRole("heading", {
+				name: "Vincom Center Residences",
+			});
+
+			expect(heading).not.toHaveClass("truncate");
+			expect(heading).toHaveClass("break-words");
+		});
 	});
 
 	describe("Interactions", () => {

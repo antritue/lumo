@@ -48,7 +48,9 @@ export function RoomDetailHeader({
 					</div>
 					<div className="min-w-0">
 						<div className="flex items-center gap-2 min-w-0">
-							<h2 className="text-xl font-semibold truncate">{room.name}</h2>
+							<h2 className="text-lg font-semibold text-balance break-words sm:text-xl">
+								{room.name}
+							</h2>
 							{isVacant && <VacantBadge />}
 						</div>
 						{room.monthlyRent && (

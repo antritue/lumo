@@ -12,23 +12,30 @@ export function MobileNav() {
 
 	return (
 		<nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/50 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 md:hidden">
-			<div className="flex items-center justify-around h-16 px-2">
+			<div className="flex px-2">
 				{navItems.map((item) => {
 					const isActive = isPathActive(pathname ?? "", item);
+					const label = t(item.shortLabelKey ?? item.labelKey);
 
 					return (
 						<Link
 							key={item.href}
 							href={item.href}
+							aria-label={t(item.labelKey)}
 							className={cn(
-								"flex flex-col items-center justify-center gap-1 rounded-lg px-4 py-2 min-w-18 transition-colors",
+								"flex h-16 flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 transition-colors",
 								isActive
 									? "text-primary"
 									: "text-muted-foreground hover:text-foreground",
 							)}
 						>
-							<item.icon className="h-5 w-5" />
-							<span className="text-xs font-medium">{t(item.labelKey)}</span>
+							<item.icon className="h-5 w-5 shrink-0" />
+							<span
+								aria-hidden
+								className="max-w-full truncate text-[11px] font-medium leading-none"
+							>
+								{label}
+							</span>
 						</Link>
 					);
 				})}
