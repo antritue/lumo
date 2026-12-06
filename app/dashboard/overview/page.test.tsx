@@ -106,9 +106,8 @@ describe("OverviewPage", () => {
 			period: null,
 			snapshot: null,
 			summary: null,
-			isOverviewLoading: false,
+			overviewRequest: null,
 			hasOverviewFetched: false,
-			isOverviewFetchFailed: false,
 			togglingPaymentId: null,
 			fetchOverview: fetchOverviewSpy,
 		});
@@ -128,8 +127,7 @@ describe("OverviewPage", () => {
 	describe("when fetching overview failed", () => {
 		it("shows error state with retry button", () => {
 			useOverviewStore.setState({
-				isOverviewFetchFailed: true,
-				isOverviewLoading: false,
+				overviewRequest: { id: getCurrentPeriod(), status: "failed" },
 				hasOverviewFetched: true,
 			});
 
@@ -146,8 +144,7 @@ describe("OverviewPage", () => {
 		it("retries fetchOverview on click", async () => {
 			const user = userEvent.setup();
 			useOverviewStore.setState({
-				isOverviewFetchFailed: true,
-				isOverviewLoading: false,
+				overviewRequest: { id: getCurrentPeriod(), status: "failed" },
 				hasOverviewFetched: true,
 			});
 
@@ -161,7 +158,9 @@ describe("OverviewPage", () => {
 
 	describe("while overview is loading", () => {
 		it("shows skeleton", () => {
-			useOverviewStore.setState({ isOverviewLoading: true });
+			useOverviewStore.setState({
+				overviewRequest: { id: getCurrentPeriod(), status: "loading" },
+			});
 
 			const { container } = renderWithProviders(<OverviewPage />);
 
@@ -174,8 +173,8 @@ describe("OverviewPage", () => {
 	describe("when there are no rooms", () => {
 		it("shows empty state", () => {
 			useOverviewStore.setState({
+				overviewRequest: null,
 				hasOverviewFetched: true,
-				isOverviewLoading: false,
 				snapshot: { period: "2026-08", properties: [], rooms: [] },
 				summary: {
 					totalRooms: 0,
@@ -198,8 +197,8 @@ describe("OverviewPage", () => {
 	describe("when rooms exist", () => {
 		it("renders summary cards, property groups and room rows", () => {
 			useOverviewStore.setState({
+				overviewRequest: null,
 				hasOverviewFetched: true,
-				isOverviewLoading: false,
 				snapshot: snapshotFixture,
 				summary: summaryFixture,
 			});
@@ -215,8 +214,8 @@ describe("OverviewPage", () => {
 		it("refetches when the month changes", async () => {
 			const user = userEvent.setup();
 			useOverviewStore.setState({
+				overviewRequest: null,
 				hasOverviewFetched: true,
-				isOverviewLoading: false,
 				snapshot: snapshotFixture,
 				summary: summaryFixture,
 			});

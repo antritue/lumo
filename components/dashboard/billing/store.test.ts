@@ -26,10 +26,9 @@ describe("BillingStore", () => {
 	beforeEach(() => {
 		useBillingStore.setState({
 			status: null,
-			isStatusLoading: false,
-			hasStatusFetched: false,
-			isStatusFetchFailed: false,
+			billingStatus: "idle",
 			isCheckoutLoading: false,
+			isPortalLoading: false,
 		});
 		useAuthStore.setState({ user: null });
 		mockFetch.mockReset();
@@ -40,7 +39,7 @@ describe("BillingStore", () => {
 			await useBillingStore.getState().fetchStatus();
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useBillingStore.getState().hasStatusFetched).toBe(false);
+			expect(useBillingStore.getState().billingStatus).toBe("idle");
 		});
 
 		it("fetches and sets status when authenticated", async () => {
@@ -58,14 +57,10 @@ describe("BillingStore", () => {
 
 			await useBillingStore.getState().fetchStatus();
 
-			const {
-				status: currentStatus,
-				hasStatusFetched,
-				isStatusLoading,
-			} = useBillingStore.getState();
+			const { status: currentStatus, billingStatus } =
+				useBillingStore.getState();
 			expect(currentStatus).toEqual(status);
-			expect(hasStatusFetched).toBe(true);
-			expect(isStatusLoading).toBe(false);
+			expect(billingStatus).toBe("loaded");
 		});
 
 		it("sets isStatusFetchFailed on error", async () => {
@@ -79,11 +74,7 @@ describe("BillingStore", () => {
 
 			await expect(useBillingStore.getState().fetchStatus()).rejects.toThrow();
 
-			const { isStatusFetchFailed, isStatusLoading, hasStatusFetched } =
-				useBillingStore.getState();
-			expect(isStatusFetchFailed).toBe(true);
-			expect(hasStatusFetched).toBe(false);
-			expect(isStatusLoading).toBe(false);
+			expect(useBillingStore.getState().billingStatus).toBe("failed");
 			consoleSpy.mockRestore();
 		});
 	});
@@ -160,7 +151,7 @@ describe("BillingStore", () => {
 					method: "GET",
 				}),
 			);
-			expect(useBillingStore.getState().isStatusLoading).toBe(false);
+			expect(useBillingStore.getState().isPortalLoading).toBe(false);
 		});
 
 		it("throws on portal failure", async () => {
@@ -174,7 +165,7 @@ describe("BillingStore", () => {
 
 			await expect(useBillingStore.getState().startPortal()).rejects.toThrow();
 
-			expect(useBillingStore.getState().isStatusLoading).toBe(false);
+			expect(useBillingStore.getState().isPortalLoading).toBe(false);
 			consoleSpy.mockRestore();
 		});
 	});
@@ -183,17 +174,16 @@ describe("BillingStore", () => {
 		it("resets all state", () => {
 			useBillingStore.setState({
 				status: mockStatus(),
-				hasStatusFetched: true,
+				billingStatus: "loaded",
 			});
 
 			useBillingStore.getState().clearStore();
 
 			expect(useBillingStore.getState()).toMatchObject({
 				status: null,
-				isStatusLoading: false,
-				hasStatusFetched: false,
-				isStatusFetchFailed: false,
+				billingStatus: "idle",
 				isCheckoutLoading: false,
+				isPortalLoading: false,
 			});
 		});
 	});

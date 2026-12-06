@@ -12,14 +12,8 @@ import { ErrorState } from "@/components/shared/error-state";
 export default function PropertiesPage() {
 	const t = useTranslations("app.properties");
 	const properties = usePropertiesStore((state) => state.properties);
-	const isPropertiesLoading = usePropertiesStore(
-		(state) => state.isPropertiesLoading,
-	);
-	const hasPropertiesFetched = usePropertiesStore(
-		(state) => state.hasPropertiesFetched,
-	);
-	const isPropertiesFetchFailed = usePropertiesStore(
-		(state) => state.isPropertiesFetchFailed,
+	const propertiesStatus = usePropertiesStore(
+		(state) => state.propertiesStatus,
 	);
 	const fetchProperties = usePropertiesStore((state) => state.fetchProperties);
 	const user = useAuthStore((state) => state.user);
@@ -32,12 +26,9 @@ export default function PropertiesPage() {
 	}, [user, fetchProperties]);
 
 	let content: React.JSX.Element;
-	if (isPropertiesFetchFailed && !isPropertiesLoading) {
+	if (propertiesStatus === "failed") {
 		content = <ErrorState onRetry={fetchProperties} />;
-	} else if (
-		(!hasPropertiesFetched || isPropertiesLoading) &&
-		(user || authLoading)
-	) {
+	} else if (propertiesStatus !== "loaded" && (user || authLoading)) {
 		content = <PropertyListSkeleton />;
 	} else if (properties.length === 0) {
 		content = <EmptyState />;

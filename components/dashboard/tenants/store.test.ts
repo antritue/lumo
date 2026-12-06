@@ -209,7 +209,7 @@ describe("TenantsStore", () => {
 		it("calls API and removes tenant when authenticated", async () => {
 			authenticate();
 			useTenantsStore.setState({ tenants: [mockTenant()] });
-			mockFetch.mockResolvedValueOnce({ ok: true });
+			mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
 
 			await useTenantsStore.getState().deleteTenant("tenant-1");
 
@@ -259,7 +259,7 @@ describe("TenantsStore", () => {
 			await useTenantsStore.getState().fetchTenants();
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useTenantsStore.getState().hasTenantsFetched).toBe(false);
+			expect(useTenantsStore.getState().tenantsStatus).toBe("idle");
 		});
 
 		it("fetches and sets tenants when authenticated", async () => {
@@ -276,8 +276,7 @@ describe("TenantsStore", () => {
 				expect.objectContaining({ method: "GET" }),
 			);
 			expect(useTenantsStore.getState().tenants).toHaveLength(1);
-			expect(useTenantsStore.getState().hasTenantsFetched).toBe(true);
-			expect(useTenantsStore.getState().isTenantsLoading).toBe(false);
+			expect(useTenantsStore.getState().tenantsStatus).toBe("loaded");
 		});
 
 		it("handles fetch error gracefully", async () => {
@@ -291,8 +290,7 @@ describe("TenantsStore", () => {
 				"Failed to fetch tenants",
 			);
 
-			expect(useTenantsStore.getState().isTenantsFetchFailed).toBe(true);
-			expect(useTenantsStore.getState().hasTenantsFetched).toBe(false);
+			expect(useTenantsStore.getState().tenantsStatus).toBe("failed");
 			consoleSpy.mockRestore();
 		});
 	});
@@ -302,12 +300,12 @@ describe("TenantsStore", () => {
 			await useTenantsStore.getState().fetchTenantByRoomId("room-1");
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useTenantsStore.getState().fetchingTenantRoomId).toBeNull();
+			expect(useTenantsStore.getState().tenantRequest).toBeNull();
 		});
 
 		it("does not fetch when the full tenant list is already loaded", async () => {
 			authenticate();
-			useTenantsStore.setState({ hasTenantsFetched: true });
+			useTenantsStore.setState({ tenantsStatus: "loaded" });
 
 			await useTenantsStore.getState().fetchTenantByRoomId("room-1");
 
@@ -386,7 +384,7 @@ describe("TenantsStore", () => {
 			expect(tenants).toContainEqual(
 				expect.objectContaining({ id: "other-tenant", roomId: "room-2" }),
 			);
-			expect(useTenantsStore.getState().fetchingTenantRoomId).toBeNull();
+			expect(useTenantsStore.getState().tenantRequest).toBeNull();
 		});
 
 		it("removes a stale tenant when the room has no active tenant", async () => {
@@ -423,8 +421,10 @@ describe("TenantsStore", () => {
 				useTenantsStore.getState().fetchTenantByRoomId("room-1"),
 			).rejects.toThrow("Failed to fetch room tenant");
 
-			expect(useTenantsStore.getState().fetchingTenantRoomId).toBeNull();
-			expect(useTenantsStore.getState().failedTenantRoomId).toBe("room-1");
+			expect(useTenantsStore.getState().tenantRequest).toEqual({
+				id: "room-1",
+				status: "failed",
+			});
 			consoleSpy.mockRestore();
 		});
 	});
@@ -433,22 +433,16 @@ describe("TenantsStore", () => {
 		it("resets all store data to initial state", () => {
 			useTenantsStore.setState({
 				tenants: [mockTenant()],
-				hasTenantsFetched: true,
-				isTenantsLoading: true,
-				isTenantsFetchFailed: true,
-				fetchingTenantRoomId: "room-1",
-				failedTenantRoomId: "room-1",
+				tenantsStatus: "failed",
+				tenantRequest: { id: "room-1", status: "failed" },
 			});
 
 			useTenantsStore.getState().clearStore();
 
 			expect(useTenantsStore.getState()).toMatchObject({
 				tenants: [],
-				hasTenantsFetched: false,
-				isTenantsLoading: false,
-				isTenantsFetchFailed: false,
-				fetchingTenantRoomId: null,
-				failedTenantRoomId: null,
+				tenantsStatus: "idle",
+				tenantRequest: null,
 			});
 		});
 	});

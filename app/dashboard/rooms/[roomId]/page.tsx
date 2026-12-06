@@ -8,6 +8,10 @@ import { useRoomsStore } from "@/components/dashboard/rooms/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { ErrorState } from "@/components/shared/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 
 export default function RoomDetailPage({
 	params,
@@ -16,8 +20,9 @@ export default function RoomDetailPage({
 }) {
 	const { roomId } = use(params);
 	const room = useRoomsStore((state) => state.getRoomById(roomId));
-	const isRoomsLoading = useRoomsStore((state) => state.isRoomsLoading);
-	const isRoomsFetchFailed = useRoomsStore((state) => state.isRoomsFetchFailed);
+	const roomRequest = useRoomsStore((state) => state.roomRequest);
+	const isRoomsLoading = isScopedRequestLoading(roomRequest, roomId);
+	const isRoomsFetchFailed = isScopedRequestFailed(roomRequest, roomId);
 	const fetchRoomById = useRoomsStore((state) => state.fetchRoomById);
 	const fetchTenantByRoomId = useTenantsStore(
 		(state) => state.fetchTenantByRoomId,

@@ -21,8 +21,7 @@ describe("PropertyDetail", () => {
 		vi.clearAllMocks();
 		useRoomsStore.setState({
 			rooms: [],
-			isRoomsLoading: false,
-			isRoomsFetchFailed: false,
+			propertyRoomsRequest: null,
 		});
 	});
 

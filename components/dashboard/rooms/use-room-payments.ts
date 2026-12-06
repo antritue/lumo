@@ -8,6 +8,10 @@ import type {
 } from "@/components/dashboard/rent-payments/types";
 import { useRoomServicesStore } from "@/components/dashboard/rooms/room-services-store";
 import type { EffectiveRoomService } from "@/components/dashboard/rooms/types";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 
 function generateChargesFromServices(
 	services: EffectiveRoomService[],
@@ -43,8 +47,7 @@ export function useRoomPayments(
 ) {
 	const {
 		rentPayments: allRentPayments,
-		isPaymentsLoading,
-		isPaymentsFetchFailed,
+		paymentsRequest,
 		fetchRentPaymentsByRoomId,
 		createRentPayment,
 		updateRentPayment,
@@ -54,8 +57,7 @@ export function useRoomPayments(
 	} = useRentPaymentsStore(
 		useShallow((state) => ({
 			rentPayments: state.rentPayments,
-			isPaymentsLoading: state.isPaymentsLoading,
-			isPaymentsFetchFailed: state.isPaymentsFetchFailed,
+			paymentsRequest: state.paymentsRequest,
 			fetchRentPaymentsByRoomId: state.fetchRentPaymentsByRoomId,
 			createRentPayment: state.createRentPayment,
 			updateRentPayment: state.updateRentPayment,
@@ -68,6 +70,9 @@ export function useRoomPayments(
 	const roomServices = useRoomServicesStore(
 		useShallow((state) => state.roomServicesByRoomId[roomId] ?? []),
 	);
+
+	const isPaymentsLoading = isScopedRequestLoading(paymentsRequest, roomId);
+	const isPaymentsFetchFailed = isScopedRequestFailed(paymentsRequest, roomId);
 
 	const [togglingPaymentId, setTogglingPaymentId] = useState<string | null>(
 		null,
@@ -104,7 +109,14 @@ export function useRoomPayments(
 		if (charges.status !== "initial") return;
 
 		// Read from the store — the rendered isPaymentsLoading can be stale
-		if (useRentPaymentsStore.getState().isPaymentsLoading) return;
+		if (
+			isScopedRequestLoading(
+				useRentPaymentsStore.getState().paymentsRequest,
+				roomId,
+			)
+		) {
+			return;
+		}
 
 		if (rentPayments.length === 0) {
 			setCharges((current) => ({ ...current, status: "done" }));

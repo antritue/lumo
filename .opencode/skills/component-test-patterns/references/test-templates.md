@@ -226,7 +226,7 @@ it("creates first item and closes dialog on submit", async () => {
 describe("<Feature>Page", () => {
   describe("when fetching items failed", () => {
     it("shows error state with retry button", () => {
-      useItemsStore.setState({ isItemsFetchFailed: true, isItemsLoading: false, hasItemsFetched: true });
+      useItemsStore.setState({ itemsStatus: "failed" });
       renderWithProviders(<FeaturePage />);
 
       expect(screen.getByRole("heading", { name: /list title/i })).toBeInTheDocument();
@@ -237,7 +237,7 @@ describe("<Feature>Page", () => {
 
   describe("while items are still loading", () => {
     it("shows loading skeleton", () => {
-      useItemsStore.setState({ isItemsLoading: true, hasItemsFetched: true });
+      useItemsStore.setState({ itemsStatus: "loading" });
       const { container } = renderWithProviders(<FeaturePage />);
 
       expect(screen.getByRole("heading", { name: /list title/i })).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe("<Feature>Page", () => {
 
   describe("when there are no items", () => {
     it("shows empty state", () => {
-      useItemsStore.setState({ items: [], hasItemsFetched: true });
+      useItemsStore.setState({ items: [], itemsStatus: "loaded" });
       renderWithProviders(<FeaturePage />);
 
       expect(screen.getByRole("heading", { name: /list title/i })).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe("<Feature>Page", () => {
 
   describe("when items exist", () => {
     it("shows item list", () => {
-      useItemsStore.setState({ items: [mockItem()], hasItemsFetched: true });
+      useItemsStore.setState({ items: [mockItem()], itemsStatus: "loaded" });
       renderWithProviders(<FeaturePage />);
 
       expect(screen.getByRole("heading", { name: /list title/i })).toBeInTheDocument();

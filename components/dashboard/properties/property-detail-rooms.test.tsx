@@ -36,8 +36,7 @@ describe("PropertyDetailRooms", () => {
 		useTenantsStore.setState({ fetchTenants: vi.fn() });
 		useRoomsStore.setState({
 			rooms: [],
-			isRoomsLoading: false,
-			isRoomsFetchFailed: false,
+			propertyRoomsRequest: null,
 			fetchRoomsByPropertyId: vi.fn(),
 			createRoom: vi.fn(),
 			updateRoom: vi.fn(),
@@ -59,7 +58,7 @@ describe("PropertyDetailRooms", () => {
 
 		it("shows loading spinner when rooms are loading", () => {
 			useRoomsStore.setState({
-				isRoomsLoading: true,
+				propertyRoomsRequest: { id: "prop-1", status: "loading" },
 			});
 
 			const { container } = renderWithProviders(
@@ -71,7 +70,7 @@ describe("PropertyDetailRooms", () => {
 
 		it("shows error state with retry button on fetch failure", () => {
 			useRoomsStore.setState({
-				isRoomsFetchFailed: true,
+				propertyRoomsRequest: { id: "prop-1", status: "failed" },
 				fetchRoomsByPropertyId: vi.fn(),
 			});
 
@@ -128,7 +127,7 @@ describe("PropertyDetailRooms", () => {
 			useRoomsStore.setState({ rooms: [mockRoom()] });
 			useTenantsStore.setState({
 				tenants: [mockTenant()],
-				hasTenantsFetched: true,
+				tenantsStatus: "loaded",
 			});
 
 			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
@@ -139,7 +138,7 @@ describe("PropertyDetailRooms", () => {
 
 		it("shows a vacancy badge for a room without a tenant", () => {
 			useRoomsStore.setState({ rooms: [mockRoom()] });
-			useTenantsStore.setState({ tenants: [], hasTenantsFetched: true });
+			useTenantsStore.setState({ tenants: [], tenantsStatus: "loaded" });
 
 			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
 

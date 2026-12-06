@@ -11,6 +11,10 @@ import { SummaryCards } from "@/components/dashboard/overview/summary-cards";
 import { MonthPicker } from "@/components/dashboard/rent-payments/month-picker";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { ErrorState } from "@/components/shared/error-state";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 
 function defaultPeriod(): string {
 	const now = new Date();
@@ -21,22 +25,17 @@ export default function OverviewPage() {
 	const t = useTranslations("app.overview");
 	const snapshot = useOverviewStore((state) => state.snapshot);
 	const summary = useOverviewStore((state) => state.summary);
-	const isOverviewLoading = useOverviewStore(
-		(state) => state.isOverviewLoading,
-	);
+	const overviewRequest = useOverviewStore((state) => state.overviewRequest);
 	const hasOverviewFetched = useOverviewStore(
 		(state) => state.hasOverviewFetched,
-	);
-	const isOverviewFetchFailed = useOverviewStore(
-		(state) => state.isOverviewFetchFailed,
 	);
 	const fetchOverview = useOverviewStore((state) => state.fetchOverview);
 	const fetchTenants = useTenantsStore((state) => state.fetchTenants);
 	const tenants = useTenantsStore((state) => state.tenants);
-	const hasTenantsFetched = useTenantsStore((state) => state.hasTenantsFetched);
+	const tenantsStatus = useTenantsStore((state) => state.tenantsStatus);
 
 	const vacantRoomIds = new Set<string>();
-	if (hasTenantsFetched && snapshot) {
+	if (tenantsStatus === "loaded" && snapshot) {
 		const occupied = new Set(tenants.map((tenant) => tenant.roomId));
 		for (const room of snapshot.rooms) {
 			if (!occupied.has(room.id)) vacantRoomIds.add(room.id);
@@ -44,6 +43,8 @@ export default function OverviewPage() {
 	}
 
 	const [period, setPeriod] = useState(defaultPeriod);
+	const isOverviewLoading = isScopedRequestLoading(overviewRequest, period);
+	const isOverviewFetchFailed = isScopedRequestFailed(overviewRequest, period);
 
 	// Stable id: same-account user objects must not refetch.
 	const userId = useAuthStore((state) => state.user?.id ?? null);

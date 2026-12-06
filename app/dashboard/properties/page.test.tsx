@@ -10,9 +10,7 @@ describe("PropertiesPage", () => {
 	beforeEach(() => {
 		usePropertiesStore.setState({
 			properties: [],
-			isPropertiesLoading: false,
-			hasPropertiesFetched: false,
-			isPropertiesFetchFailed: false,
+			propertiesStatus: "idle",
 		});
 		useAuthStore.setState({ user: null, loading: true });
 		vi.clearAllMocks();
@@ -22,9 +20,7 @@ describe("PropertiesPage", () => {
 		it("shows error message and retry button", () => {
 			useAuthStore.setState({ user: null, loading: false });
 			usePropertiesStore.setState({
-				isPropertiesFetchFailed: true,
-				isPropertiesLoading: false,
-				hasPropertiesFetched: false,
+				propertiesStatus: "failed",
 			});
 
 			renderWithProviders(<PropertiesPage />);
@@ -43,9 +39,7 @@ describe("PropertiesPage", () => {
 
 			useAuthStore.setState({ user: null, loading: false });
 			usePropertiesStore.setState({
-				isPropertiesFetchFailed: true,
-				isPropertiesLoading: false,
-				hasPropertiesFetched: false,
+				propertiesStatus: "failed",
 				fetchProperties: fetchPropertiesSpy,
 			});
 
@@ -59,7 +53,7 @@ describe("PropertiesPage", () => {
 
 	describe("while properties are still loading", () => {
 		it("shows skeleton", () => {
-			usePropertiesStore.setState({ isPropertiesLoading: true });
+			usePropertiesStore.setState({ propertiesStatus: "loading" });
 
 			const { container } = renderWithProviders(<PropertiesPage />);
 
@@ -71,7 +65,7 @@ describe("PropertiesPage", () => {
 
 	describe("when there are no properties", () => {
 		it("shows empty state", () => {
-			usePropertiesStore.setState({ hasPropertiesFetched: true });
+			usePropertiesStore.setState({ propertiesStatus: "loaded" });
 
 			renderWithProviders(<PropertiesPage />);
 
@@ -88,8 +82,7 @@ describe("PropertiesPage", () => {
 					{ id: "prop-1", name: "Sunset Villa", userId: "user-1" },
 					{ id: "prop-2", name: "Ocean View", userId: "user-1" },
 				],
-				isPropertiesLoading: false,
-				hasPropertiesFetched: true,
+				propertiesStatus: "loaded",
 			});
 
 			renderWithProviders(<PropertiesPage />);

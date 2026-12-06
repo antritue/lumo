@@ -14,9 +14,7 @@ import { ErrorState } from "@/components/shared/error-state";
 export default function ItemsPage() {
   const t = useTranslations("app.<feature>");
   const items = useItemsStore((s) => s.items);
-  const isLoading = useItemsStore((s) => s.isItemsLoading);
-  const hasFetched = useItemsStore((s) => s.hasItemsFetched);
-  const fetchFailed = useItemsStore((s) => s.isItemsFetchFailed);
+  const itemsStatus = useItemsStore((s) => s.itemsStatus);
   const fetchItems = useItemsStore((s) => s.fetchItems);
   const user = useAuthStore((s) => s.user);
   const authLoading = useAuthStore((s) => s.loading);
@@ -24,9 +22,9 @@ export default function ItemsPage() {
   useEffect(() => { if (user) fetchItems(); }, [user, fetchItems]);
 
   let content: React.JSX.Element;
-  if (fetchFailed && !isLoading) {
+  if (itemsStatus === "failed") {
     content = <ErrorState onRetry={fetchItems} />;
-  } else if ((!hasFetched || isLoading) && (user || authLoading)) {
+  } else if (itemsStatus !== "loaded" && (user || authLoading)) {
     content = <ItemListSkeleton />;
   } else if (items.length === 0) {
     content = <EmptyState />;
@@ -46,6 +44,23 @@ export default function ItemsPage() {
   );
 }
 ```
+
+## Scoped detail page
+
+Detail pages derive loading/failure from the scoped request instead of separate flags:
+
+```typescript
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
+
+const itemRequest = useItemsStore((s) => s.itemRequest);
+const isLoading = isScopedRequestLoading(itemRequest, itemId);
+const fetchFailed = isScopedRequestFailed(itemRequest, itemId);
+```
+
+For a collection-backed page that also has a per-id request (e.g. rooms under a property), keep the collection `status` for the list and the scoped request for the child resource.
 
 ## Empty state (`empty-state.tsx`)
 

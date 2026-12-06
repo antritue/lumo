@@ -3,6 +3,11 @@ import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { usePropertyServicesStore } from "@/components/dashboard/properties/property-services-store";
 import type { PropertyService } from "@/components/dashboard/properties/types";
+import { apiRequest } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { EffectiveRoomService } from "./types";
 
 interface RoomServiceOverrideRow {
@@ -15,9 +20,7 @@ interface RoomServiceOverrideRow {
 interface RoomServicesState {
 	roomServicesByRoomId: Record<string, EffectiveRoomService[]>;
 	roomPropertyMap: Record<string, string>;
-	isRoomServicesLoading: boolean;
-	isRoomServicesFetchFailed: boolean;
-	fetchingRoomId: string | null;
+	roomServicesRequest: ScopedRequest | null;
 
 	fetchRoomServices: (roomId: string, propertyId: string) => Promise<void>;
 	toggleService: (
@@ -91,9 +94,7 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 			return {
 				roomServicesByRoomId: {},
 				roomPropertyMap: {},
-				isRoomServicesLoading: false,
-				fetchingRoomId: null,
-				isRoomServicesFetchFailed: false,
+				roomServicesRequest: null,
 
 				fetchRoomServices: async (roomId, propertyId) => {
 					const user = useAuthStore.getState().user;
@@ -117,16 +118,11 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 						return;
 					}
 
-					const { fetchingRoomId } = get();
-					if (fetchingRoomId === roomId) return;
+					if (isScopedRequestLoading(get().roomServicesRequest, roomId)) return;
+
+					set({ roomServicesRequest: { id: roomId, status: "loading" } });
 
 					try {
-						set({
-							isRoomServicesLoading: true,
-							fetchingRoomId: roomId,
-							isRoomServicesFetchFailed: false,
-						});
-
 						await usePropertyServicesStore
 							.getState()
 							.fetchPropertyServices(propertyId);
@@ -135,16 +131,14 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 								propertyId
 							] ?? [];
 
-						const res = await fetch(`/api/rooms/${roomId}/service-overrides`, {
-							method: "GET",
-							credentials: "include",
-						});
-
-						if (!res.ok) {
-							throw new Error("Failed to fetch room services");
-						}
-
-						const overrides = (await res.json()) as RoomServiceOverrideRow[];
+						const overrides = await apiRequest<RoomServiceOverrideRow[]>(
+							`/api/rooms/${roomId}/service-overrides`,
+							{
+								method: "GET",
+								credentials: "include",
+								errorMessage: "Failed to fetch room services",
+							},
+						);
 
 						const overrideMap = new Map(
 							overrides.map((o) => [o.service_id, o]),
@@ -176,16 +170,11 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 								...state.roomPropertyMap,
 								[roomId]: propertyId,
 							},
-							isRoomServicesLoading: false,
-							fetchingRoomId: null,
+							roomServicesRequest: null,
 						}));
 					} catch (error) {
 						console.error("Failed to fetch room services:", error);
-						set({
-							isRoomServicesLoading: false,
-							fetchingRoomId: null,
-							isRoomServicesFetchFailed: true,
-						});
+						set({ roomServicesRequest: { id: roomId, status: "failed" } });
 					}
 				},
 
@@ -220,21 +209,19 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 					}
 
 					try {
-						const res = await fetch(`/api/rooms/${roomId}/service-overrides`, {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({
-								serviceId: propertyServiceId,
-								isEnabled: enabled,
-							}),
-							credentials: "include",
-						});
-
-						if (!res.ok) {
-							throw new Error("Failed to toggle service");
-						}
-
-						const data = (await res.json()) as Record<string, unknown> | null;
+						const data = await apiRequest<Record<string, unknown> | null>(
+							`/api/rooms/${roomId}/service-overrides`,
+							{
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({
+									serviceId: propertyServiceId,
+									isEnabled: enabled,
+								}),
+								credentials: "include",
+								errorMessage: "Failed to toggle service",
+							},
+						);
 
 						if (!data) {
 							applyInheritedService(roomId, propertyServiceId);
@@ -292,22 +279,20 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 					}
 
 					try {
-						const res = await fetch(`/api/rooms/${roomId}/service-overrides`, {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({
-								serviceId: propertyServiceId,
-								customFlatAmount: flatAmount,
-								customUnitPrice: unitPrice,
-							}),
-							credentials: "include",
-						});
-
-						if (!res.ok) {
-							throw new Error("Failed to set custom price");
-						}
-
-						const data = (await res.json()) as Record<string, unknown> | null;
+						const data = await apiRequest<Record<string, unknown> | null>(
+							`/api/rooms/${roomId}/service-overrides`,
+							{
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({
+									serviceId: propertyServiceId,
+									customFlatAmount: flatAmount,
+									customUnitPrice: unitPrice,
+								}),
+								credentials: "include",
+								errorMessage: "Failed to set custom price",
+							},
+						);
 
 						if (!data) {
 							applyInheritedService(roomId, propertyServiceId);
@@ -355,17 +340,14 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 						);
 						if (!service?.isOverridden) return;
 
-						const res = await fetch(
+						await apiRequest(
 							`/api/rooms/${roomId}/service-overrides/${service.propertyServiceId}`,
 							{
 								method: "DELETE",
 								credentials: "include",
+								errorMessage: "Failed to reset service",
 							},
 						);
-
-						if (!res.ok) {
-							throw new Error("Failed to reset service");
-						}
 
 						applyInheritedService(roomId, propertyServiceId);
 					} catch (error) {
@@ -378,9 +360,7 @@ export const useRoomServicesStore = create<RoomServicesState>()(
 					set({
 						roomServicesByRoomId: {},
 						roomPropertyMap: {},
-						isRoomServicesLoading: false,
-						fetchingRoomId: null,
-						isRoomServicesFetchFailed: false,
+						roomServicesRequest: null,
 					}),
 			};
 		},

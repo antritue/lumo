@@ -203,7 +203,7 @@ All billing logic is colocated by concern:
 - `app/api/polar/webhook/route.ts` — event ingestion, upserts entitlements via the service-role
   client (`lib/supabase-admin.ts`).
 - `components/dashboard/billing/store.ts` — Zustand store (`startCheckout`, `startPortal`,
-  `fetchStatus`, three-flag loading pattern).
+  `fetchStatus`; `billingStatus` lifecycle + `isCheckoutLoading`/`isPortalLoading`).
 - `components/dashboard/billing/upgrade-dialog.tsx` — tier picker (Monthly / Yearly / Lifetime).
 - `components/dashboard/settings/billing-card.tsx` — current plan + actions.
 

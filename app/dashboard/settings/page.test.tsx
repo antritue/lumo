@@ -47,9 +47,7 @@ describe("SettingsPage", () => {
 		});
 		useBillingStore.setState({
 			status: null,
-			isStatusLoading: false,
-			hasStatusFetched: false,
-			isStatusFetchFailed: false,
+			billingStatus: "idle",
 			isCheckoutLoading: false,
 			fetchStatus: vi.fn(),
 		});
@@ -79,7 +77,7 @@ describe("SettingsPage", () => {
 	it("renders the billing card with the current plan", () => {
 		useBillingStore.setState({
 			status: { tier: null, isPaid: false, roomLimit: 5, roomCount: 3 },
-			hasStatusFetched: true,
+			billingStatus: "loaded",
 		});
 
 		renderWithProviders(<SettingsPage />);

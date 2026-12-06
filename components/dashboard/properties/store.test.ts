@@ -33,9 +33,7 @@ describe("PropertiesStore", () => {
 	beforeEach(() => {
 		usePropertiesStore.setState({
 			properties: [],
-			isPropertiesLoading: false,
-			hasPropertiesFetched: false,
-			isPropertiesFetchFailed: false,
+			propertiesStatus: "idle",
 		});
 		useRoomsStore.setState({ rooms: [] });
 		useRentPaymentsStore.setState({
@@ -69,9 +67,9 @@ describe("PropertiesStore", () => {
 
 			await usePropertiesStore.getState().fetchProperties();
 
-			const { properties, isPropertiesLoading } = usePropertiesStore.getState();
+			const { properties, propertiesStatus } = usePropertiesStore.getState();
 			expect(properties).toEqual(mockProperties);
-			expect(isPropertiesLoading).toBe(false);
+			expect(propertiesStatus).toBe("loaded");
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/properties",
 				expect.objectContaining({
@@ -92,16 +90,9 @@ describe("PropertiesStore", () => {
 				usePropertiesStore.getState().fetchProperties(),
 			).rejects.toThrow("Failed to fetch properties");
 
-			const {
-				properties,
-				isPropertiesLoading,
-				hasPropertiesFetched,
-				isPropertiesFetchFailed,
-			} = usePropertiesStore.getState();
+			const { properties, propertiesStatus } = usePropertiesStore.getState();
 			expect(properties).toEqual([]);
-			expect(isPropertiesLoading).toBe(false);
-			expect(hasPropertiesFetched).toBe(false);
-			expect(isPropertiesFetchFailed).toBe(true);
+			expect(propertiesStatus).toBe("failed");
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -377,17 +368,13 @@ describe("PropertiesStore", () => {
 					mockProperty({ id: "1", userId: "user-123", name: "Property 1" }),
 					mockProperty({ id: "2", userId: "user-123", name: "Property 2" }),
 				],
-				isPropertiesLoading: true,
-				hasPropertiesFetched: true,
-				isPropertiesFetchFailed: true,
+				propertiesStatus: "failed",
 			});
 
 			usePropertiesStore.getState().clearStore();
 
 			expect(usePropertiesStore.getState().properties).toEqual([]);
-			expect(usePropertiesStore.getState().isPropertiesLoading).toBe(false);
-			expect(usePropertiesStore.getState().hasPropertiesFetched).toBe(false);
-			expect(usePropertiesStore.getState().isPropertiesFetchFailed).toBe(false);
+			expect(usePropertiesStore.getState().propertiesStatus).toBe("idle");
 		});
 	});
 });

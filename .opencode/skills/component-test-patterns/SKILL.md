@@ -84,9 +84,8 @@ await user.type(input, "Some text");
 beforeEach(() => {
 	useFeatureStore.setState({
 		items: [],
-		isItemsLoading: false,
-		hasItemsFetched: false,
-		isItemsFetchFailed: false,
+		itemsStatus: "idle",
+		itemRequest: null,
 	});
 	useAuthStore.setState({ user: null });
 	vi.restoreAllMocks();
@@ -234,21 +233,26 @@ Render `<EmptyState />` directly and reset its stores; assert the empty message 
 
 ## Page testing
 
-Set store flags directly (no API calls needed). Each if/else branch maps to a describe block:
+Set store lifecycle directly (no API calls needed). Each if/else branch maps to a describe block:
 
-| Branch           | Store setup                                                                  |
-| ---------------- | ---------------------------------------------------------------------------- |
-| Fetch failed     | `isItemsFetchFailed: true`, `isItemsLoading: false`, `hasItemsFetched: true` |
-| Loading          | `isItemsLoading: true`, `hasItemsFetched: true`                              |
-| Empty (no items) | `hasItemsFetched: true`, `items: []`                                         |
-| Item list        | `items: [mockItem(), ...]`, `hasItemsFetched: true`                          |
+| Branch           | Store setup                                         |
+| ---------------- | --------------------------------------------------- |
+| Fetch failed     | `itemsStatus: "failed"`                             |
+| Loading          | `itemsStatus: "loading"`                            |
+| Empty (no items) | `itemsStatus: "loaded"`, `items: []`                |
+| Item list        | `itemsStatus: "loaded"`, `items: [mockItem(), ...]` |
 
-Set `hasItemsFetched: true` to prevent the mount effect from calling `fetchItems()`. For per-ID dedup stores (no `hasItemsFetched` flag), mock the fetch action:
+Setting `itemsStatus: "loaded"` prevents the mount effect from calling `fetchItems()`. For stores without a collection status (scoped request only), mock the fetch action and set the request:
 
 ```typescript
 useRoomsStore.getState().fetchRoomsByPropertyId = vi.fn();
-useRoomsStore.setState({ rooms: [mockRoom()], isRoomsLoading: false });
+useRoomsStore.setState({
+	rooms: [mockRoom()],
+	propertyRoomsRequest: { id: propertyId, status: "loading" },
+});
 ```
+
+To test a scoped error state, set `{ id, status: "failed" }`. To test a scoped loading state, set `{ id, status: "loading" }`.
 
 Every test verifies the page title (`h1` with `listTitle` key) is visible across all states.
 
@@ -267,7 +271,7 @@ Every test verifies the page title (`h1` with `listTitle` key) is visible across
 
 ## Common mistakes
 
-- **Not setting `hasItemsFetched: true`** in page tests — mount effect overrides test state
+- **Not setting `itemsStatus: "loaded"`** in page tests — mount effect overrides test state
 - **Forgetting `vi.clearAllMocks()` or `vi.restoreAllMocks()`** in `beforeEach`
 - **Not resetting the auth store** — leaked user state causes unauth tests to hit the API path
 - **Using `getByText` when multiple elements match** — use `getAllByText` with `.length` or a more specific matcher

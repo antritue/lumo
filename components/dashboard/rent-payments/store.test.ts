@@ -51,10 +51,8 @@ describe("RentPaymentsStore", () => {
 	beforeEach(() => {
 		useRentPaymentsStore.setState({
 			rentPayments: [],
-			isPaymentsLoading: false,
-			fetchingRoomId: null,
-			fetchingRoomChargesId: null,
-			isPaymentsFetchFailed: false,
+			paymentsRequest: null,
+			chargesRequest: null,
 		});
 		useAuthStore.setState({ user: null });
 		mockFetch.mockReset();
@@ -65,7 +63,7 @@ describe("RentPaymentsStore", () => {
 			await useRentPaymentsStore.getState().fetchRentPaymentsByRoomId("room-1");
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useRentPaymentsStore.getState().isPaymentsLoading).toBe(false);
+			expect(useRentPaymentsStore.getState().paymentsRequest).toBeNull();
 		});
 
 		it("fetches and sets payments when authenticated", async () => {
@@ -92,10 +90,9 @@ describe("RentPaymentsStore", () => {
 
 			await useRentPaymentsStore.getState().fetchRentPaymentsByRoomId("room-1");
 
-			const { rentPayments, isPaymentsLoading } =
-				useRentPaymentsStore.getState();
+			const { rentPayments, paymentsRequest } = useRentPaymentsStore.getState();
 			expect(rentPayments).toEqual(mockResponse);
-			expect(isPaymentsLoading).toBe(false);
+			expect(paymentsRequest).toBeNull();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rent-payments?roomId=room-1",
 				expect.objectContaining({
@@ -116,11 +113,9 @@ describe("RentPaymentsStore", () => {
 				useRentPaymentsStore.getState().fetchRentPaymentsByRoomId("room-1"),
 			).rejects.toThrow("Failed to fetch rent payments");
 
-			const { rentPayments, isPaymentsLoading, isPaymentsFetchFailed } =
-				useRentPaymentsStore.getState();
+			const { rentPayments, paymentsRequest } = useRentPaymentsStore.getState();
 			expect(rentPayments).toEqual([]);
-			expect(isPaymentsLoading).toBe(false);
-			expect(isPaymentsFetchFailed).toBe(true);
+			expect(paymentsRequest).toEqual({ id: "room-1", status: "failed" });
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -430,7 +425,7 @@ describe("RentPaymentsStore", () => {
 				],
 			});
 
-			mockFetch.mockResolvedValueOnce({ ok: true });
+			mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
 
 			await useRentPaymentsStore.getState().deleteRentPayment("payment-1");
 
@@ -483,9 +478,8 @@ describe("RentPaymentsStore", () => {
 					}),
 				],
 				serviceChargesByPaymentId: { "payment-1": [mockServiceCharge()] },
-				isPaymentsLoading: true,
-				fetchingRoomId: "room-1",
-				isPaymentsFetchFailed: true,
+				paymentsRequest: { id: "room-1", status: "failed" },
+				chargesRequest: { id: "room-1", status: "loading" },
 			});
 
 			useRentPaymentsStore.getState().clearStore();
@@ -493,9 +487,8 @@ describe("RentPaymentsStore", () => {
 			const state = useRentPaymentsStore.getState();
 			expect(state.rentPayments).toEqual([]);
 			expect(state.serviceChargesByPaymentId).toEqual({});
-			expect(state.isPaymentsLoading).toBe(false);
-			expect(state.fetchingRoomId).toBeNull();
-			expect(state.isPaymentsFetchFailed).toBe(false);
+			expect(state.paymentsRequest).toBeNull();
+			expect(state.chargesRequest).toBeNull();
 		});
 	});
 
@@ -513,10 +506,8 @@ describe("RentPaymentsStore", () => {
 			).toEqual(charges);
 		});
 
-		it("calls API and writes to store when authenticated", async () => {
+		it("writes the charges returned by the API to the store", async () => {
 			authenticate();
-
-			mockFetch.mockResolvedValueOnce({ ok: true });
 
 			const charges = [
 				mockServiceCharge({ total: 75 }),
@@ -531,6 +522,14 @@ describe("RentPaymentsStore", () => {
 					total: 50,
 				}),
 			];
+			// The API recalculates usage and total; its rows replace the local ones.
+			const saved = charges.map((charge) => ({ ...charge, total: 100 }));
+
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: async () => saved,
+			});
 
 			await useRentPaymentsStore
 				.getState()
@@ -549,7 +548,7 @@ describe("RentPaymentsStore", () => {
 			);
 			expect(
 				useRentPaymentsStore.getState().serviceChargesByPaymentId["payment-1"],
-			).toEqual(charges);
+			).toEqual(saved);
 		});
 
 		it("handles API error gracefully", async () => {
@@ -634,7 +633,7 @@ describe("RentPaymentsStore", () => {
 					credentials: "include",
 				}),
 			);
-			expect(useRentPaymentsStore.getState().fetchingRoomChargesId).toBeNull();
+			expect(useRentPaymentsStore.getState().chargesRequest).toBeNull();
 			expect(useRentPaymentsStore.getState().serviceChargesByPaymentId).toEqual(
 				mockResponse,
 			);
@@ -653,7 +652,7 @@ describe("RentPaymentsStore", () => {
 					.fetchRentPaymentChargesByRoomId("room-1"),
 			).rejects.toThrow("Failed to fetch rent payment charges");
 
-			expect(useRentPaymentsStore.getState().fetchingRoomChargesId).toBeNull();
+			expect(useRentPaymentsStore.getState().chargesRequest).toBeNull();
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();

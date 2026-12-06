@@ -10,6 +10,10 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 import { formatServicePrice } from "@/lib/utils";
 import { DeletePropertyServiceDialog } from "./delete-property-service-dialog";
 import { usePropertyServicesStore } from "./property-services-store";
@@ -75,11 +79,16 @@ export function PropertyDetailServices({
 		(state) => state.deletePropertyService,
 	);
 
-	const isPropertyServicesLoading = usePropertyServicesStore(
-		(state) => state.fetchingPropertyId === propertyId,
+	const propertyServicesRequest = usePropertyServicesStore(
+		(state) => state.propertyServicesRequest,
 	);
-	const isPropertyServicesFetchFailed = usePropertyServicesStore(
-		(state) => state.isPropertyServicesFetchFailed,
+	const isPropertyServicesLoading = isScopedRequestLoading(
+		propertyServicesRequest,
+		propertyId,
+	);
+	const isPropertyServicesFetchFailed = isScopedRequestFailed(
+		propertyServicesRequest,
+		propertyId,
 	);
 	const isReady = !isPropertyServicesLoading && !isPropertyServicesFetchFailed;
 

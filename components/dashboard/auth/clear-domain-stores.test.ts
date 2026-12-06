@@ -10,7 +10,7 @@ describe("clearAllDomainStores", () => {
 	it("clears every domain store", () => {
 		usePropertiesStore.setState({
 			properties: [{ id: "1", userId: "123", name: "P1" }],
-			hasPropertiesFetched: true,
+			propertiesStatus: "loaded",
 		});
 		useRoomsStore.setState({
 			rooms: [
@@ -55,7 +55,7 @@ describe("clearAllDomainStores", () => {
 		expect(useAuthStore.getState().user).toBeNull();
 		expect(useAuthStore.getState().isAuthBannerDismissed).toBe(false);
 		expect(usePropertiesStore.getState().properties).toEqual([]);
-		expect(usePropertiesStore.getState().hasPropertiesFetched).toBe(false);
+		expect(usePropertiesStore.getState().propertiesStatus).toBe("idle");
 		expect(useRoomsStore.getState().rooms).toEqual([]);
 		expect(useTenantsStore.getState().tenants).toEqual([]);
 		expect(useRentPaymentsStore.getState().rentPayments).toEqual([]);

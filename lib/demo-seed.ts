@@ -651,43 +651,33 @@ export function seedDemoStoresIfEmpty(locale: Locale = "en"): void {
 
 	usePropertiesStore.setState({
 		properties: seed.properties,
-		isPropertiesLoading: false,
-		hasPropertiesFetched: false,
-		isPropertiesFetchFailed: false,
+		propertiesStatus: "idle",
 	});
 	usePropertyServicesStore.setState({
 		propertyServicesByPropertyId: seed.propertyServicesByPropertyId,
-		isPropertyServicesLoading: false,
-		isPropertyServicesFetchFailed: false,
-		fetchingPropertyId: null,
+		propertyServicesRequest: null,
 	});
 	useRoomsStore.setState({
 		rooms: seed.rooms,
-		isRoomsLoading: false,
-		fetchingPropertyId: null,
-		fetchingRoomId: null,
-		isRoomsFetchFailed: false,
+		allRoomsStatus: "idle",
+		propertyRoomsRequest: null,
+		roomRequest: null,
 	});
 	useRentPaymentsStore.setState({
 		rentPayments: seed.rentPayments,
 		serviceChargesByPaymentId: seed.serviceChargesByPaymentId,
-		isPaymentsLoading: false,
-		fetchingRoomId: null,
-		isPaymentsFetchFailed: false,
-		fetchingRoomChargesId: null,
+		paymentsRequest: null,
+		chargesRequest: null,
 	});
 	useRoomServicesStore.setState({
 		roomServicesByRoomId: seed.roomServicesByRoomId,
 		roomPropertyMap: seed.roomPropertyMap,
-		isRoomServicesLoading: false,
-		fetchingRoomId: null,
-		isRoomServicesFetchFailed: false,
+		roomServicesRequest: null,
 	});
 	useTenantsStore.setState({
 		tenants: seed.tenants,
-		isTenantsLoading: false,
-		hasTenantsFetched: true,
-		isTenantsFetchFailed: false,
+		tenantsStatus: "loaded",
+		tenantRequest: null,
 	});
 
 	seededLocale = locale;

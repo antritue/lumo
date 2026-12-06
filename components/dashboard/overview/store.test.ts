@@ -152,10 +152,10 @@ describe("OverviewStore", () => {
 
 			await useOverviewStore.getState().fetchOverview("2026-08");
 
-			const { snapshot, summary, hasOverviewFetched, isOverviewLoading } =
+			const { snapshot, summary, hasOverviewFetched, overviewRequest } =
 				useOverviewStore.getState();
 			expect(hasOverviewFetched).toBe(true);
-			expect(isOverviewLoading).toBe(false);
+			expect(overviewRequest).toBeNull();
 			expect(snapshot?.period).toBe("2026-08");
 			expect(snapshot?.rooms).toHaveLength(2);
 			expect(snapshot?.rooms[0].payment?.id).toBe("pay-1");
@@ -262,7 +262,7 @@ describe("OverviewStore", () => {
 
 			await useOverviewStore.getState().fetchOverview("2026-08");
 
-			const { snapshot, summary, isOverviewLoading, hasOverviewFetched } =
+			const { snapshot, summary, overviewRequest, hasOverviewFetched } =
 				useOverviewStore.getState();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/overview?period=2026-08",
@@ -271,7 +271,7 @@ describe("OverviewStore", () => {
 			expect(snapshot).toEqual(mockSnapshot);
 			expect(summary?.totalRooms).toBe(2);
 			expect(summary?.collected).toBe(850);
-			expect(isOverviewLoading).toBe(false);
+			expect(overviewRequest).toBeNull();
 			expect(hasOverviewFetched).toBe(true);
 		});
 
@@ -302,10 +302,8 @@ describe("OverviewStore", () => {
 				useOverviewStore.getState().fetchOverview("2026-08"),
 			).rejects.toThrow("Failed to fetch overview");
 
-			const { isOverviewLoading, isOverviewFetchFailed } =
-				useOverviewStore.getState();
-			expect(isOverviewLoading).toBe(false);
-			expect(isOverviewFetchFailed).toBe(true);
+			const { overviewRequest } = useOverviewStore.getState();
+			expect(overviewRequest).toEqual({ id: "2026-08", status: "failed" });
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -331,7 +329,7 @@ describe("OverviewStore", () => {
 			await useOverviewStore.getState().fetchOverview("2026-08");
 
 			expect(useOverviewStore.getState().snapshot).toEqual(mockSnapshot);
-			expect(useOverviewStore.getState().isOverviewFetchFailed).toBe(false);
+			expect(useOverviewStore.getState().overviewRequest).toBeNull();
 
 			consoleSpy.mockRestore();
 		});

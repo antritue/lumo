@@ -32,7 +32,7 @@ describe("TenantsPage", () => {
 	});
 
 	it("shows the shared error state when fetching fails", () => {
-		useTenantsStore.setState({ isTenantsFetchFailed: true });
+		useTenantsStore.setState({ tenantsStatus: "failed" });
 
 		renderWithProviders(<TenantsPage />);
 
@@ -47,8 +47,7 @@ describe("TenantsPage", () => {
 			loading: false,
 		});
 		useTenantsStore.setState({
-			isTenantsLoading: true,
-			hasTenantsFetched: false,
+			tenantsStatus: "loading",
 			fetchTenants: async () => {},
 		});
 		usePropertiesStore.setState({ fetchProperties: async () => {} });

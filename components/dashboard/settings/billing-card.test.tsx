@@ -27,10 +27,9 @@ describe("SettingsBillingCard", () => {
 		mockUseAuth.mockReturnValue({ signInWithGoogle: vi.fn() });
 		useBillingStore.setState({
 			status: null,
-			isStatusLoading: false,
-			hasStatusFetched: false,
-			isStatusFetchFailed: false,
+			billingStatus: "idle",
 			isCheckoutLoading: false,
+			isPortalLoading: false,
 			fetchStatus: vi.fn(),
 			startCheckout: vi.fn(),
 		});
@@ -181,7 +180,7 @@ describe("SettingsBillingCard", () => {
 		});
 
 		it("shows a loading skeleton while status is loading", () => {
-			useBillingStore.setState({ isStatusLoading: true });
+			useBillingStore.setState({ billingStatus: "loading" });
 
 			const { container } = renderWithProviders(<SettingsBillingCard />);
 
@@ -192,8 +191,7 @@ describe("SettingsBillingCard", () => {
 			useAuthStore.setState({ user: null, loading: true });
 			useBillingStore.setState({
 				status: null,
-				isStatusLoading: false,
-				hasStatusFetched: false,
+				billingStatus: "idle",
 			});
 
 			const { container } = renderWithProviders(<SettingsBillingCard />);
@@ -205,8 +203,7 @@ describe("SettingsBillingCard", () => {
 			useAuthStore.setState({ user: null, loading: false });
 			useBillingStore.setState({
 				status: null,
-				isStatusLoading: false,
-				hasStatusFetched: false,
+				billingStatus: "idle",
 			});
 
 			const { container } = renderWithProviders(<SettingsBillingCard />);
@@ -231,7 +228,7 @@ describe("SettingsBillingCard", () => {
 			useAuthStore.setState({ user: null, loading: false });
 			useBillingStore.setState({
 				status: null,
-				hasStatusFetched: false,
+				billingStatus: "idle",
 			});
 			mockUseAuth.mockReturnValue({ signInWithGoogle });
 
@@ -247,7 +244,7 @@ describe("SettingsBillingCard", () => {
 			useAuthStore.setState({ user: null, loading: false });
 			useBillingStore.setState({
 				status: null,
-				hasStatusFetched: false,
+				billingStatus: "idle",
 			});
 			mockUseAuth.mockReturnValue({
 				signInWithGoogle: vi.fn().mockRejectedValue(new Error("auth failed")),

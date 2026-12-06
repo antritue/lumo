@@ -45,7 +45,7 @@ const seedStores = () => {
 			{ id: "property-1", userId: "", name: "Vinhomes Central Park" },
 			{ id: "property-2", userId: "", name: "Masteri Thao Dien" },
 		],
-		hasPropertiesFetched: true,
+		propertiesStatus: "loaded",
 	});
 	useRoomsStore.setState({
 		rooms: [
