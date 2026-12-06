@@ -11,6 +11,10 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 import { formatCurrency } from "@/lib/utils";
 import { UpgradeDialog } from "../billing/upgrade-dialog";
 import { DeleteRoomDialog } from "../rooms/delete-room-dialog";
@@ -28,8 +32,17 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	const rt = useTranslations("app.rooms");
 	const t = useTranslations("app.properties");
 	const rooms = useRoomsStore((state) => state.rooms);
-	const isRoomsLoading = useRoomsStore((state) => state.isRoomsLoading);
-	const isRoomsFetchFailed = useRoomsStore((state) => state.isRoomsFetchFailed);
+	const propertyRoomsRequest = useRoomsStore(
+		(state) => state.propertyRoomsRequest,
+	);
+	const isRoomsLoading = isScopedRequestLoading(
+		propertyRoomsRequest,
+		propertyId,
+	);
+	const isRoomsFetchFailed = isScopedRequestFailed(
+		propertyRoomsRequest,
+		propertyId,
+	);
 	const fetchRoomsByPropertyId = useRoomsStore(
 		(state) => state.fetchRoomsByPropertyId,
 	);
@@ -38,7 +51,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	const deleteRoom = useRoomsStore((state) => state.deleteRoom);
 
 	const tenants = useTenantsStore((state) => state.tenants);
-	const hasTenantsFetched = useTenantsStore((state) => state.hasTenantsFetched);
+	const tenantsStatus = useTenantsStore((state) => state.tenantsStatus);
 	const fetchTenants = useTenantsStore((state) => state.fetchTenants);
 
 	const propertyRooms = useMemo(
@@ -47,7 +60,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	);
 
 	const vacantRoomIds = new Set<string>();
-	if (hasTenantsFetched) {
+	if (tenantsStatus === "loaded") {
 		const occupied = new Set(tenants.map((tenant) => tenant.roomId));
 		for (const room of propertyRooms) {
 			if (!occupied.has(room.id)) vacantRoomIds.add(room.id);

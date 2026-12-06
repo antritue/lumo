@@ -1,16 +1,18 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { apiRequest } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { PaymentRecord, PaymentStatus, ServiceCharge } from "./types";
 
 interface RentPaymentsState {
 	rentPayments: PaymentRecord[];
 	serviceChargesByPaymentId: Record<string, ServiceCharge[]>;
-
-	isPaymentsLoading: boolean;
-	isPaymentsFetchFailed: boolean;
-	fetchingRoomId: string | null; // dedup: prevents duplicate fetches for the same room
-	fetchingRoomChargesId: string | null; // dedup: prevents duplicate charge fetches for the same room
+	paymentsRequest: ScopedRequest | null;
+	chargesRequest: ScopedRequest | null;
 
 	// Actions
 	fetchRentPaymentsByRoomId: (roomId: string) => Promise<void>;
@@ -44,51 +46,37 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 		(set, get) => ({
 			rentPayments: [],
 			serviceChargesByPaymentId: {},
-			isPaymentsLoading: false,
-			fetchingRoomId: null,
-			isPaymentsFetchFailed: false,
-			fetchingRoomChargesId: null,
+			paymentsRequest: null,
+			chargesRequest: null,
 
 			fetchRentPaymentsByRoomId: async (roomId: string) => {
 				const user = useAuthStore.getState().user;
 				if (!user) return;
 
-				const { fetchingRoomId } = get();
-				if (fetchingRoomId === roomId) return;
+				if (isScopedRequestLoading(get().paymentsRequest, roomId)) return;
+
+				set({ paymentsRequest: { id: roomId, status: "loading" } });
 
 				try {
-					set({
-						isPaymentsLoading: true,
-						fetchingRoomId: roomId,
-						isPaymentsFetchFailed: false,
-					});
-
-					const res = await fetch(`/api/rent-payments?roomId=${roomId}`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch rent payments");
-					}
-
-					const data = await res.json();
+					const data = await apiRequest<PaymentRecord[]>(
+						`/api/rent-payments?roomId=${roomId}`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch rent payments",
+						},
+					);
 
 					set((state) => ({
 						rentPayments: [
 							...state.rentPayments.filter((p) => p.roomId !== roomId),
 							...data,
 						],
-						isPaymentsLoading: false,
-						fetchingRoomId: null,
+						paymentsRequest: null,
 					}));
 				} catch (error) {
 					console.error("Failed to fetch rent payments:", error);
-					set({
-						isPaymentsLoading: false,
-						fetchingRoomId: null,
-						isPaymentsFetchFailed: true,
-					});
+					set({ paymentsRequest: { id: roomId, status: "failed" } });
 					throw error;
 				}
 			},
@@ -104,7 +92,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 				const user = useAuthStore.getState().user;
 
 				if (user) {
-					const res = await fetch("/api/rent-payments", {
+					const data = await apiRequest<PaymentRecord>("/api/rent-payments", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
@@ -116,63 +104,58 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 							payerName,
 						}),
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to create rent payment");
+						errorMessage: "Failed to create rent payment",
+					}).catch((error) => {
 						console.error("Failed to create rent payment:", error);
 						throw error;
-					}
-
-					const data = await res.json();
+					});
 
 					set((state) => ({
 						rentPayments: [...state.rentPayments, data],
 					}));
 
 					return data.id;
-				} else {
-					const id = crypto.randomUUID();
-					set((state) => ({
-						rentPayments: [
-							...state.rentPayments,
-							{
-								id,
-								roomId,
-								period,
-								rentAmount,
-								status,
-								payerTenantId,
-								payerName,
-							},
-						],
-					}));
-					return id;
 				}
+
+				const id = crypto.randomUUID();
+				set((state) => ({
+					rentPayments: [
+						...state.rentPayments,
+						{
+							id,
+							roomId,
+							period,
+							rentAmount,
+							status,
+							payerTenantId,
+							payerName,
+						},
+					],
+				}));
+				return id;
 			},
 
 			updateRentPayment: async (id, period, rentAmount, status) => {
 				const user = useAuthStore.getState().user;
 
 				if (user) {
-					const res = await fetch(`/api/rent-payments/${id}`, {
-						method: "PATCH",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({
-							period,
-							rentAmount,
-							status,
-						}),
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to update rent payment");
+					const data = await apiRequest<PaymentRecord>(
+						`/api/rent-payments/${id}`,
+						{
+							method: "PATCH",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({
+								period,
+								rentAmount,
+								status,
+							}),
+							credentials: "include",
+							errorMessage: "Failed to update rent payment",
+						},
+					).catch((error) => {
 						console.error("Failed to update rent payment:", error);
 						throw error;
-					}
-
-					const data = await res.json();
+					});
 
 					set((state) => ({
 						rentPayments: state.rentPayments.map((payment) =>
@@ -181,32 +164,30 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 					}));
 
 					return data.id;
-				} else {
-					set((state) => ({
-						rentPayments: state.rentPayments.map((payment) =>
-							payment.id === id
-								? { ...payment, period, rentAmount, status }
-								: payment,
-						),
-					}));
-					return id;
 				}
+
+				set((state) => ({
+					rentPayments: state.rentPayments.map((payment) =>
+						payment.id === id
+							? { ...payment, period, rentAmount, status }
+							: payment,
+					),
+				}));
+				return id;
 			},
 
 			deleteRentPayment: async (id) => {
 				const user = useAuthStore.getState().user;
 
 				if (user) {
-					const res = await fetch(`/api/rent-payments/${id}`, {
+					await apiRequest(`/api/rent-payments/${id}`, {
 						method: "DELETE",
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to delete rent payment");
+						errorMessage: "Failed to delete rent payment",
+					}).catch((error) => {
 						console.error("Failed to delete rent payment:", error);
 						throw error;
-					}
+					});
 				}
 
 				set((state) => ({
@@ -219,30 +200,30 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 			saveRentPaymentCharges: async (paymentId, charges) => {
 				const user = useAuthStore.getState().user;
 
+				let saved = charges;
+
 				if (user) {
 					const payload = charges.map(({ total: _total, ...rest }) => rest);
 
-					const res = await fetch(
+					saved = await apiRequest<ServiceCharge[]>(
 						`/api/rent-payments/${paymentId}/service-charges`,
 						{
 							method: "PATCH",
 							headers: { "Content-Type": "application/json" },
 							body: JSON.stringify(payload),
 							credentials: "include",
+							errorMessage: "Failed to save rent payment charges",
 						},
-					);
-
-					if (!res.ok) {
-						const error = new Error("Failed to save rent payment charges");
+					).catch((error) => {
 						console.error("Failed to save rent payment charges:", error);
 						throw error;
-					}
+					});
 				}
 
 				set((state) => ({
 					serviceChargesByPaymentId: {
 						...state.serviceChargesByPaymentId,
-						[paymentId]: charges,
+						[paymentId]: saved,
 					},
 				}));
 			},
@@ -264,24 +245,22 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 					return result;
 				}
 
-				const { fetchingRoomChargesId } = get();
-				if (fetchingRoomChargesId === roomId) return {};
+				if (isScopedRequestLoading(get().chargesRequest, roomId)) return {};
+
+				set({ chargesRequest: { id: roomId, status: "loading" } });
 
 				try {
-					set({ fetchingRoomChargesId: roomId });
+					const data = await apiRequest<Record<string, ServiceCharge[]>>(
+						`/api/rooms/${roomId}/rent-payment-charges`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch rent payment charges",
+						},
+					);
 
-					const res = await fetch(`/api/rooms/${roomId}/rent-payment-charges`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch rent payment charges");
-					}
-
-					const data: Record<string, ServiceCharge[]> = await res.json();
 					set((state) => ({
-						fetchingRoomChargesId: null,
+						chargesRequest: null,
 						serviceChargesByPaymentId: {
 							...state.serviceChargesByPaymentId,
 							...data,
@@ -290,7 +269,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 					return data;
 				} catch (error) {
 					console.error("Failed to fetch rent payment charges:", error);
-					set({ fetchingRoomChargesId: null });
+					set({ chargesRequest: null });
 					throw error;
 				}
 			},
@@ -299,10 +278,8 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 				set({
 					rentPayments: [],
 					serviceChargesByPaymentId: {},
-					isPaymentsLoading: false,
-					fetchingRoomId: null,
-					isPaymentsFetchFailed: false,
-					fetchingRoomChargesId: null,
+					paymentsRequest: null,
+					chargesRequest: null,
 				}),
 		}),
 		{ name: "rent-payments" },

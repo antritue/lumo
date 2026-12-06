@@ -4,13 +4,14 @@ Load this file when writing tests for a specific component type and you need the
 
 ## Store: fetch
 
-| Test                                      | What it covers                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| Seeds defaults when unauthenticated       | In-memory seed data loads, no fetch called                                  |
-| Fetches and sets items when authenticated | API response replaces state, correct fetch args                             |
-| Handles fetch error                       | `fetchFailed` flag set, `isLoading` reset, error logged                     |
-| Prevents duplicate fetches                | `hasFetched` guard prevents second call                                     |
-| Per-ID fetch dedup (variant)              | `fetchingParentId` guard prevents re-fetch when already loading that parent |
+| Test                                      | What it covers                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| Seeds defaults when unauthenticated       | In-memory seed data loads, no fetch called                                |
+| Fetches and sets items when authenticated | API response replaces state, `itemsStatus` becomes `loaded`               |
+| Handles fetch error                       | `itemsStatus` becomes `failed`, error logged                              |
+| Prevents duplicate fetches                | `itemsStatus === "loading"`/`"loaded"` guard prevents second call         |
+| Per-ID fetch dedup (variant)              | `isScopedRequestLoading(request, id)` guard prevents re-fetch for that id |
+| Per-ID fetch failure (variant)            | `request` set to `{ id, status: "failed" }`, error logged                 |
 
 ## Store: create
 
@@ -39,9 +40,9 @@ Load this file when writing tests for a specific component type and you need the
 
 ## Store: clearStore
 
-| Test             | What it covers                      |
-| ---------------- | ----------------------------------- |
-| Resets all flags | All fields return to initial values |
+| Test                      | What it covers                                          |
+| ------------------------- | ------------------------------------------------------- |
+| Resets data and lifecycle | Items empty, `itemsStatus: "idle"`, `itemRequest: null` |
 
 ## Upsert dialog: Display
 
@@ -141,9 +142,9 @@ Load this file when writing tests for a specific component type and you need the
 
 ## Page state machine
 
-| Branch           | Store setup                                                                  |
-| ---------------- | ---------------------------------------------------------------------------- |
-| Fetch failed     | `isItemsFetchFailed: true`, `isItemsLoading: false`, `hasItemsFetched: true` |
-| Loading          | `isItemsLoading: true`, `hasItemsFetched: true`                              |
-| Empty (no items) | `hasItemsFetched: true`, `items: []`                                         |
-| Item list        | `items: [mockItem(), ...]`, `hasItemsFetched: true`                          |
+| Branch           | Store setup                                         |
+| ---------------- | --------------------------------------------------- |
+| Fetch failed     | `itemsStatus: "failed"`                             |
+| Loading          | `itemsStatus: "loading"`                            |
+| Empty (no items) | `itemsStatus: "loaded"`, `items: []`                |
+| Item list        | `itemsStatus: "loaded"`, `items: [mockItem(), ...]` |

@@ -8,6 +8,11 @@ import type {
 	PaymentStatus,
 } from "@/components/dashboard/rent-payments/types";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
+import { apiRequest } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import {
 	computeOverviewSnapshot,
 	computeOverviewSummary,
@@ -19,10 +24,8 @@ interface OverviewState {
 	snapshot: OverviewSnapshot | null;
 	summary: OverviewSummary | null;
 
-	isOverviewLoading: boolean;
+	overviewRequest: ScopedRequest | null;
 	hasOverviewFetched: boolean;
-	isOverviewFetchFailed: boolean;
-	fetchingPeriod: string | null;
 	togglingPaymentId: string | null;
 
 	fetchOverview: (period: string) => Promise<void>;
@@ -56,16 +59,13 @@ export const useOverviewStore = create<OverviewState>()(
 			snapshot: null,
 			summary: null,
 
-			isOverviewLoading: false,
+			overviewRequest: null,
 			hasOverviewFetched: false,
-			isOverviewFetchFailed: false,
-			fetchingPeriod: null,
 			togglingPaymentId: null,
 
 			fetchOverview: async (period: string) => {
 				const user = useAuthStore.getState().user;
-				const { fetchingPeriod } = get();
-				if (fetchingPeriod === period) return;
+				if (isScopedRequestLoading(get().overviewRequest, period)) return;
 
 				if (!user) {
 					const { snapshot, summary } = recomputeSnapshot(period);
@@ -73,30 +73,23 @@ export const useOverviewStore = create<OverviewState>()(
 						period,
 						snapshot,
 						summary,
-						isOverviewLoading: false,
 						hasOverviewFetched: true,
-						isOverviewFetchFailed: false,
+						overviewRequest: null,
 					});
 					return;
 				}
 
+				set({ overviewRequest: { id: period, status: "loading" } });
+
 				try {
-					set({
-						isOverviewLoading: true,
-						fetchingPeriod: period,
-						isOverviewFetchFailed: false,
-					});
-
-					const res = await fetch(`/api/overview?period=${period}`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch overview");
-					}
-
-					const data: OverviewSnapshot = await res.json();
+					const data = await apiRequest<OverviewSnapshot>(
+						`/api/overview?period=${period}`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch overview",
+						},
+					);
 					const summary = computeOverviewSummary(data.rooms);
 
 					const enrichedProperties = data.properties.map((prop) => {
@@ -116,17 +109,12 @@ export const useOverviewStore = create<OverviewState>()(
 						period,
 						snapshot: { ...data, properties: enrichedProperties },
 						summary,
-						isOverviewLoading: false,
-						fetchingPeriod: null,
 						hasOverviewFetched: true,
+						overviewRequest: null,
 					});
 				} catch (error) {
 					console.error("Failed to fetch overview:", error);
-					set({
-						isOverviewLoading: false,
-						fetchingPeriod: null,
-						isOverviewFetchFailed: true,
-					});
+					set({ overviewRequest: { id: period, status: "failed" } });
 					throw error;
 				}
 			},
@@ -194,10 +182,8 @@ export const useOverviewStore = create<OverviewState>()(
 					period: null,
 					snapshot: null,
 					summary: null,
-					isOverviewLoading: false,
+					overviewRequest: null,
 					hasOverviewFetched: false,
-					isOverviewFetchFailed: false,
-					fetchingPeriod: null,
 					togglingPaymentId: null,
 				}),
 		}),

@@ -34,12 +34,9 @@ describe("RoomsStore", () => {
 	beforeEach(() => {
 		useRoomsStore.setState({
 			rooms: [],
-			isRoomsLoading: false,
-			fetchingPropertyId: null,
-			fetchingRoomId: null,
-			isFetchingAllRooms: false,
-			hasAllRoomsFetched: false,
-			isRoomsFetchFailed: false,
+			allRoomsStatus: "idle",
+			propertyRoomsRequest: null,
+			roomRequest: null,
 		});
 		useTenantsStore.setState({ tenants: [] });
 		useAuthStore.setState({ user: null });
@@ -51,7 +48,7 @@ describe("RoomsStore", () => {
 			await useRoomsStore.getState().fetchAllRooms();
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useRoomsStore.getState().isRoomsLoading).toBe(false);
+			expect(useRoomsStore.getState().allRoomsStatus).toBe("idle");
 		});
 
 		it("fetches and replaces rooms when authenticated", async () => {
@@ -73,11 +70,9 @@ describe("RoomsStore", () => {
 
 			await useRoomsStore.getState().fetchAllRooms();
 
-			const { rooms, isRoomsLoading, isFetchingAllRooms } =
-				useRoomsStore.getState();
+			const { rooms, allRoomsStatus } = useRoomsStore.getState();
 			expect(rooms).toEqual(mockResponse);
-			expect(isRoomsLoading).toBe(false);
-			expect(isFetchingAllRooms).toBe(false);
+			expect(allRoomsStatus).toBe("loaded");
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rooms",
 				expect.objectContaining({
@@ -114,12 +109,9 @@ describe("RoomsStore", () => {
 				"Failed to fetch rooms",
 			);
 
-			const { rooms, isRoomsLoading, isFetchingAllRooms, isRoomsFetchFailed } =
-				useRoomsStore.getState();
+			const { rooms, allRoomsStatus } = useRoomsStore.getState();
 			expect(rooms).toEqual([]);
-			expect(isRoomsLoading).toBe(false);
-			expect(isFetchingAllRooms).toBe(false);
-			expect(isRoomsFetchFailed).toBe(true);
+			expect(allRoomsStatus).toBe("idle");
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -131,7 +123,7 @@ describe("RoomsStore", () => {
 			await useRoomsStore.getState().fetchRoomsByPropertyId("prop-1");
 
 			expect(mockFetch).not.toHaveBeenCalled();
-			expect(useRoomsStore.getState().isRoomsLoading).toBe(false);
+			expect(useRoomsStore.getState().propertyRoomsRequest).toBeNull();
 		});
 
 		it("fetches and sets rooms when authenticated", async () => {
@@ -149,9 +141,9 @@ describe("RoomsStore", () => {
 
 			await useRoomsStore.getState().fetchRoomsByPropertyId("prop-1");
 
-			const { rooms, isRoomsLoading } = useRoomsStore.getState();
+			const { rooms, propertyRoomsRequest } = useRoomsStore.getState();
 			expect(rooms).toEqual(mockResponse);
-			expect(isRoomsLoading).toBe(false);
+			expect(propertyRoomsRequest).toBeNull();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rooms?propertyId=prop-1",
 				expect.objectContaining({
@@ -201,11 +193,12 @@ describe("RoomsStore", () => {
 				useRoomsStore.getState().fetchRoomsByPropertyId("prop-1"),
 			).rejects.toThrow("Failed to fetch rooms");
 
-			const { rooms, isRoomsLoading, isRoomsFetchFailed } =
-				useRoomsStore.getState();
+			const { rooms, propertyRoomsRequest } = useRoomsStore.getState();
 			expect(rooms).toEqual([]);
-			expect(isRoomsLoading).toBe(false);
-			expect(isRoomsFetchFailed).toBe(true);
+			expect(propertyRoomsRequest).toEqual({
+				id: "prop-1",
+				status: "failed",
+			});
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -501,7 +494,7 @@ describe("RoomsStore", () => {
 				],
 			});
 
-			mockFetch.mockResolvedValueOnce({ ok: true });
+			mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
 
 			await useRoomsStore.getState().deleteRoom("2");
 
@@ -566,9 +559,9 @@ describe("RoomsStore", () => {
 
 			await useRoomsStore.getState().fetchRoomById("room-1");
 
-			const { rooms, isRoomsLoading } = useRoomsStore.getState();
+			const { rooms, roomRequest } = useRoomsStore.getState();
 			expect(rooms).toEqual([mockResponse]);
-			expect(isRoomsLoading).toBe(false);
+			expect(roomRequest).toBeNull();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rooms/room-1",
 				expect.objectContaining({
@@ -585,9 +578,44 @@ describe("RoomsStore", () => {
 
 			await useRoomsStore.getState().fetchRoomById("room-1");
 
-			const { rooms, isRoomsLoading } = useRoomsStore.getState();
+			const { rooms, roomRequest } = useRoomsStore.getState();
 			expect(rooms).toEqual([]);
-			expect(isRoomsLoading).toBe(false);
+			expect(roomRequest).toBeNull();
+		});
+
+		it("removes a stale room when the room is no longer found", async () => {
+			authenticate();
+
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: "room-1", name: "Deleted Room" })],
+			});
+
+			mockFetch.mockResolvedValueOnce({ ok: false, status: 404 });
+
+			await useRoomsStore.getState().fetchRoomById("room-1");
+
+			expect(useRoomsStore.getState().rooms).toEqual([]);
+		});
+
+		it("clears a previous failure after a successful retry", async () => {
+			authenticate();
+
+			useRoomsStore.setState({
+				roomRequest: { id: "room-1", status: "failed" },
+			});
+
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: async () => mockRoom({ id: "room-1", name: "Recovered Room" }),
+			});
+
+			await useRoomsStore.getState().fetchRoomById("room-1");
+
+			const { roomRequest, rooms } = useRoomsStore.getState();
+			expect(roomRequest).toBeNull();
+			expect(rooms).toEqual([
+				mockRoom({ id: "room-1", name: "Recovered Room" }),
+			]);
 		});
 
 		it("handles fetch error gracefully", async () => {
@@ -599,11 +627,9 @@ describe("RoomsStore", () => {
 
 			await useRoomsStore.getState().fetchRoomById("room-1");
 
-			const { rooms, isRoomsLoading, isRoomsFetchFailed } =
-				useRoomsStore.getState();
+			const { rooms, roomRequest } = useRoomsStore.getState();
 			expect(rooms).toEqual([]);
-			expect(isRoomsLoading).toBe(false);
-			expect(isRoomsFetchFailed).toBe(true);
+			expect(roomRequest).toEqual({ id: "room-1", status: "failed" });
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -675,24 +701,18 @@ describe("RoomsStore", () => {
 		it("resets all store data to initial state", () => {
 			useRoomsStore.setState({
 				rooms: [mockRoom({ id: "1", name: "Room 1", monthlyRent: 1500 })],
-				isRoomsLoading: true,
-				fetchingPropertyId: "prop-1",
-				fetchingRoomId: "room-1",
-				isFetchingAllRooms: true,
-				hasAllRoomsFetched: true,
-				isRoomsFetchFailed: true,
+				allRoomsStatus: "loaded",
+				propertyRoomsRequest: { id: "prop-1", status: "loading" },
+				roomRequest: { id: "room-1", status: "failed" },
 			});
 
 			useRoomsStore.getState().clearStore();
 
 			const state = useRoomsStore.getState();
 			expect(state.rooms).toEqual([]);
-			expect(state.isRoomsLoading).toBe(false);
-			expect(state.fetchingPropertyId).toBeNull();
-			expect(state.fetchingRoomId).toBeNull();
-			expect(state.isFetchingAllRooms).toBe(false);
-			expect(state.hasAllRoomsFetched).toBe(false);
-			expect(state.isRoomsFetchFailed).toBe(false);
+			expect(state.allRoomsStatus).toBe("idle");
+			expect(state.propertyRoomsRequest).toBeNull();
+			expect(state.roomRequest).toBeNull();
 		});
 	});
 });

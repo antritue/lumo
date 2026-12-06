@@ -43,9 +43,7 @@ describe("RoomServicesSection", () => {
 		useAuthStore.setState({ user: { id: "user-1" } as User });
 		useRoomServicesStore.setState({
 			roomServicesByRoomId: {},
-			isRoomServicesLoading: false,
-			fetchingRoomId: null,
-			isRoomServicesFetchFailed: false,
+			roomServicesRequest: null,
 			fetchRoomServices: vi.fn(),
 			toggleService: vi.fn(),
 			setCustomPrice: vi.fn(),
@@ -53,9 +51,7 @@ describe("RoomServicesSection", () => {
 		});
 		usePropertyServicesStore.setState({
 			propertyServicesByPropertyId: {},
-			isPropertyServicesLoading: false,
-			fetchingPropertyId: null,
-			isPropertyServicesFetchFailed: false,
+			propertyServicesRequest: null,
 			fetchPropertyServices: vi.fn(),
 		});
 	});
@@ -63,7 +59,7 @@ describe("RoomServicesSection", () => {
 	describe("Display", () => {
 		it("shows loading skeleton when room services are loading", () => {
 			useRoomServicesStore.setState({
-				fetchingRoomId: "room-1",
+				roomServicesRequest: { id: "room-1", status: "loading" },
 			});
 
 			const { container } = renderWithProviders(
@@ -75,7 +71,7 @@ describe("RoomServicesSection", () => {
 
 		it("shows error state with retry button on fetch failure", () => {
 			useRoomServicesStore.setState({
-				isRoomServicesFetchFailed: true,
+				roomServicesRequest: { id: "room-1", status: "failed" },
 				fetchRoomServices: vi.fn(),
 			});
 
@@ -212,7 +208,7 @@ describe("RoomServicesSection", () => {
 		it("calls fetchRoomServices on retry button click", async () => {
 			const fetchRoomServices = vi.fn();
 			useRoomServicesStore.setState({
-				isRoomServicesFetchFailed: true,
+				roomServicesRequest: { id: "room-1", status: "failed" },
 				fetchRoomServices,
 			});
 

@@ -37,9 +37,7 @@ describe("PropertyServicesStore", () => {
 	beforeEach(() => {
 		usePropertyServicesStore.setState({
 			propertyServicesByPropertyId: {},
-			isPropertyServicesLoading: false,
-			fetchingPropertyId: null,
-			isPropertyServicesFetchFailed: false,
+			propertyServicesRequest: null,
 		});
 		useAuthStore.setState({ user: null });
 		mockFetch.mockReset();
@@ -98,10 +96,10 @@ describe("PropertyServicesStore", () => {
 
 			await usePropertyServicesStore.getState().fetchPropertyServices("prop-1");
 
-			const { propertyServicesByPropertyId, isPropertyServicesLoading } =
+			const { propertyServicesByPropertyId, propertyServicesRequest } =
 				usePropertyServicesStore.getState();
 			expect(propertyServicesByPropertyId["prop-1"]).toEqual(mockServices);
-			expect(isPropertyServicesLoading).toBe(false);
+			expect(propertyServicesRequest).toBeNull();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/properties/prop-1/services",
 				expect.objectContaining({
@@ -142,10 +140,11 @@ describe("PropertyServicesStore", () => {
 				usePropertyServicesStore.getState().fetchPropertyServices("prop-1"),
 			).rejects.toThrow("Failed to fetch property services");
 
-			const { isPropertyServicesLoading, isPropertyServicesFetchFailed } =
-				usePropertyServicesStore.getState();
-			expect(isPropertyServicesLoading).toBe(false);
-			expect(isPropertyServicesFetchFailed).toBe(true);
+			const { propertyServicesRequest } = usePropertyServicesStore.getState();
+			expect(propertyServicesRequest).toEqual({
+				id: "prop-1",
+				status: "failed",
+			});
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -472,7 +471,7 @@ describe("PropertyServicesStore", () => {
 				},
 			});
 
-			mockFetch.mockResolvedValueOnce({ ok: true });
+			mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
 
 			await usePropertyServicesStore
 				.getState()
@@ -531,9 +530,7 @@ describe("PropertyServicesStore", () => {
 				propertyServicesByPropertyId: {
 					"prop-1": [mockPropertyService()],
 				},
-				isPropertyServicesLoading: true,
-				fetchingPropertyId: "prop-1",
-				isPropertyServicesFetchFailed: true,
+				propertyServicesRequest: { id: "prop-1", status: "failed" },
 			});
 
 			usePropertyServicesStore.getState().clearStore();
@@ -542,12 +539,8 @@ describe("PropertyServicesStore", () => {
 				usePropertyServicesStore.getState().propertyServicesByPropertyId,
 			).toEqual({});
 			expect(
-				usePropertyServicesStore.getState().isPropertyServicesLoading,
-			).toBe(false);
-			expect(usePropertyServicesStore.getState().fetchingPropertyId).toBeNull();
-			expect(
-				usePropertyServicesStore.getState().isPropertyServicesFetchFailed,
-			).toBe(false);
+				usePropertyServicesStore.getState().propertyServicesRequest,
+			).toBeNull();
 		});
 	});
 });

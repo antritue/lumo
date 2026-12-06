@@ -24,12 +24,12 @@ export function SettingsBillingCard() {
 	const t = useTranslations("app");
 	const authT = useTranslations("auth");
 	const status = useBillingStore((s) => s.status);
-	const isStatusFetchFailed = useBillingStore((s) => s.isStatusFetchFailed);
-	const isStatusLoading = useBillingStore((s) => s.isStatusLoading);
+	const billingStatus = useBillingStore((s) => s.billingStatus);
 	const fetchStatus = useBillingStore((s) => s.fetchStatus);
 	const startPortal = useBillingStore((s) => s.startPortal);
 	const startCheckout = useBillingStore((s) => s.startCheckout);
 	const isCheckoutLoading = useBillingStore((s) => s.isCheckoutLoading);
+	const isPortalLoading = useBillingStore((s) => s.isPortalLoading);
 	const user = useAuthStore((s) => s.user);
 	const authLoading = useAuthStore((s) => s.loading);
 	const { signInWithGoogle } = useAuth();
@@ -98,12 +98,12 @@ export function SettingsBillingCard() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
-					{authLoading || isStatusLoading ? (
+					{authLoading || billingStatus === "loading" || isPortalLoading ? (
 						<div className="space-y-3">
 							<Skeleton className="h-5 w-28" />
 							<Skeleton className="h-4 w-44" />
 						</div>
-					) : isStatusFetchFailed ? (
+					) : billingStatus === "failed" ? (
 						<ErrorState onRetry={() => fetchStatus()} />
 					) : !user ? (
 						<div className="space-y-5">

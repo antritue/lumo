@@ -1,14 +1,15 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { apiRequest } from "@/lib/api/http";
+import type { LoadStatus } from "@/lib/store/request-state";
 import type { BillingStatus, BillingTier } from "./types";
 
 interface BillingState {
 	status: BillingStatus | null;
-	isStatusLoading: boolean;
-	hasStatusFetched: boolean;
-	isStatusFetchFailed: boolean;
+	billingStatus: LoadStatus;
 	isCheckoutLoading: boolean;
+	isPortalLoading: boolean;
 
 	fetchStatus: () => Promise<void>;
 	startCheckout: (tier: BillingTier) => Promise<string>;
@@ -18,10 +19,9 @@ interface BillingState {
 
 const initialState = {
 	status: null,
-	isStatusLoading: false,
-	hasStatusFetched: false,
-	isStatusFetchFailed: false,
+	billingStatus: "idle" as LoadStatus,
 	isCheckoutLoading: false,
+	isPortalLoading: false,
 };
 
 export const useBillingStore = create<BillingState>()(
@@ -33,32 +33,21 @@ export const useBillingStore = create<BillingState>()(
 				const user = useAuthStore.getState().user;
 				if (!user) return;
 
-				const { isStatusLoading } = get();
-				if (isStatusLoading) return;
+				if (get().billingStatus === "loading") return;
+
+				set({ billingStatus: "loading" });
 
 				try {
-					set({ isStatusLoading: true, isStatusFetchFailed: false });
-					const res = await fetch("/api/billing/status", {
+					const data = await apiRequest<BillingStatus>("/api/billing/status", {
 						method: "GET",
 						credentials: "include",
+						errorMessage: "Failed to fetch billing status",
 					});
 
-					if (!res.ok) {
-						throw new Error("Failed to fetch billing status");
-					}
-
-					const data = (await res.json()) as BillingStatus;
-					set({
-						status: data,
-						isStatusLoading: false,
-						hasStatusFetched: true,
-					});
+					set({ status: data, billingStatus: "loaded" });
 				} catch (error) {
 					console.error("Failed to fetch billing status:", error);
-					set({
-						isStatusLoading: false,
-						isStatusFetchFailed: true,
-					});
+					set({ billingStatus: "failed" });
 					throw error;
 				}
 			},
@@ -67,20 +56,20 @@ export const useBillingStore = create<BillingState>()(
 				const user = useAuthStore.getState().user;
 				if (!user) return "";
 
+				set({ isCheckoutLoading: true });
+
 				try {
-					set({ isCheckoutLoading: true });
-					const res = await fetch("/api/billing/checkout", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ tier }),
-						credentials: "include",
-					});
+					const data = await apiRequest<{ url: string }>(
+						"/api/billing/checkout",
+						{
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ tier }),
+							credentials: "include",
+							errorMessage: "Failed to start checkout",
+						},
+					);
 
-					if (!res.ok) {
-						throw new Error("Failed to start checkout");
-					}
-
-					const data = (await res.json()) as { url: string };
 					set({ isCheckoutLoading: false });
 					return data.url;
 				} catch (error) {
@@ -94,23 +83,23 @@ export const useBillingStore = create<BillingState>()(
 				const user = useAuthStore.getState().user;
 				if (!user) return "";
 
+				set({ isPortalLoading: true });
+
 				try {
-					set({ isStatusLoading: true });
-					const res = await fetch("/api/billing/portal", {
-						method: "GET",
-						credentials: "include",
-					});
+					const data = await apiRequest<{ url: string }>(
+						"/api/billing/portal",
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to open customer portal",
+						},
+					);
 
-					if (!res.ok) {
-						throw new Error("Failed to open customer portal");
-					}
-
-					const data = (await res.json()) as { url: string };
-					set({ isStatusLoading: false });
+					set({ isPortalLoading: false });
 					return data.url;
 				} catch (error) {
 					console.error("Failed to open customer portal:", error);
-					set({ isStatusLoading: false });
+					set({ isPortalLoading: false });
 					throw error;
 				}
 			},

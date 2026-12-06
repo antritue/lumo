@@ -3,16 +3,13 @@ import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
+import { apiRequest } from "@/lib/api/http";
+import type { LoadStatus } from "@/lib/store/request-state";
 import type { Property } from "./types";
 
 interface PropertiesState {
-	// Domain data
 	properties: Property[];
-
-	// Loading state
-	isPropertiesLoading: boolean; // true while any property fetch is in-flight
-	hasPropertiesFetched: boolean; // dedup: prevents duplicate fetches after initial load
-	isPropertiesFetchFailed: boolean; // true if property fetching failed
+	propertiesStatus: LoadStatus;
 
 	// Actions
 	fetchProperties: () => Promise<void>;
@@ -26,43 +23,33 @@ export const usePropertiesStore = create<PropertiesState>()(
 	devtools(
 		(set, get) => ({
 			properties: [],
-			isPropertiesLoading: false,
-			hasPropertiesFetched: false,
-			isPropertiesFetchFailed: false,
+			propertiesStatus: "idle",
 
 			fetchProperties: async () => {
-				const { hasPropertiesFetched, isPropertiesLoading } = get();
 				const user = useAuthStore.getState().user;
+				const { propertiesStatus } = get();
 
-				if (!user || hasPropertiesFetched || isPropertiesLoading) {
+				if (
+					!user ||
+					propertiesStatus === "loading" ||
+					propertiesStatus === "loaded"
+				) {
 					return;
 				}
 
+				set({ propertiesStatus: "loading" });
+
 				try {
-					set({ isPropertiesLoading: true });
-					const res = await fetch("/api/properties", {
+					const properties = await apiRequest<Property[]>("/api/properties", {
 						method: "GET",
 						credentials: "include",
+						errorMessage: "Failed to fetch properties",
 					});
 
-					if (!res.ok) {
-						throw new Error("Failed to fetch properties");
-					}
-
-					const data = await res.json();
-					set({
-						properties: data,
-						isPropertiesLoading: false,
-						hasPropertiesFetched: true,
-						isPropertiesFetchFailed: false,
-					});
+					set({ properties, propertiesStatus: "loaded" });
 				} catch (error) {
 					console.error("Failed to fetch properties:", error);
-					set({
-						isPropertiesLoading: false,
-						hasPropertiesFetched: false,
-						isPropertiesFetchFailed: true,
-					});
+					set({ propertiesStatus: "failed" });
 					throw error;
 				}
 			},
@@ -70,86 +57,62 @@ export const usePropertiesStore = create<PropertiesState>()(
 			createProperty: async (name) => {
 				const user = useAuthStore.getState().user;
 
-				if (user) {
-					const res = await fetch("/api/properties", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ name }),
-						credentials: "include",
-					});
+				const created: Property = user
+					? await apiRequest<Property>("/api/properties", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ name }),
+							credentials: "include",
+							errorMessage: "Failed to create property",
+						}).catch((error) => {
+							console.error("Failed to create property:", error);
+							throw error;
+						})
+					: { id: crypto.randomUUID(), userId: "", name };
 
-					if (!res.ok) {
-						const error = new Error("Failed to create property");
-						console.error("Failed to create property:", error);
-						throw error;
-					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						properties: [...state.properties, data],
-					}));
-				} else {
-					set((state) => ({
-						properties: [
-							...state.properties,
-							{
-								id: crypto.randomUUID(),
-								userId: "",
-								name,
-							},
-						],
-					}));
-				}
+				set((state) => ({ properties: [...state.properties, created] }));
 			},
 
 			updateProperty: async (id, name) => {
 				const user = useAuthStore.getState().user;
 
+				let updated: Property;
 				if (user) {
-					const res = await fetch(`/api/properties/${id}`, {
+					updated = await apiRequest<Property>(`/api/properties/${id}`, {
 						method: "PATCH",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({ name }),
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to update property");
+						errorMessage: "Failed to update property",
+					}).catch((error) => {
 						console.error("Failed to update property:", error);
 						throw error;
-					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						properties: state.properties.map((property) =>
-							property.id === id ? data : property,
-						),
-					}));
+					});
 				} else {
-					set((state) => ({
-						properties: state.properties.map((property) =>
-							property.id === id ? { ...property, name } : property,
-						),
-					}));
+					const existing = get().properties.find(
+						(property) => property.id === id,
+					);
+					if (!existing) return;
+					updated = { ...existing, name };
 				}
+
+				set((state) => ({
+					properties: state.properties.map((property) =>
+						property.id === id ? updated : property,
+					),
+				}));
 			},
 
 			deleteProperty: async (id) => {
-				const user = useAuthStore.getState().user;
-
-				if (user) {
-					const res = await fetch(`/api/properties/${id}`, {
+				if (useAuthStore.getState().user) {
+					await apiRequest(`/api/properties/${id}`, {
 						method: "DELETE",
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to delete property");
+						errorMessage: "Failed to delete property",
+					}).catch((error) => {
 						console.error("Failed to delete property:", error);
 						throw error;
-					}
+					});
 				}
 
 				const propertyRoomIds = useRoomsStore
@@ -170,13 +133,7 @@ export const usePropertiesStore = create<PropertiesState>()(
 				}));
 			},
 
-			clearStore: () =>
-				set({
-					properties: [],
-					isPropertiesLoading: false,
-					hasPropertiesFetched: false,
-					isPropertiesFetchFailed: false,
-				}),
+			clearStore: () => set({ properties: [], propertiesStatus: "idle" }),
 		}),
 		{ name: "properties" },
 	),

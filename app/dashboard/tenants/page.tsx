@@ -14,11 +14,7 @@ import { ErrorState } from "@/components/shared/error-state";
 export default function TenantsPage() {
 	const t = useTranslations("app.tenants");
 	const tenants = useTenantsStore((state) => state.tenants);
-	const isTenantsLoading = useTenantsStore((state) => state.isTenantsLoading);
-	const hasTenantsFetched = useTenantsStore((state) => state.hasTenantsFetched);
-	const isTenantsFetchFailed = useTenantsStore(
-		(state) => state.isTenantsFetchFailed,
-	);
+	const tenantsStatus = useTenantsStore((state) => state.tenantsStatus);
 	const fetchTenants = useTenantsStore((state) => state.fetchTenants);
 	const fetchProperties = usePropertiesStore((state) => state.fetchProperties);
 	const fetchAllRooms = useRoomsStore((state) => state.fetchAllRooms);
@@ -35,12 +31,9 @@ export default function TenantsPage() {
 	}, [user, fetchTenants, fetchProperties, fetchAllRooms]);
 
 	let content: React.JSX.Element;
-	if (isTenantsFetchFailed && !isTenantsLoading) {
+	if (tenantsStatus === "failed") {
 		content = <ErrorState onRetry={fetchTenants} />;
-	} else if (
-		(!hasTenantsFetched || isTenantsLoading) &&
-		(user || authLoading)
-	) {
+	} else if (tenantsStatus !== "loaded" && (user || authLoading)) {
 		content = <TenantListSkeleton />;
 	} else if (tenants.length === 0) {
 		content = <TenantEmptyState />;

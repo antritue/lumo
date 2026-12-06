@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { apiRequest, HttpError } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type LoadStatus,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { Tenant, TenantInput } from "./types";
 
 export class RoomOccupiedError extends Error {
@@ -12,12 +18,8 @@ export class RoomOccupiedError extends Error {
 
 interface TenantsState {
 	tenants: Tenant[];
-
-	isTenantsLoading: boolean;
-	hasTenantsFetched: boolean;
-	isTenantsFetchFailed: boolean;
-	fetchingTenantRoomId: string | null;
-	failedTenantRoomId: string | null;
+	tenantsStatus: LoadStatus;
+	tenantRequest: ScopedRequest | null;
 
 	// Actions
 	fetchTenants: () => Promise<void>;
@@ -45,69 +47,61 @@ export const useTenantsStore = create<TenantsState>()(
 	devtools(
 		(set, get) => ({
 			tenants: [],
-			isTenantsLoading: false,
-			hasTenantsFetched: false,
-			isTenantsFetchFailed: false,
-			fetchingTenantRoomId: null,
-			failedTenantRoomId: null,
+			tenantsStatus: "idle",
+			tenantRequest: null,
 
 			fetchTenants: async () => {
-				const { hasTenantsFetched, isTenantsLoading } = get();
+				const { tenantsStatus } = get();
 				const user = useAuthStore.getState().user;
 
-				if (!user || hasTenantsFetched || isTenantsLoading) {
+				if (
+					!user ||
+					tenantsStatus === "loading" ||
+					tenantsStatus === "loaded"
+				) {
 					return;
 				}
 
+				set({ tenantsStatus: "loading" });
+
 				try {
-					set({ isTenantsLoading: true });
-					const res = await fetch("/api/tenants", {
+					const data = await apiRequest<Tenant[]>("/api/tenants", {
 						method: "GET",
 						credentials: "include",
+						errorMessage: "Failed to fetch tenants",
 					});
 
-					if (!res.ok) {
-						throw new Error("Failed to fetch tenants");
-					}
-
-					const data = await res.json();
-					set({
-						tenants: data,
-						isTenantsLoading: false,
-						hasTenantsFetched: true,
-						isTenantsFetchFailed: false,
-					});
+					set({ tenants: data, tenantsStatus: "loaded" });
 				} catch (error) {
 					console.error("Failed to fetch tenants:", error);
-					set({
-						isTenantsLoading: false,
-						hasTenantsFetched: false,
-						isTenantsFetchFailed: true,
-					});
+					set({ tenantsStatus: "failed" });
 					throw error;
 				}
 			},
 
 			fetchTenantByRoomId: async (roomId) => {
-				const { hasTenantsFetched, fetchingTenantRoomId } = get();
+				const { tenantsStatus, tenantRequest } = get();
 				const user = useAuthStore.getState().user;
 
-				if (!user || hasTenantsFetched || fetchingTenantRoomId === roomId) {
+				if (
+					!user ||
+					tenantsStatus === "loaded" ||
+					isScopedRequestLoading(tenantRequest, roomId)
+				) {
 					return;
 				}
 
+				set({ tenantRequest: { id: roomId, status: "loading" } });
+
 				try {
-					set({ fetchingTenantRoomId: roomId });
-					const res = await fetch(`/api/rooms/${roomId}/tenant`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch room tenant");
-					}
-
-					const data: Tenant | null = await res.json();
+					const data = await apiRequest<Tenant | null>(
+						`/api/rooms/${roomId}/tenant`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch room tenant",
+						},
+					);
 
 					set((state) => ({
 						tenants: [
@@ -116,24 +110,11 @@ export const useTenantsStore = create<TenantsState>()(
 							),
 							...(data ? [data] : []),
 						],
-						fetchingTenantRoomId:
-							state.fetchingTenantRoomId === roomId
-								? null
-								: state.fetchingTenantRoomId,
-						failedTenantRoomId:
-							state.failedTenantRoomId === roomId
-								? null
-								: state.failedTenantRoomId,
+						tenantRequest: null,
 					}));
 				} catch (error) {
 					console.error("Failed to fetch room tenant:", error);
-					set((state) => ({
-						fetchingTenantRoomId:
-							state.fetchingTenantRoomId === roomId
-								? null
-								: state.fetchingTenantRoomId,
-						failedTenantRoomId: roomId,
-					}));
+					set({ tenantRequest: { id: roomId, status: "failed" } });
 					throw error;
 				}
 			},
@@ -146,28 +127,23 @@ export const useTenantsStore = create<TenantsState>()(
 				}
 
 				if (user) {
-					const res = await fetch("/api/tenants", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify(input),
-						credentials: "include",
-					});
+					try {
+						const data = await apiRequest<Tenant>("/api/tenants", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(input),
+							credentials: "include",
+							errorMessage: "Failed to create tenant",
+						});
 
-					if (res.status === 409) {
-						throw new RoomOccupiedError();
-					}
-
-					if (!res.ok) {
-						const error = new Error("Failed to create tenant");
+						set((state) => ({ tenants: [...state.tenants, data] }));
+					} catch (error) {
+						if (error instanceof HttpError && error.status === 409) {
+							throw new RoomOccupiedError();
+						}
 						console.error("Failed to create tenant:", error);
 						throw error;
 					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						tenants: [...state.tenants, data],
-					}));
 				} else {
 					set((state) => ({
 						tenants: [
@@ -190,30 +166,27 @@ export const useTenantsStore = create<TenantsState>()(
 				}
 
 				if (user) {
-					const res = await fetch(`/api/tenants/${id}`, {
-						method: "PATCH",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify(input),
-						credentials: "include",
-					});
+					try {
+						const data = await apiRequest<Tenant>(`/api/tenants/${id}`, {
+							method: "PATCH",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(input),
+							credentials: "include",
+							errorMessage: "Failed to update tenant",
+						});
 
-					if (res.status === 409) {
-						throw new RoomOccupiedError();
-					}
-
-					if (!res.ok) {
-						const error = new Error("Failed to update tenant");
+						set((state) => ({
+							tenants: state.tenants.map((tenant) =>
+								tenant.id === id ? data : tenant,
+							),
+						}));
+					} catch (error) {
+						if (error instanceof HttpError && error.status === 409) {
+							throw new RoomOccupiedError();
+						}
 						console.error("Failed to update tenant:", error);
 						throw error;
 					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						tenants: state.tenants.map((tenant) =>
-							tenant.id === id ? data : tenant,
-						),
-					}));
 				} else {
 					set((state) => ({
 						tenants: state.tenants.map((tenant) =>
@@ -240,16 +213,14 @@ export const useTenantsStore = create<TenantsState>()(
 				const user = useAuthStore.getState().user;
 
 				if (user) {
-					const res = await fetch(`/api/tenants/${id}`, {
+					await apiRequest(`/api/tenants/${id}`, {
 						method: "DELETE",
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to delete tenant");
+						errorMessage: "Failed to delete tenant",
+					}).catch((error) => {
 						console.error("Failed to delete tenant:", error);
 						throw error;
-					}
+					});
 				}
 
 				set((state) => ({
@@ -267,11 +238,8 @@ export const useTenantsStore = create<TenantsState>()(
 			clearStore: () =>
 				set({
 					tenants: [],
-					isTenantsLoading: false,
-					hasTenantsFetched: false,
-					isTenantsFetchFailed: false,
-					fetchingTenantRoomId: null,
-					failedTenantRoomId: null,
+					tenantsStatus: "idle",
+					tenantRequest: null,
 				}),
 		}),
 		{ name: "tenants" },

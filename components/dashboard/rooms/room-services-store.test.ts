@@ -48,9 +48,7 @@ describe("RoomServicesStore", () => {
 	beforeEach(() => {
 		useRoomServicesStore.setState({
 			roomServicesByRoomId: {},
-			isRoomServicesLoading: false,
-			fetchingRoomId: null,
-			isRoomServicesFetchFailed: false,
+			roomServicesRequest: null,
 		});
 		useAuthStore.setState({ user: null });
 		mockFetch.mockReset();
@@ -61,9 +59,7 @@ describe("RoomServicesStore", () => {
 				propertyServicesByPropertyId: {
 					"prop-1": [mockPropertyService()],
 				},
-				isPropertyServicesLoading: false,
-				fetchingPropertyId: null,
-				isPropertyServicesFetchFailed: false,
+				propertyServicesRequest: null,
 				fetchPropertyServices: vi.fn().mockResolvedValue(undefined),
 			});
 		});
@@ -96,10 +92,10 @@ describe("RoomServicesStore", () => {
 				.getState()
 				.fetchRoomServices("room-1", "prop-1");
 
-			const { roomServicesByRoomId, isRoomServicesLoading } =
+			const { roomServicesByRoomId, roomServicesRequest } =
 				useRoomServicesStore.getState();
 			expect(roomServicesByRoomId["room-1"]).toEqual([mockEffectiveService()]);
-			expect(isRoomServicesLoading).toBe(false);
+			expect(roomServicesRequest).toBeNull();
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rooms/room-1/service-overrides",
 				expect.objectContaining({
@@ -171,10 +167,8 @@ describe("RoomServicesStore", () => {
 				.getState()
 				.fetchRoomServices("room-1", "prop-1");
 
-			const { isRoomServicesLoading, isRoomServicesFetchFailed } =
-				useRoomServicesStore.getState();
-			expect(isRoomServicesLoading).toBe(false);
-			expect(isRoomServicesFetchFailed).toBe(true);
+			const { roomServicesRequest } = useRoomServicesStore.getState();
+			expect(roomServicesRequest).toEqual({ id: "room-1", status: "failed" });
 			expect(consoleSpy).toHaveBeenCalled();
 
 			consoleSpy.mockRestore();
@@ -435,7 +429,7 @@ describe("RoomServicesStore", () => {
 				roomPropertyMap: { "room-1": "prop-1" },
 			});
 
-			mockFetch.mockResolvedValueOnce({ ok: true });
+			mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
 
 			await useRoomServicesStore.getState().resetToDefault("room-1", "ps-1");
 
@@ -502,19 +496,13 @@ describe("RoomServicesStore", () => {
 				roomServicesByRoomId: {
 					"room-1": [mockEffectiveService()],
 				},
-				isRoomServicesLoading: true,
-				fetchingRoomId: "room-1",
-				isRoomServicesFetchFailed: true,
+				roomServicesRequest: { id: "room-1", status: "failed" },
 			});
 
 			useRoomServicesStore.getState().clearStore();
 
 			expect(useRoomServicesStore.getState().roomServicesByRoomId).toEqual({});
-			expect(useRoomServicesStore.getState().isRoomServicesLoading).toBe(false);
-			expect(useRoomServicesStore.getState().fetchingRoomId).toBeNull();
-			expect(useRoomServicesStore.getState().isRoomServicesFetchFailed).toBe(
-				false,
-			);
+			expect(useRoomServicesStore.getState().roomServicesRequest).toBeNull();
 		});
 	});
 });

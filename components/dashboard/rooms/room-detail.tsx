@@ -12,6 +12,10 @@ import { UpsertRentPaymentDialog } from "@/components/dashboard/rent-payments/up
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { getTenantByRoomId } from "@/components/dashboard/tenants/utils";
 import { ErrorDialog } from "@/components/shared/error-dialog";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 import { DeleteRoomDialog } from "./delete-room-dialog";
 import { RoomDetailHeader } from "./room-detail-header";
 import { RoomDetailsSummary } from "./room-details-summary";
@@ -34,17 +38,12 @@ export function RoomDetail({ room }: RoomDetailProps) {
 	const tenant = useTenantsStore((state) =>
 		getTenantByRoomId(state.tenants, room.id),
 	);
-	const fetchingTenantRoomId = useTenantsStore(
-		(state) => state.fetchingTenantRoomId,
-	);
-	const failedTenantRoomId = useTenantsStore(
-		(state) => state.failedTenantRoomId,
-	);
+	const tenantRequest = useTenantsStore((state) => state.tenantRequest);
 	const fetchTenantByRoomId = useTenantsStore(
 		(state) => state.fetchTenantByRoomId,
 	);
-	const isTenantLoading = fetchingTenantRoomId === room.id;
-	const isTenantFetchFailed = failedTenantRoomId === room.id;
+	const isTenantLoading = isScopedRequestLoading(tenantRequest, room.id);
+	const isTenantFetchFailed = isScopedRequestFailed(tenantRequest, room.id);
 	const isVacant = !tenant && !isTenantLoading && !isTenantFetchFailed;
 	const paymentPayer = {
 		tenantId: tenant?.id ?? null,

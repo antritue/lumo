@@ -13,6 +13,10 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+} from "@/lib/store/request-state";
 import { formatServicePrice } from "@/lib/utils";
 import { useRoomServicesStore } from "./room-services-store";
 import type { EffectiveRoomService } from "./types";
@@ -42,11 +46,16 @@ export function RoomServicesSection({
 	const setCustomPrice = useRoomServicesStore((state) => state.setCustomPrice);
 	const resetToDefault = useRoomServicesStore((state) => state.resetToDefault);
 
-	const isRoomServicesLoading = useRoomServicesStore(
-		(state) => state.fetchingRoomId === roomId,
+	const roomServicesRequest = useRoomServicesStore(
+		(state) => state.roomServicesRequest,
 	);
-	const isRoomServicesFetchFailed = useRoomServicesStore(
-		(state) => state.isRoomServicesFetchFailed,
+	const isRoomServicesLoading = isScopedRequestLoading(
+		roomServicesRequest,
+		roomId,
+	);
+	const isRoomServicesFetchFailed = isScopedRequestFailed(
+		roomServicesRequest,
+		roomId,
 	);
 	const propertyServices = usePropertyServicesStore(
 		(state) =>

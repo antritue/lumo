@@ -70,16 +70,13 @@ describe("useRoomPayments", () => {
 	beforeEach(() => {
 		useRentPaymentsStore.setState({
 			rentPayments: [],
-			isPaymentsLoading: false,
-			fetchingRoomId: null,
-			fetchingRoomChargesId: null,
-			isPaymentsFetchFailed: false,
+			paymentsRequest: null,
+			chargesRequest: null,
 			serviceChargesByPaymentId: {},
 		});
 		useRoomServicesStore.setState({
 			roomServicesByRoomId: {},
-			isRoomServicesLoading: false,
-			fetchingRoomId: null,
+			roomServicesRequest: null,
 		});
 		useAuthStore.setState({ user: null });
 		mockFetch.mockReset();
@@ -234,7 +231,7 @@ describe("useRoomPayments", () => {
 
 			useRentPaymentsStore.setState({
 				rentPayments: [payment],
-				isPaymentsLoading: false,
+				paymentsRequest: null,
 			});
 
 			await waitFor(() => expect(result.current.chargesInitialized).toBe(true));
@@ -431,7 +428,11 @@ describe("useRoomPayments", () => {
 			const { result } = renderHook(() => useRoomPayments(ROOM_ID));
 
 			const charges = [mockServiceCharge({ total: 99 })];
-			mockFetch.mockResolvedValueOnce({ ok: true } as Response);
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: async () => charges,
+			} as Response);
 
 			await act(async () => {
 				await result.current.updateServiceCharges("2026-01", charges, "p1");

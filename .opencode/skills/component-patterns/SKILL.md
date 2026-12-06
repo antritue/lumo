@@ -4,9 +4,10 @@ name: component-patterns
 description: >
 Use this skill when creating new dashboard components, pages, stores, dialogs,
 or item cards under components/dashboard/ or app/dashboard/ — even if the user
-doesn't explicitly say "Zustand" or "component." Covers the Zustand three-flag
-loading pattern, page state machine (4 branches, single return), upsert/delete
-dialog pattern, inline vs kebab action conventions, and directory structure.
+doesn't explicitly say "Zustand" or "component." Covers the Zustand request-state
+pattern (collection status + scoped per-id requests), page state machine (4
+branches, single return), upsert/delete dialog pattern, inline vs kebab action
+conventions, and directory structure.
 ---
 
 # Component Patterns
@@ -49,9 +50,16 @@ export interface Item {
 
 ## Store (`store.ts`)
 
-Use Zustand with devtools. Three-flag pattern: `isItemsLoading`, `hasItemsFetched`, `isItemsFetchFailed`.
+Use Zustand with devtools. Request lifecycle comes from the shared model in `lib/store/request-state.ts` — do not add ad-hoc loading/failure booleans.
 
-**Load `references/store-template.md` for the full store code with all CRUD operations and variant patterns (per-ID dedup, seed defaults).**
+- Collection fetches use `itemsStatus: LoadStatus` (`"idle" | "loading" | "loaded" | "failed"`). Guard on `loading`/`loaded`, set `loading`, then `loaded` on success or `failed` on error.
+- Per-id fetches use a single `ScopedRequest | null` (`{ id, status }`) instead of separate `fetchingId` + `failedId` fields. Consumers derive with `isScopedRequestLoading(request, id)` / `isScopedRequestFailed(request, id)`.
+- Stores with multiple independent scoped fetches keep one request field each (e.g. `paymentsRequest`, `chargesRequest`).
+- Use `apiRequest` from `lib/api/http.ts` for all API calls. It throws `HttpError` (with `status`) on non-2xx, and returns `undefined` for a `204` without reading a body — delete endpoints need no special handling.
+- Keep explicit flags only for mutations that need them (e.g. `isCheckoutLoading`); never overload fetch lifecycle flags for mutations.
+- `clearStore` resets data and lifecycle to `idle` / `null`.
+
+**Load `references/store-template.md` for the full store code with all CRUD operations and variant patterns (scoped requests, seed defaults).**
 
 ## Page state machine (`page.tsx`)
 

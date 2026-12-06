@@ -1,13 +1,16 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { apiRequest } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { PropertyService } from "./types";
 
 interface PropertyServicesState {
 	propertyServicesByPropertyId: Record<string, PropertyService[]>;
-	isPropertyServicesLoading: boolean;
-	isPropertyServicesFetchFailed: boolean;
-	fetchingPropertyId: string | null;
+	propertyServicesRequest: ScopedRequest | null;
 
 	fetchPropertyServices: (propertyId: string) => Promise<void>;
 	addPropertyService: (
@@ -44,36 +47,30 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 	devtools(
 		(set, get) => ({
 			propertyServicesByPropertyId: {},
-			isPropertyServicesLoading: false,
-			fetchingPropertyId: null,
-			isPropertyServicesFetchFailed: false,
+			propertyServicesRequest: null,
 
 			fetchPropertyServices: async (propertyId) => {
 				const user = useAuthStore.getState().user;
 
 				if (!user) return;
 
-				const { fetchingPropertyId, propertyServicesByPropertyId } = get();
-				if (fetchingPropertyId === propertyId) return;
+				const { propertyServicesRequest, propertyServicesByPropertyId } = get();
+				if (isScopedRequestLoading(propertyServicesRequest, propertyId)) return;
 				if (propertyId in propertyServicesByPropertyId) return;
 
+				set({
+					propertyServicesRequest: { id: propertyId, status: "loading" },
+				});
+
 				try {
-					set({
-						isPropertyServicesLoading: true,
-						fetchingPropertyId: propertyId,
-						isPropertyServicesFetchFailed: false,
-					});
-
-					const res = await fetch(`/api/properties/${propertyId}/services`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch property services");
-					}
-
-					const data: PropertyService[] = await res.json();
+					const data = await apiRequest<PropertyService[]>(
+						`/api/properties/${propertyId}/services`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch property services",
+						},
+					);
 
 					const sortByServiceName = (items: PropertyService[]) =>
 						items.sort((a, b) => a.serviceName.localeCompare(b.serviceName));
@@ -83,15 +80,12 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 							...state.propertyServicesByPropertyId,
 							[propertyId]: sortByServiceName(data),
 						},
-						isPropertyServicesLoading: false,
-						fetchingPropertyId: null,
+						propertyServicesRequest: null,
 					}));
 				} catch (error) {
 					console.error("Failed to fetch property services:", error);
 					set({
-						isPropertyServicesLoading: false,
-						fetchingPropertyId: null,
-						isPropertyServicesFetchFailed: true,
+						propertyServicesRequest: { id: propertyId, status: "failed" },
 					});
 					throw error;
 				}
@@ -125,20 +119,16 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 				}
 
 				try {
-					const res = await fetch(`/api/properties/${propertyId}/services`, {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
+					const responseData = await apiRequest<PropertyService>(
+						`/api/properties/${propertyId}/services`,
+						{
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(data),
+							credentials: "include",
+							errorMessage: "Failed to add property service",
 						},
-						body: JSON.stringify(data),
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to add property service");
-					}
-
-					const responseData = (await res.json()) as PropertyService;
+					);
 
 					set((state) => ({
 						propertyServicesByPropertyId: {
@@ -175,23 +165,16 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 				}
 
 				try {
-					const res = await fetch(
+					const responseData = await apiRequest<Partial<PropertyService>>(
 						`/api/properties/${propertyId}/services/${serviceId}`,
 						{
 							method: "PATCH",
-							headers: {
-								"Content-Type": "application/json",
-							},
+							headers: { "Content-Type": "application/json" },
 							body: JSON.stringify(data),
 							credentials: "include",
+							errorMessage: "Failed to update property service",
 						},
 					);
-
-					if (!res.ok) {
-						throw new Error("Failed to update property service");
-					}
-
-					const responseData: Partial<PropertyService> = await res.json();
 
 					set((state) => ({
 						propertyServicesByPropertyId: {
@@ -227,17 +210,14 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 				}
 
 				try {
-					const res = await fetch(
+					await apiRequest(
 						`/api/properties/${propertyId}/services/${serviceId}`,
 						{
 							method: "DELETE",
 							credentials: "include",
+							errorMessage: "Failed to remove property service",
 						},
 					);
-
-					if (!res.ok) {
-						throw new Error("Failed to remove property service");
-					}
 
 					set((state) => ({
 						propertyServicesByPropertyId: {
@@ -256,9 +236,7 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 			clearStore: () =>
 				set({
 					propertyServicesByPropertyId: {},
-					isPropertyServicesLoading: false,
-					fetchingPropertyId: null,
-					isPropertyServicesFetchFailed: false,
+					propertyServicesRequest: null,
 				}),
 		}),
 		{ name: "property-services" },

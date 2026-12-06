@@ -45,17 +45,13 @@ describe("RoomDetailPage", () => {
 	beforeEach(() => {
 		useRoomsStore.setState({
 			rooms: [],
-			isRoomsLoading: false,
-			isRoomsFetchFailed: false,
+			roomRequest: null,
 		});
 		useAuthStore.setState({ user: null, loading: false });
 		useTenantsStore.setState({
 			tenants: [],
-			isTenantsLoading: false,
-			hasTenantsFetched: false,
-			isTenantsFetchFailed: false,
-			fetchingTenantRoomId: null,
-			failedTenantRoomId: null,
+			tenantsStatus: "idle",
+			tenantRequest: null,
 		});
 		vi.clearAllMocks();
 		mockFetch.mockResolvedValue({ ok: true, json: async () => [] });
@@ -79,7 +75,9 @@ describe("RoomDetailPage", () => {
 			user: { id: "user-1" } as User,
 			loading: false,
 		});
-		useRoomsStore.setState({ isRoomsLoading: true });
+		useRoomsStore.setState({
+			roomRequest: { id: "room-1", status: "loading" },
+		});
 
 		const { container } = renderWithProviders(
 			<RoomDetailPage {...createParams("room-1")} />,
@@ -217,7 +215,9 @@ describe("RoomDetailPage", () => {
 
 	it("displays error state when fetch fails", async () => {
 		mockUse.mockReturnValue({ roomId: "room-1" });
-		useRoomsStore.setState({ isRoomsFetchFailed: true });
+		useRoomsStore.setState({
+			roomRequest: { id: "room-1", status: "failed" },
+		});
 
 		renderWithProviders(<RoomDetailPage {...createParams("room-1")} />);
 

@@ -32,9 +32,7 @@ describe("PropertyDetailServices", () => {
 		useAuthStore.setState({ user: null });
 		usePropertyServicesStore.setState({
 			propertyServicesByPropertyId: {},
-			isPropertyServicesLoading: false,
-			fetchingPropertyId: null,
-			isPropertyServicesFetchFailed: false,
+			propertyServicesRequest: null,
 			fetchPropertyServices: vi.fn(),
 			addPropertyService: vi.fn(),
 			updatePropertyService: vi.fn(),
@@ -45,7 +43,7 @@ describe("PropertyDetailServices", () => {
 	describe("Display", () => {
 		it("shows loading spinner when property services are loading", () => {
 			usePropertyServicesStore.setState({
-				fetchingPropertyId: "prop-1",
+				propertyServicesRequest: { id: "prop-1", status: "loading" },
 			});
 
 			const { container } = renderWithProviders(
@@ -57,7 +55,7 @@ describe("PropertyDetailServices", () => {
 
 		it("shows error state with retry button on fetch failure", () => {
 			usePropertyServicesStore.setState({
-				isPropertyServicesFetchFailed: true,
+				propertyServicesRequest: { id: "prop-1", status: "failed" },
 				fetchPropertyServices: vi.fn(),
 			});
 
@@ -195,7 +193,7 @@ describe("PropertyDetailServices", () => {
 		it("calls fetchPropertyServices on retry button click", async () => {
 			const fetchPropertyServices = vi.fn();
 			usePropertyServicesStore.setState({
-				isPropertyServicesFetchFailed: true,
+				propertyServicesRequest: { id: "prop-1", status: "failed" },
 				fetchPropertyServices,
 			});
 

@@ -2,6 +2,12 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import { apiRequest, HttpError } from "@/lib/api/http";
+import {
+	isScopedRequestLoading,
+	type LoadStatus,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { Room } from "./types";
 
 export class RoomLimitReachedError extends Error {
@@ -13,12 +19,9 @@ export class RoomLimitReachedError extends Error {
 
 interface RoomsState {
 	rooms: Room[];
-	isRoomsLoading: boolean;
-	isRoomsFetchFailed: boolean;
-	fetchingPropertyId: string | null; // dedup: prevents duplicate room fetches for the same property (StrictMode, auto-select, etc.)
-	fetchingRoomId: string | null; // dedup: prevents duplicate room fetches for the same room (StrictMode)
-	isFetchingAllRooms: boolean; // dedup: prevents duplicate fetches of the full room list (StrictMode)
-	hasAllRoomsFetched: boolean; // dedup: prevents refetching the full room list on every navigation
+	allRoomsStatus: LoadStatus; // full-list request lifecycle
+	propertyRoomsRequest: ScopedRequest | null; // current rooms-by-property request
+	roomRequest: ScopedRequest | null; // current room-by-id request
 
 	// Actions
 	fetchAllRooms: () => Promise<void>;
@@ -42,137 +45,112 @@ interface RoomsState {
 	getRoomById: (id: string) => Room | undefined;
 }
 
+type RoomPatch = Partial<Pick<Room, "name" | "monthlyRent" | "notes">>;
+
+function upsertRoom(rooms: Room[], room: Room): Room[] {
+	return rooms.some((existing) => existing.id === room.id)
+		? rooms.map((existing) => (existing.id === room.id ? room : existing))
+		: [...rooms, room];
+}
+
+function removeRoom(rooms: Room[], id: string): Room[] {
+	return rooms.filter((room) => room.id !== id);
+}
+
 export const useRoomsStore = create<RoomsState>()(
 	devtools(
 		(set, get) => ({
 			rooms: [],
-			isRoomsLoading: false,
-			fetchingPropertyId: null,
-			fetchingRoomId: null,
-			isFetchingAllRooms: false,
-			hasAllRoomsFetched: false,
-			isRoomsFetchFailed: false,
+			allRoomsStatus: "idle",
+			propertyRoomsRequest: null,
+			roomRequest: null,
 
 			fetchRoomById: async (roomId) => {
-				const user = useAuthStore.getState().user;
-				if (!user) return;
+				if (!useAuthStore.getState().user) return;
 
-				const { fetchingRoomId } = get();
-				if (fetchingRoomId === roomId) return;
+				if (isScopedRequestLoading(get().roomRequest, roomId)) return;
+
+				set({ roomRequest: { id: roomId, status: "loading" } });
 
 				try {
-					set({ isRoomsLoading: true, fetchingRoomId: roomId });
-					const res = await fetch(`/api/rooms/${roomId}`, {
+					const room = await apiRequest<Room>(`/api/rooms/${roomId}`, {
 						method: "GET",
 						credentials: "include",
+						errorMessage: "Failed to fetch room",
 					});
-
-					if (!res.ok) {
-						if (res.status === 404) {
-							set({ isRoomsLoading: false, fetchingRoomId: null });
-							return;
-						}
-						throw new Error("Failed to fetch room");
-					}
-
-					const data = await res.json();
 
 					set((state) => ({
-						rooms: state.rooms.some((r) => r.id === roomId)
-							? state.rooms.map((r) => (r.id === roomId ? data : r))
-							: [...state.rooms, data],
-						isRoomsLoading: false,
-						fetchingRoomId: null,
+						rooms: upsertRoom(state.rooms, room),
+						roomRequest: null,
 					}));
 				} catch (error) {
+					if (error instanceof HttpError && error.status === 404) {
+						set((state) => ({
+							rooms: removeRoom(state.rooms, roomId),
+							roomRequest: null,
+						}));
+						return;
+					}
+
 					console.error("Failed to fetch room:", error);
-					set({
-						isRoomsLoading: false,
-						fetchingRoomId: null,
-						isRoomsFetchFailed: true,
-					});
+					set({ roomRequest: { id: roomId, status: "failed" } });
 				}
 			},
 
 			fetchAllRooms: async () => {
-				const user = useAuthStore.getState().user;
-				if (!user) return;
+				if (!useAuthStore.getState().user) return;
+				if (get().allRoomsStatus !== "idle") return;
 
-				const { isFetchingAllRooms, hasAllRoomsFetched } = get();
-				if (isFetchingAllRooms || hasAllRoomsFetched) return;
+				set({ allRoomsStatus: "loading" });
 
 				try {
-					set({
-						isRoomsLoading: true,
-						isFetchingAllRooms: true,
-						isRoomsFetchFailed: false,
-					});
-					const res = await fetch("/api/rooms", {
+					const rooms = await apiRequest<Room[]>("/api/rooms", {
 						method: "GET",
 						credentials: "include",
+						errorMessage: "Failed to fetch rooms",
 					});
 
-					if (!res.ok) {
-						throw new Error("Failed to fetch rooms");
-					}
-
-					const data = await res.json();
-
-					set({
-						rooms: data,
-						isRoomsLoading: false,
-						isFetchingAllRooms: false,
-						hasAllRoomsFetched: true,
-					});
+					set({ rooms, allRoomsStatus: "loaded" });
 				} catch (error) {
 					console.error("Failed to fetch rooms:", error);
-					set({
-						isRoomsLoading: false,
-						isFetchingAllRooms: false,
-						isRoomsFetchFailed: true,
-					});
+					// Stay retryable after a failure.
+					set({ allRoomsStatus: "idle" });
 					throw error;
 				}
 			},
 
 			fetchRoomsByPropertyId: async (propertyId) => {
-				const user = useAuthStore.getState().user;
-				if (!user) return;
+				if (!useAuthStore.getState().user) return;
 
-				const { fetchingPropertyId } = get();
-				if (fetchingPropertyId === propertyId) return;
+				if (isScopedRequestLoading(get().propertyRoomsRequest, propertyId)) {
+					return;
+				}
+
+				set({
+					propertyRoomsRequest: { id: propertyId, status: "loading" },
+				});
 
 				try {
-					set({
-						isRoomsLoading: true,
-						fetchingPropertyId: propertyId,
-						isRoomsFetchFailed: false,
-					});
-					const res = await fetch(`/api/rooms?propertyId=${propertyId}`, {
-						method: "GET",
-						credentials: "include",
-					});
-
-					if (!res.ok) {
-						throw new Error("Failed to fetch rooms");
-					}
-
-					const data = await res.json();
+					const incoming = await apiRequest<Room[]>(
+						`/api/rooms?propertyId=${propertyId}`,
+						{
+							method: "GET",
+							credentials: "include",
+							errorMessage: "Failed to fetch rooms",
+						},
+					);
 
 					set((state) => ({
 						rooms: [
-							...state.rooms.filter((r) => r.propertyId !== propertyId),
-							...data,
+							...state.rooms.filter((room) => room.propertyId !== propertyId),
+							...incoming,
 						],
-						isRoomsLoading: false,
-						fetchingPropertyId: null,
+						propertyRoomsRequest: null,
 					}));
 				} catch (error) {
 					console.error("Failed to fetch rooms:", error);
 					set({
-						isRoomsLoading: false,
-						fetchingPropertyId: null,
-						isRoomsFetchFailed: true,
+						propertyRoomsRequest: { id: propertyId, status: "failed" },
 					});
 					throw error;
 				}
@@ -184,127 +162,78 @@ export const useRoomsStore = create<RoomsState>()(
 				monthlyRent = null,
 				notes = null,
 			) => {
-				const user = useAuthStore.getState().user;
+				const input = { name, propertyId, monthlyRent, notes };
 
-				if (user) {
-					const res = await fetch("/api/rooms", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({
-							name,
-							propertyId,
-							monthlyRent,
-							notes,
-						}),
-						credentials: "include",
-					});
+				const created: Room = useAuthStore.getState().user
+					? await apiRequest<Room>("/api/rooms", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(input),
+							credentials: "include",
+							errorMessage: "Failed to create room",
+						}).catch((error) => {
+							if (error instanceof HttpError && error.status === 403) {
+								throw new RoomLimitReachedError();
+							}
+							console.error("Failed to create room:", error);
+							throw error;
+						})
+					: { id: crypto.randomUUID(), ...input };
 
-					if (!res.ok) {
-						if (res.status === 403) {
-							throw new RoomLimitReachedError();
-						}
-						const error = new Error("Failed to create room");
-						console.error("Failed to create room:", error);
-						throw error;
-					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						rooms: [...state.rooms, data],
-					}));
-				} else {
-					set((state) => ({
-						rooms: [
-							...state.rooms,
-							{
-								id: crypto.randomUUID(),
-								propertyId,
-								name,
-								monthlyRent,
-								notes,
-							},
-						],
-					}));
-				}
+				set((state) => ({ rooms: [...state.rooms, created] }));
 			},
 
 			updateRoom: async (id, name, monthlyRent, notes) => {
-				const user = useAuthStore.getState().user;
+				const patch: RoomPatch = { name };
+				if (monthlyRent !== undefined) patch.monthlyRent = monthlyRent;
+				if (notes !== undefined) patch.notes = notes;
 
-				if (user) {
-					const body: Record<string, unknown> = { name };
-					if (monthlyRent !== undefined) body.monthlyRent = monthlyRent;
-					if (notes !== undefined) body.notes = notes;
-
-					const res = await fetch(`/api/rooms/${id}`, {
+				let updated: Room;
+				if (useAuthStore.getState().user) {
+					updated = await apiRequest<Room>(`/api/rooms/${id}`, {
 						method: "PATCH",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify(body),
+						body: JSON.stringify(patch),
 						credentials: "include",
-					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to update room");
+						errorMessage: "Failed to update room",
+					}).catch((error) => {
 						console.error("Failed to update room:", error);
 						throw error;
-					}
-
-					const data = await res.json();
-
-					set((state) => ({
-						rooms: state.rooms.map((r) => (r.id === id ? data : r)),
-					}));
-				} else {
-					set((state) => ({
-						rooms: state.rooms.map((room) =>
-							room.id === id
-								? {
-										...room,
-										name,
-										...(monthlyRent !== undefined && {
-											monthlyRent,
-										}),
-										...(notes !== undefined && { notes }),
-									}
-								: room,
-						),
-					}));
-				}
-			},
-
-			deleteRoom: async (id) => {
-				const user = useAuthStore.getState().user;
-
-				if (user) {
-					const res = await fetch(`/api/rooms/${id}`, {
-						method: "DELETE",
-						credentials: "include",
 					});
-
-					if (!res.ok) {
-						const error = new Error("Failed to delete room");
-						console.error("Failed to delete room:", error);
-						throw error;
-					}
+				} else {
+					const existing = get().rooms.find((room) => room.id === id);
+					if (!existing) return;
+					updated = { ...existing, ...patch };
 				}
 
 				set((state) => ({
-					rooms: state.rooms.filter((room) => room.id !== id),
+					rooms: state.rooms.map((room) => (room.id === id ? updated : room)),
 				}));
-				// Local mode has no database FK, so clear the assignment here too.
+			},
+
+			deleteRoom: async (id) => {
+				if (useAuthStore.getState().user) {
+					await apiRequest(`/api/rooms/${id}`, {
+						method: "DELETE",
+						credentials: "include",
+						errorMessage: "Failed to delete room",
+					}).catch((error) => {
+						console.error("Failed to delete room:", error);
+						throw error;
+					});
+				}
+
+				set((state) => ({ rooms: removeRoom(state.rooms, id) }));
+				// Keep local tenant assignments in sync; the server has no FK cascade.
 				useTenantsStore.getState().unassignByRoomId(id);
 			},
 
 			clearStore: () =>
 				set({
 					rooms: [],
-					isRoomsLoading: false,
-					fetchingPropertyId: null,
-					fetchingRoomId: null,
-					isFetchingAllRooms: false,
-					hasAllRoomsFetched: false,
-					isRoomsFetchFailed: false,
+					allRoomsStatus: "idle",
+					propertyRoomsRequest: null,
+					roomRequest: null,
 				}),
 
 			getRoomById: (id) => get().rooms.find((room) => room.id === id),
