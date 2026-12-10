@@ -93,6 +93,23 @@ describe("RoomPaymentsSection", () => {
 		expect(onRetry).toHaveBeenCalledTimes(1);
 	});
 
+	it("names what the lock still allows and what it blocks", () => {
+		renderWithProviders(
+			<RoomPaymentsSection
+				payments={mockPayments}
+				{...defaultProps}
+				isPaymentLocked
+			/>,
+		);
+
+		expect(
+			screen.getByText(/can still edit a record or mark it paid/i),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(/can't add one or change its period/i),
+		).toBeInTheDocument();
+	});
+
 	describe("Interactions", () => {
 		it("explains status toggling in the info popover", async () => {
 			const user = userEvent.setup();
@@ -147,7 +164,24 @@ describe("RoomPaymentsSection", () => {
 			expect(defaultProps.onAdd).toHaveBeenCalled();
 		});
 
-		it("shows the locked state and still routes the click to onAdd", async () => {
+		it("shows the locked state without an add button", () => {
+			renderWithProviders(
+				<RoomPaymentsSection
+					payments={mockPayments}
+					{...defaultProps}
+					isPaymentLocked
+				/>,
+			);
+
+			expect(
+				screen.getByText(new RegExp(`first ${FREE_ROOM_LIMIT} rooms`, "i")),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /add payment/i }),
+			).not.toBeInTheDocument();
+		});
+
+		it("opens the upgrade flow from the locked notice", async () => {
 			const user = userEvent.setup();
 			const onAdd = vi.fn();
 
@@ -160,13 +194,7 @@ describe("RoomPaymentsSection", () => {
 				/>,
 			);
 
-			expect(
-				screen.getByText(new RegExp(`first ${FREE_ROOM_LIMIT} rooms`, "i")),
-			).toBeInTheDocument();
-
-			await user.click(
-				screen.getByRole("button", { name: /payment records locked/i }),
-			);
+			await user.click(screen.getByRole("button", { name: /see plans/i }));
 			expect(onAdd).toHaveBeenCalledTimes(1);
 		});
 	});
