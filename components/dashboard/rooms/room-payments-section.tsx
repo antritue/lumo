@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Lock, Plus } from "lucide-react";
+import { ArrowRight, Info, Lock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getPaymentStatusBadgeClasses } from "@/components/dashboard/rent-payments/payment-status-badge";
 import { RentPaymentsList } from "@/components/dashboard/rent-payments/rent-payments-list";
@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FREE_ROOM_LIMIT } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 
 interface RoomPaymentsSectionProps {
 	payments: PaymentRecord[];
@@ -97,31 +96,48 @@ export function RoomPaymentsSection({
 							</PopoverContent>
 						</Popover>
 						<div className="flex-1" />
-						<button
-							type="button"
-							onClick={onAdd}
-							disabled={isPaymentsLoading}
-							className={cn(
-								"flex items-center justify-center h-8 w-8 rounded-full disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer",
-								isPaymentLocked
-									? "bg-secondary text-muted-foreground hover:bg-secondary/80"
-									: "bg-primary text-primary-foreground hover:bg-primary/90",
-							)}
-							aria-label={
-								isPaymentLocked ? t("lockedAddButton") : t("addButton")
-							}
-						>
-							{isPaymentLocked ? (
+						{isPaymentLocked ? (
+							<span
+								className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-muted-foreground"
+								aria-hidden="true"
+							>
 								<Lock className="h-4 w-4" />
-							) : (
+							</span>
+						) : (
+							<button
+								type="button"
+								onClick={onAdd}
+								disabled={isPaymentsLoading}
+								className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
+								aria-label={t("addButton")}
+							>
 								<Plus className="h-4 w-4" />
-							)}
-						</button>
+							</button>
+						)}
 					</div>
 					{isPaymentLocked && (
-						<p className="text-xs text-muted-foreground leading-relaxed">
-							{t("lockedDescription", { limit: FREE_ROOM_LIMIT })}
-						</p>
+						<div className="rounded-xl border border-border bg-secondary px-4 py-3.5">
+							<div className="flex items-center gap-2">
+								<Lock
+									className="h-4 w-4 shrink-0 text-muted-foreground"
+									aria-hidden="true"
+								/>
+								<p className="text-sm font-medium text-foreground">
+									{t("lockedTitle")}
+								</p>
+							</div>
+							<p className="mt-1.5 text-sm text-pretty leading-relaxed text-muted-foreground">
+								{t("lockedDescription", { limit: FREE_ROOM_LIMIT })}
+							</p>
+							<button
+								type="button"
+								onClick={onAdd}
+								className="mt-2 -mb-1 inline-flex items-center gap-1 rounded-sm py-1 text-sm font-medium text-primary hover:underline underline-offset-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+							>
+								{t("lockedUpgrade")}
+								<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+							</button>
+						</div>
 					)}
 				</div>
 			)}

@@ -100,15 +100,13 @@ describe("RoomDetail", () => {
 			expect(screen.getByText(/payment period/i)).toBeInTheDocument();
 		});
 
-		it("opens the upgrade dialog instead of the payment dialog when payments are locked", async () => {
+		it("opens the upgrade dialog from the lock notice when payments are locked", async () => {
 			const user = userEvent.setup();
 			renderWithProviders(
 				<RoomDetail room={{ ...mockRoom, paymentLocked: true }} />,
 			);
 
-			await user.click(
-				screen.getByRole("button", { name: /payment records locked/i }),
-			);
+			await user.click(screen.getByRole("button", { name: /see plans/i }));
 
 			expect(
 				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
