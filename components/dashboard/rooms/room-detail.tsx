@@ -182,6 +182,7 @@ export function RoomDetail({ room }: RoomDetailProps) {
 					initialServiceCharges={initialServiceCharges}
 					serviceChargesByPeriod={serviceChargesByPeriod}
 					onSaveServiceCharges={updateServiceCharges}
+					isPaymentLocked={isPaymentLocked}
 				/>
 			)}
 

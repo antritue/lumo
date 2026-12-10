@@ -16,7 +16,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatPeriod } from "@/lib/utils";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import type { PaymentRecord, ServiceCharge } from "./types";
 
@@ -55,11 +55,6 @@ export function RentPaymentsList({
 			</div>
 		);
 	}
-
-	const formatPeriod = (period: string) => {
-		const [year, month] = period.split("-");
-		return `${month}-${year}`;
-	};
 
 	const calculateServiceTotal = (charges: ServiceCharge[]): number => {
 		return charges.reduce((sum, c) => sum + c.total, 0);

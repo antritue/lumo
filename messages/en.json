@@ -549,7 +549,8 @@
 				"thisMonth": "This month",
 				"errors": {
 					"monthOccupied": "A payment record already exists for this month"
-				}
+				},
+				"periodLockedNote": "A recorded month can't change on the free plan. You can still edit the amount or mark it paid"
 			}
 		}
 	}

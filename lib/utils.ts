@@ -12,6 +12,11 @@ export function isValidEmail(email: string): boolean {
 	return EMAIL_PATTERN.test(email);
 }
 
+export function formatPeriod(period: string): string {
+	const [year, month] = period.split("-");
+	return `${month}-${year}`;
+}
+
 export function formatCurrency(amount: number): string {
 	// Always display VND with en-US grouping: comma for thousands.
 	// e.g. ₫5,000 or ₫5,000,000 (even though vi locale would use dots)

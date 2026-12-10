@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	formatAmountInputDisplay,
 	formatCurrency,
+	formatPeriod,
 	formatServicePrice,
 	isValidEmail,
 	parseAmountInputValue,
@@ -11,6 +12,13 @@ describe("formatCurrency", () => {
 	it("always formats amounts in VND", () => {
 		expect(formatCurrency(5_000_000)).toBe("₫5,000,000");
 		expect(formatCurrency(0)).toBe("₫0");
+	});
+});
+
+describe("formatPeriod", () => {
+	it("renders a YYYY-MM period as MM-YYYY", () => {
+		expect(formatPeriod("2026-01")).toBe("01-2026");
+		expect(formatPeriod("2025-12")).toBe("12-2025");
 	});
 });
 
