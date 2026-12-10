@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { calculateChargeValues } from "@/components/dashboard/rent-payments/service-charges";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import type {
+	PaymentRecord,
 	PaymentStatus,
 	ServiceCharge,
 } from "@/components/dashboard/rent-payments/types";
@@ -167,7 +168,7 @@ export function useRoomPayments(
 		status: PaymentStatus,
 	): Promise<string> =>
 		id
-			? updateRentPayment(id, period, rentAmount, status)
+			? updateRentPayment(id, { period, rentAmount, status })
 			: createRentPayment(
 					roomId,
 					period,
@@ -178,20 +179,13 @@ export function useRoomPayments(
 				);
 
 	const handleToggleStatus = useCallback(
-		async (id: string) => {
-			setTogglingPaymentId(id);
+		async (payment: PaymentRecord) => {
+			setTogglingPaymentId(payment.id);
 			setToggleStatusError(false);
 			try {
-				const payment = useRentPaymentsStore
-					.getState()
-					.rentPayments.find((p) => p.id === id);
-				if (!payment) return;
-				await updateRentPayment(
-					id,
-					payment.period,
-					payment.rentAmount,
-					payment.status === "paid" ? "pending" : "paid",
-				);
+				await updateRentPayment(payment.id, {
+					status: payment.status === "paid" ? "pending" : "paid",
+				});
 			} catch {
 				setToggleStatusError(true);
 			} finally {

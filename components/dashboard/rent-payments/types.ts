@@ -10,6 +10,11 @@ export interface PaymentRecord {
 	payerName: string | null;
 }
 
+/** Fields a PATCH may change. Omit a field to leave it as stored. */
+export type RentPaymentChanges = Partial<
+	Pick<PaymentRecord, "period" | "rentAmount" | "status">
+>;
+
 export interface ServiceCharge {
 	serviceId: string;
 	serviceName: string;

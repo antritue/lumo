@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { getPaymentStatusBadgeClasses } from "@/components/dashboard/rent-payments/payment-status-badge";
 import type { PaymentRecord } from "@/components/dashboard/rent-payments/types";
+import { FREE_ROOM_LIMIT } from "@/lib/constants";
 import { renderWithProviders } from "@/test/render";
 import { RoomPaymentsSection } from "./room-payments-section";
 
@@ -144,6 +145,29 @@ describe("RoomPaymentsSection", () => {
 
 			await user.click(screen.getByRole("button", { name: /add/i }));
 			expect(defaultProps.onAdd).toHaveBeenCalled();
+		});
+
+		it("shows the locked state and still routes the click to onAdd", async () => {
+			const user = userEvent.setup();
+			const onAdd = vi.fn();
+
+			renderWithProviders(
+				<RoomPaymentsSection
+					payments={mockPayments}
+					{...defaultProps}
+					onAdd={onAdd}
+					isPaymentLocked
+				/>,
+			);
+
+			expect(
+				screen.getByText(new RegExp(`first ${FREE_ROOM_LIMIT} rooms`, "i")),
+			).toBeInTheDocument();
+
+			await user.click(
+				screen.getByRole("button", { name: /payment records locked/i }),
+			);
+			expect(onAdd).toHaveBeenCalledTimes(1);
 		});
 	});
 });

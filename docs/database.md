@@ -135,6 +135,8 @@ Stores information about rooms within properties.
 |      | `monthly_rent` | `numeric` | Optional monthly rent amount for the room.           |
 |      | `notes`        | `text`    | Optional additional notes about the room.            |
 
+Indexed on `(user_id, created_at, id)` so the free-plan payment lock can rank a user's rooms by creation order without scanning the table.
+
 ### `tenants`
 
 Stores tenant contact records. A tenant is either active (assigned to a room) or inactive (`room_id` is `NULL`). At most one active tenant can be assigned to a room; the unique index on `room_id` enforces this while allowing any number of inactive tenants.
@@ -230,7 +232,7 @@ and requires `current_reading >= previous_reading`. Non-metered charges keep
 
 ### `user_entitlements`
 
-Stores the paid plan entitlement for each user, written by Polar webhooks via the service-role client. It is the source of truth for room limits — the app reads this table to decide whether a user is on the free plan (max 5 rooms) or paid (unlimited rooms).
+Stores the paid plan entitlement for each user, written by Polar webhooks via the service-role client. It is the source of truth for room limits — the app reads this table to decide whether a user is on the free plan (max 10 rooms) or paid (unlimited rooms).
 
 | Key  | Column               | Type          | Description                                                                                                 |
 | :--- | :------------------- | :------------ | :---------------------------------------------------------------------------------------------------------- |

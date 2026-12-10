@@ -15,6 +15,13 @@ const mockPaymentSelect = vi.fn();
 const mockPaymentEq = vi.fn();
 const mockPaymentOrder = vi.fn();
 const mockFrom = vi.fn();
+const mockIsRoomPaymentLocked = vi.fn();
+const mockGetUserEntitlement = vi.fn();
+
+vi.mock("@/lib/entitlement", () => ({
+	isRoomPaymentLocked: (...args: unknown[]) => mockIsRoomPaymentLocked(...args),
+	getUserEntitlement: (...args: unknown[]) => mockGetUserEntitlement(...args),
+}));
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
@@ -39,6 +46,8 @@ describe("POST /api/rent-payments", () => {
 		mockRoomSelect.mockReturnValue({ eq: mockRoomEq });
 		mockRoomEq.mockReturnValue({ eq: mockRoomEq2 });
 		mockRoomEq2.mockReturnValue({ single: mockRoomSingle });
+		mockIsRoomPaymentLocked.mockResolvedValue(false);
+		mockGetUserEntitlement.mockResolvedValue(null);
 	});
 
 	const createRequest = (
@@ -292,6 +301,24 @@ describe("POST /api/rent-payments", () => {
 
 		expect(res.status).toBe(404);
 		expect(data.error).toBe("Room not found");
+	});
+
+	it("should return 403 when the room's payment records are locked", async () => {
+		mockAuthenticatedUser();
+		mockRoomExists(true);
+		mockIsRoomPaymentLocked.mockResolvedValue(true);
+
+		const req = createRequest({
+			roomId: "550e8400-e29b-41d4-a716-446655440000",
+			period: "2026-03",
+			rentAmount: 500,
+		});
+		const res = await createRentPayment(req);
+		const data = await res.json();
+
+		expect(res.status).toBe(403);
+		expect(data.error).toBe("PAYMENT_RECORD_LOCKED");
+		expect(mockInsert).not.toHaveBeenCalled();
 	});
 
 	it("should return 409 when duplicate period for same room", async () => {

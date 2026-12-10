@@ -11,6 +11,13 @@ const mockSelect = vi.fn();
 const mockSingle = vi.fn();
 const mockEq = vi.fn();
 const mockEq2 = vi.fn();
+const mockIsRoomPaymentLocked = vi.fn();
+const mockGetUserEntitlement = vi.fn();
+
+vi.mock("@/lib/entitlement", () => ({
+	isRoomPaymentLocked: (...args: unknown[]) => mockIsRoomPaymentLocked(...args),
+	getUserEntitlement: (...args: unknown[]) => mockGetUserEntitlement(...args),
+}));
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
@@ -32,6 +39,8 @@ describe("GET /api/rooms/:id", () => {
 		mockSelect.mockReturnValue({ eq: mockEq });
 		mockEq.mockReturnValue({ eq: mockEq2 });
 		mockEq2.mockReturnValue({ single: mockSingle });
+		mockIsRoomPaymentLocked.mockResolvedValue(false);
+		mockGetUserEntitlement.mockResolvedValue(null);
 	});
 
 	const createRequest = (id: string) => {
@@ -83,10 +92,40 @@ describe("GET /api/rooms/:id", () => {
 			userId: "test-user-id",
 			monthlyRent: 500,
 			notes: null,
+			paymentLocked: false,
 		});
 		expect(mockSelect).toHaveBeenCalledWith("*");
 		expect(mockEq).toHaveBeenCalledWith("id", "room-1");
 		expect(mockEq2).toHaveBeenCalledWith("user_id", "test-user-id");
+	});
+
+	it("should return paymentLocked true for a room past the free payment cap", async () => {
+		mockAuthenticatedUser();
+		mockIsRoomPaymentLocked.mockResolvedValue(true);
+		mockSingle.mockResolvedValue({
+			data: {
+				id: "room-11",
+				name: "Room K",
+				property_id: "prop-1",
+				user_id: "test-user-id",
+				monthly_rent: 500,
+				notes: null,
+			},
+			error: null,
+		});
+
+		const req = createRequest("room-11");
+		const res = await getRoom(req, createParams("room-11"));
+		const data = await res.json();
+
+		expect(res.status).toBe(200);
+		expect(data.paymentLocked).toBe(true);
+		expect(mockIsRoomPaymentLocked).toHaveBeenCalledWith(
+			null,
+			"test-user-id",
+			"room-11",
+			expect.anything(),
+		);
 	});
 
 	it("should return 401 when user is not authenticated", async () => {

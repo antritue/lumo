@@ -2,12 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { UpgradeDialog } from "@/components/dashboard/billing/upgrade-dialog";
 import { DeleteRentPaymentDialog } from "@/components/dashboard/rent-payments/delete-rent-payment-dialog";
-import type {
-	PaymentRecord,
-	PaymentStatus,
-} from "@/components/dashboard/rent-payments/types";
+import type { PaymentStatus } from "@/components/dashboard/rent-payments/types";
 import { UpsertRentPaymentDialog } from "@/components/dashboard/rent-payments/upsert-rent-payment-dialog";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { getTenantByRoomId } from "@/components/dashboard/tenants/utils";
@@ -65,9 +62,15 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		closeEditRoom,
 		openDeleteRoom,
 		closeDeleteRoom,
+		isUpgradeDialogOpen,
+		openUpgrade,
+		closeUpgrade,
 	} = useRoomDialogs();
 
 	const t = useTranslations("app.rentPayments");
+
+	const isPaymentLocked = room.paymentLocked === true;
+	const handleAddPayment = isPaymentLocked ? openUpgrade : openAddPayment;
 
 	const {
 		rentPayments,
@@ -113,13 +116,6 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		closeDeletePayment();
 	};
 
-	const handleTogglePaymentStatus = useCallback(
-		(payment: PaymentRecord) => {
-			handleToggleStatus(payment.id);
-		},
-		[handleToggleStatus],
-	);
-
 	const handleSaveAndClose = async (
 		id: string | null,
 		period: string,
@@ -157,16 +153,17 @@ export function RoomDetail({ room }: RoomDetailProps) {
 
 			<RoomPaymentsSection
 				payments={rentPayments}
-				onAdd={openAddPayment}
+				onAdd={handleAddPayment}
 				onEdit={openEditPayment}
 				onDelete={openDeletePayment}
-				onToggleStatus={handleTogglePaymentStatus}
+				onToggleStatus={handleToggleStatus}
 				togglingPaymentId={togglingPaymentId}
 				isPaymentsLoading={isPaymentsLoading}
 				isPaymentsFetchFailed={isPaymentsFetchFailed}
 				onRetryPayments={retryFetchPayments}
 				serviceChargesByPeriod={serviceChargesByPeriod}
 				isChargesLoaded={chargesInitialized}
+				isPaymentLocked={isPaymentLocked}
 			/>
 
 			{paymentDialogMode && (
@@ -211,6 +208,8 @@ export function RoomDetail({ room }: RoomDetailProps) {
 				onOpenChange={closeDeleteRoom}
 				onDelete={handleConfirmDeleteRoom}
 			/>
+
+			<UpgradeDialog open={isUpgradeDialogOpen} onOpenChange={closeUpgrade} />
 
 			<ErrorDialog
 				open={toggleStatusError}

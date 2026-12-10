@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DATABASE_TABLES } from "@/lib/constants";
+import { getUserEntitlement, isRoomPaymentLocked } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
 import { rentPaymentSchema } from "@/lib/validations/rent-payment";
@@ -31,15 +32,26 @@ export async function createRentPayment(request: NextRequest) {
 		const { roomId, period, rentAmount, status, payerTenantId, payerName } =
 			validation.data;
 
-		const { data: room, error: roomError } = await supabase
-			.from(DATABASE_TABLES.ROOMS)
-			.select("id")
-			.eq("id", roomId)
-			.eq("user_id", user.id)
-			.single();
+		const [roomResult, entitlement] = await Promise.all([
+			supabase
+				.from(DATABASE_TABLES.ROOMS)
+				.select("id")
+				.eq("id", roomId)
+				.eq("user_id", user.id)
+				.single(),
+			getUserEntitlement(user.id, supabase),
+		]);
+		const { data: room, error: roomError } = roomResult;
 
 		if (roomError || !room) {
 			return NextResponse.json({ error: "Room not found" }, { status: 404 });
+		}
+
+		if (await isRoomPaymentLocked(entitlement, user.id, roomId, supabase)) {
+			return NextResponse.json(
+				{ error: "PAYMENT_RECORD_LOCKED" },
+				{ status: 403 },
+			);
 		}
 
 		const { data, error } = await supabase

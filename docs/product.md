@@ -108,7 +108,7 @@ If a feature adds complexity without removing confusion, it does not belong in L
 ### Billing & Plans
 
 - **Polar payments** — Checkout for all three paid tiers plus a customer portal (manage/cancel/invoices), powered by Polar as Merchant of Record.
-- **Room-cap gating** — Free = up to 5 rooms; any paid tier unlocks unlimited rooms. The cap is server-enforced (403); at the limit, the "+" button opens an upgrade dialog instead of the add-room dialog.
+- **Room-cap gating** — Free = up to 10 rooms; any paid tier unlocks unlimited rooms. The cap is server-enforced (403); at the limit, the "+" button opens an upgrade dialog instead of the add-room dialog. Rooms past the first 10 (reachable after a downgrade) keep their history but accept no new payment records.
 - **Entitlements** — `user_entitlements` is the source of truth, updated by Polar webhooks. A lifetime purchase auto-cancels active subscriptions; rooms are never deleted on cancel or downgrade.
 
 ### Internationalization
@@ -140,12 +140,12 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 Four tiers, gated by room count:
 
-- **Free** — Up to 5 rooms. All core features, no time limit, no card required.
+- **Free** — Up to 10 rooms. All core features, no time limit, no card required.
 - **Monthly** — $5/month, unlimited rooms, cancel anytime.
 - **Yearly** — $48/year (only $4/mo), unlimited rooms.
 - **Lifetime** — $79 one-time, unlimited rooms, yours forever.
 
-**Goal:** Free tier proves value; paid tier unlocks clarity at scale. The free cap ends at 5 rooms — before manual tracking becomes stressful at ~8+ rooms.
+**Goal:** Free tier proves value; paid tier unlocks clarity at scale. The free cap ends at 10 rooms — enough to show the value clearly, while paid covers landlords scaling across multiple properties.
 
 **Why room count:** it's the natural upgrade moment (you feel the pain before hitting the limit) and it aligns with user value (more rooms = more uncertainty = more value from Lumo). No feature gating preserves simplicity.
 
@@ -157,13 +157,13 @@ Four tiers, gated by room count:
 
 ### Payment Model
 
-- **Free tier**: up to 5 rooms, no card required
+- **Free tier**: up to 10 rooms, no card required
 - **Paid tiers**: $5/month, $48/year, or $79 one-time — each unlocks unlimited rooms
 - Processed by Polar (checkout, webhooks, customer portal)
 
 ### Upgrade Trigger
 
-- Happens when user tries to create 6th room (server-enforced with a 403)
+- Happens when user tries to create the 11th room (server-enforced with a 403). Rooms kept after a downgrade stay visible, but rooms past the first 10 can't take new payment records.
 - The "+" button opens a calm upgrade dialog instead of the add-room dialog
 - Clear value statement: "Upgrade for unlimited rooms"
 - Existing rooms are never deleted on downgrade or cancellation

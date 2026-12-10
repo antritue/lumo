@@ -45,7 +45,7 @@
 	},
 	"pricing": {
 		"title": "Bảng giá đơn giản, minh bạch",
-		"subtitle": "Bắt đầu miễn phí với tối đa 5 phòng. Nâng cấp khi bạn cần thêm",
+		"subtitle": "Bắt đầu miễn phí với tối đa 10 phòng. Nâng cấp khi bạn cần thêm",
 		"buyError": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại",
 		"taxNote": "Giá chưa bao gồm thuế. Thuế sẽ được tính theo khu vực của bạn và cộng vào lúc thanh toán",
 		"tiers": {
@@ -55,7 +55,7 @@
 				"price": "0$",
 				"period": "mãi mãi",
 				"features": [
-					"Tối đa 5 phòng",
+					"Tối đa 10 phòng",
 					"Tất cả tính năng chính",
 					"Không cần thẻ"
 				],
@@ -115,7 +115,7 @@
 			},
 			{
 				"question": "Tôi có thể hủy bất cứ lúc nào không? Chuyện gì xảy ra với phòng của tôi?",
-				"answer": "Có. Bạn có thể hủy bất cứ lúc nào trong mục Quản lý thanh toán ở cài đặt. Bạn vẫn dùng đầy đủ đến hết kỳ thanh toán đã trả, và phòng của bạn không bao giờ bị xóa. Sau khi hết kỳ, tài khoản sẽ quay về gói miễn phí 5 phòng. Các phòng hiện có vẫn được giữ nguyên, chỉ là bạn không thể tạo thêm phòng vượt giới hạn của gói miễn phí."
+				"answer": "Có. Bạn có thể hủy bất cứ lúc nào trong mục Quản lý thanh toán ở cài đặt. Bạn vẫn dùng đầy đủ đến hết kỳ thanh toán đã trả, và phòng của bạn không bao giờ bị xóa. Sau khi hết kỳ, tài khoản sẽ quay về gói miễn phí 10 phòng. Các phòng hiện có vẫn được giữ nguyên, nhưng bạn không thể tạo thêm phòng vượt giới hạn của gói miễn phí, và các phòng sau 10 phòng đầu tiên sẽ không thể thêm bản ghi thanh toán mới."
 			}
 		]
 	},
@@ -197,7 +197,7 @@
 		},
 		"billing": {
 			"upgradeTitle": "Nâng cấp để có số phòng không giới hạn",
-			"upgradeDescription": "Bạn đã đạt giới hạn phòng của gói miễn phí. Chọn một gói để tiếp tục thêm phòng",
+			"upgradeDescription": "Bạn đã đạt giới hạn của gói miễn phí. Chọn một gói để tiếp tục thêm phòng và bản ghi thanh toán",
 			"cancel": "Hủy",
 			"checkoutErrorTitle": "Thanh toán thất bại",
 			"checkoutErrorDescription": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại"
@@ -485,6 +485,8 @@
 			"payerSnapshotInfoLabel": "Thông tin người thanh toán",
 			"payerSnapshotTooltip": "Thông tin người thanh toán được lưu lại khi tạo khoản thanh toán. Sau này nếu đổi người thuê, khoản này vẫn giữ nguyên người thanh toán ban đầu.",
 			"addButton": "Thêm thanh toán",
+			"lockedAddButton": "Đã khóa bản ghi thanh toán",
+			"lockedDescription": "Gói miễn phí bao gồm bản ghi thanh toán cho {limit} phòng đầu tiên. Nâng cấp để ghi nhận thanh toán cho phòng này.",
 			"listTitle": "Lịch sử thanh toán",
 			"emptyMessage": "Chưa có thanh toán",
 			"emptySubtitle": "Thêm lần thanh toán đầu tiên để bắt đầu",

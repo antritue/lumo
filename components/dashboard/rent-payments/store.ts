@@ -6,7 +6,12 @@ import {
 	isScopedRequestLoading,
 	type ScopedRequest,
 } from "@/lib/store/request-state";
-import type { PaymentRecord, PaymentStatus, ServiceCharge } from "./types";
+import type {
+	PaymentRecord,
+	PaymentStatus,
+	RentPaymentChanges,
+	ServiceCharge,
+} from "./types";
 
 interface RentPaymentsState {
 	rentPayments: PaymentRecord[];
@@ -26,9 +31,7 @@ interface RentPaymentsState {
 	) => Promise<string>;
 	updateRentPayment: (
 		id: string,
-		period: string,
-		rentAmount: number,
-		status: PaymentStatus,
+		changes: RentPaymentChanges,
 	) => Promise<string>;
 	deleteRentPayment: (id: string) => Promise<void>;
 	saveRentPaymentCharges: (
@@ -135,7 +138,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 				return id;
 			},
 
-			updateRentPayment: async (id, period, rentAmount, status) => {
+			updateRentPayment: async (id, changes) => {
 				const user = useAuthStore.getState().user;
 
 				if (user) {
@@ -144,11 +147,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 						{
 							method: "PATCH",
 							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({
-								period,
-								rentAmount,
-								status,
-							}),
+							body: JSON.stringify(changes),
 							credentials: "include",
 							errorMessage: "Failed to update rent payment",
 						},
@@ -168,9 +167,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 
 				set((state) => ({
 					rentPayments: state.rentPayments.map((payment) =>
-						payment.id === id
-							? { ...payment, period, rentAmount, status }
-							: payment,
+						payment.id === id ? { ...payment, ...changes } : payment,
 					),
 				}));
 				return id;

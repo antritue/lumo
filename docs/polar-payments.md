@@ -39,9 +39,10 @@ client; the app only ever reads `isPaid(userId)` / `getRoomLimit(userId)` (`lib/
 The billing provider is an implementation detail, which is what makes a future Stripe migration
 cheap (see below).
 
-- Free tier = max **5 rooms** (no `user_entitlements` row = not paid).
+- Free tier = max **10 rooms** (no `user_entitlements` row = not paid).
 - Any payment (monthly, yearly, lifetime) = **unlimited rooms**.
-- Existing rooms are **never deleted**; lapsed subscriptions only block **new** room creates.
+- Existing rooms are **never deleted**; lapsed subscriptions only block **new** room creates
+  and **new** payment records for rooms past the first 10.
 - The room cap is enforced for **signed-in users only** (local/offline users are unaffected).
 
 | Status     | Meaning                                                                          | Unlimited rooms?                |
@@ -79,7 +80,7 @@ values, never shared or copied across environments. Your app picks a set per env
 | Yearly   | recurring | $48 / year |
 | Lifetime | one-time  | $79        |
 
-There is **no free-tier product** in Polar. Free = no `user_entitlements` row = 5-room cap.
+There is **no free-tier product** in Polar. Free = no `user_entitlements` row = 10-room cap.
 Free tier exists purely in app logic. From each product, copy its ID →
 `POLAR_PRODUCT_ID_MONTHLY`, `POLAR_PRODUCT_ID_YEARLY`, `POLAR_PRODUCT_ID_LIFETIME`
 (one set per environment).
@@ -184,7 +185,8 @@ but point at different Polar surfaces: checkout = pay, portal = manage.
 - **Settings billing card** (`components/dashboard/settings/billing-card.tsx`) — current plan,
   room usage, "Manage subscription" (portal), "Buy Lifetime".
 - **Upgrade dialog** (`components/dashboard/billing/upgrade-dialog.tsx`) — shown when a free user
-  hits the 5-room cap (the "+" button opens it instead of the add-room dialog).
+  hits the 10-room cap (the "+" button opens it instead of the add-room dialog), and from a room
+  whose payment records are locked after a downgrade.
 - The **landing page** pricing cards link into the app (free → dashboard, paid tiers → settings);
   they do not start checkout directly.
 
@@ -230,7 +232,7 @@ Roughly 3 route files rewritten + SDK swap. A day or two.
 ### What does NOT change
 
 - `user_entitlements` table + `lib/entitlement.ts`.
-- The 5-room cap in `POST /api/rooms`.
+- The 10-room cap in `POST /api/rooms`.
 - Billing store, upgrade dialog, pricing page, settings card, and their tests.
 
 ### Hidden cost (business, not code)

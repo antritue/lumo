@@ -74,6 +74,9 @@ components:
           type: ["number", "null"]
         notes:
           type: ["string", "null"]
+        paymentLocked:
+          type: boolean
+          description: Present on GET by id. True when the room is past the free plan's payment-enabled rooms.
       required:
         - id
         - name
@@ -1336,6 +1339,14 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: A payment record already exists for this period
+        "403":
+          description: Payment records are locked for this room on the free plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: PAYMENT_RECORD_LOCKED
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -1382,6 +1393,14 @@ paths:
                 error: "rentAmount: Rent amount must be positive"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Changing the period is locked for this room on the free plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: PAYMENT_RECORD_LOCKED
         "404":
           description: Payment record not found
           content:
