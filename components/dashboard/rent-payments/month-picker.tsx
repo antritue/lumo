@@ -9,7 +9,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { cn, formatPeriod } from "@/lib/utils";
 
 interface MonthPickerProps {
 	id?: string;
@@ -67,12 +67,7 @@ export function MonthPicker({
 		setIsOpen(false);
 	};
 
-	// Format display value: MM-YYYY (e.g., 01-2026)
-	const displayValue = useMemo(() => {
-		if (!value) return "";
-		const [year, month] = value.split("-");
-		return `${month}-${year}`;
-	}, [value]);
+	const displayValue = value ? formatPeriod(value) : "";
 
 	return (
 		<div className="space-y-1.5">

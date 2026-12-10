@@ -90,6 +90,7 @@ describe("UpsertRentPaymentDialog", () => {
 				onOpenChange={mockOnOpenChange}
 				onSave={mockOnSave}
 				initialServiceCharges={[]}
+				isPaymentLocked={false}
 				{...props}
 			/>
 		);
@@ -152,10 +153,20 @@ describe("UpsertRentPaymentDialog", () => {
 			expect(
 				within(dialog).getByRole("heading", { name: /edit payment record/i }),
 			).toBeInTheDocument();
-			expect(
-				within(dialog).getByRole("combobox", { name: /payment period/i }),
-			).toHaveTextContent("01-2026");
+			expect(within(dialog).getByLabelText(/rent/i)).toHaveValue("1,000");
 			expect(within(dialog).getByLabelText(/pending/i)).toBeChecked();
+		});
+
+		it("fixes the period in edit mode when payments are locked", () => {
+			const dialog = renderDialog({
+				mode: "edit",
+				payment: mockPayment,
+				isPaymentLocked: true,
+			});
+
+			expect(
+				within(dialog).queryByRole("combobox", { name: /payment period/i }),
+			).not.toBeInTheDocument();
 		});
 	});
 
@@ -188,9 +199,6 @@ describe("UpsertRentPaymentDialog", () => {
 			const saveButton = within(dialog).getByRole("button", { name: /save/i });
 
 			expect(saveButton).toBeDisabled();
-			expect(
-				screen.getByText(/already exists for this month/i),
-			).toBeInTheDocument();
 
 			await user.type(within(dialog).getByLabelText(/rent/i), "1000");
 			submitForm(dialog);

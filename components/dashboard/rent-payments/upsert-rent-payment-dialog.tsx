@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { CURRENCY_CODE } from "@/lib/constants";
 import { cn, formatCurrency } from "@/lib/utils";
-import { MonthPicker } from "./month-picker";
+import { PeriodField } from "./period-field";
 import {
 	type EditableField,
 	type ReadingErrorKey,
@@ -39,6 +39,7 @@ import type { PaymentRecord, PaymentStatus, ServiceCharge } from "./types";
 interface UpsertRentPaymentDialogProps {
 	mode: "add" | "edit";
 	payment?: PaymentRecord;
+	isPaymentLocked: boolean;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSave: (
@@ -186,6 +187,7 @@ const EMPTY_CHARGES_BY_PERIOD: Record<string, ServiceCharge[]> = {};
 export function UpsertRentPaymentDialog({
 	mode,
 	payment,
+	isPaymentLocked,
 	open,
 	onOpenChange,
 	onSave,
@@ -228,6 +230,7 @@ export function UpsertRentPaymentDialog({
 	const takenMonths = otherPayments.map((candidate) => candidate.period);
 
 	const isPeriodInvalid = period ? takenMonths.includes(period) : false;
+	const isPeriodFixed = mode === "edit" && isPaymentLocked;
 
 	useLayoutEffect(() => {
 		serviceChargesRef.current = serviceCharges;
@@ -378,21 +381,13 @@ export function UpsertRentPaymentDialog({
 				) : (
 					<form onSubmit={handleSubmit} className="space-y-6">
 						<div className="space-y-4">
-							<div className="space-y-2">
-								<label htmlFor="period" className="text-sm font-medium">
-									{t("form.period")}
-								</label>
-								<MonthPicker
-									id="period"
-									value={period}
-									onChange={setPeriod}
-									disabledMonths={takenMonths}
-									helperText={
-										isPeriodInvalid ? t("form.errors.monthOccupied") : undefined
-									}
-									className="mt-2"
-								/>
-							</div>
+							<PeriodField
+								period={period}
+								onChange={setPeriod}
+								disabledMonths={takenMonths}
+								isInvalid={isPeriodInvalid}
+								isFixed={isPeriodFixed}
+							/>
 
 							<div className="space-y-2">
 								<label htmlFor="amount" className="text-sm font-medium">

@@ -523,7 +523,8 @@
 				"thisMonth": "Tháng này",
 				"errors": {
 					"monthOccupied": "Tháng này đã có thanh toán"
-				}
+				},
+				"periodLockedNote": "Gói miễn phí không đổi được tháng đã ghi. Bạn vẫn sửa được số tiền hoặc đánh dấu đã thanh toán"
 			}
 		},
 		"overview": {
