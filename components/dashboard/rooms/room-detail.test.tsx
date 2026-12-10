@@ -99,5 +99,21 @@ describe("RoomDetail", () => {
 
 			expect(screen.getByText(/payment period/i)).toBeInTheDocument();
 		});
+
+		it("opens the upgrade dialog instead of the payment dialog when payments are locked", async () => {
+			const user = userEvent.setup();
+			renderWithProviders(
+				<RoomDetail room={{ ...mockRoom, paymentLocked: true }} />,
+			);
+
+			await user.click(
+				screen.getByRole("button", { name: /payment records locked/i }),
+			);
+
+			expect(
+				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
+			).toBeInTheDocument();
+			expect(screen.queryByText(/payment period/i)).not.toBeInTheDocument();
+		});
 	});
 });

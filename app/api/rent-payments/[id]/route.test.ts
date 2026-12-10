@@ -9,6 +9,17 @@ const mockSelect = vi.fn();
 const mockSingle = vi.fn();
 const mockEq = vi.fn();
 const mockEq2 = vi.fn();
+const mockExistingSelect = vi.fn();
+const mockExistingEq = vi.fn();
+const mockExistingEq2 = vi.fn();
+const mockExistingSingle = vi.fn();
+const mockIsRoomPaymentLocked = vi.fn();
+const mockGetUserEntitlement = vi.fn();
+
+vi.mock("@/lib/entitlement", () => ({
+	isRoomPaymentLocked: (...args: unknown[]) => mockIsRoomPaymentLocked(...args),
+	getUserEntitlement: (...args: unknown[]) => mockGetUserEntitlement(...args),
+}));
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
@@ -18,6 +29,7 @@ vi.mock("@/lib/supabase-server", () => ({
 		from: vi.fn(() => ({
 			delete: mockDelete,
 			update: mockUpdate,
+			select: mockExistingSelect,
 		})),
 	})),
 }));
@@ -29,6 +41,15 @@ describe("PATCH /api/rent-payments/:id", () => {
 		mockEq.mockReturnValue({ eq: mockEq2 });
 		mockEq2.mockReturnValue({ select: mockSelect });
 		mockSelect.mockReturnValue({ single: mockSingle });
+		mockExistingSelect.mockReturnValue({ eq: mockExistingEq });
+		mockExistingEq.mockReturnValue({ eq: mockExistingEq2 });
+		mockExistingEq2.mockReturnValue({ single: mockExistingSingle });
+		mockExistingSingle.mockResolvedValue({
+			data: { room_id: "room-1", period: "2026-03" },
+			error: null,
+		});
+		mockIsRoomPaymentLocked.mockResolvedValue(false);
+		mockGetUserEntitlement.mockResolvedValue(null);
 	});
 
 	const createRequest = (id: string, body: Record<string, unknown>) => {
@@ -194,6 +215,70 @@ describe("PATCH /api/rent-payments/:id", () => {
 
 		expect(res.status).toBe(200);
 		expect(mockUpdate).toHaveBeenCalledWith({ period: "2026-04" });
+	});
+
+	it("should return 403 when changing the period on a locked room", async () => {
+		mockAuthenticatedUser();
+		mockExistingSingle.mockResolvedValue({
+			data: { room_id: "room-11", period: "2026-03" },
+			error: null,
+		});
+		mockIsRoomPaymentLocked.mockResolvedValue(true);
+
+		const req = createRequest("payment-1", { period: "2026-04" });
+		const res = await updateRentPayment(req, createParams("payment-1"));
+		const data = await res.json();
+
+		expect(res.status).toBe(403);
+		expect(data.error).toBe("PAYMENT_RECORD_LOCKED");
+		expect(mockUpdate).not.toHaveBeenCalled();
+	});
+
+	it("should still allow same-period edits on a locked room", async () => {
+		mockAuthenticatedUser();
+		mockExistingSingle.mockResolvedValue({
+			data: { room_id: "room-11", period: "2026-03" },
+			error: null,
+		});
+		mockIsRoomPaymentLocked.mockResolvedValue(true);
+		mockSingle.mockResolvedValue({
+			data: {
+				id: "payment-1",
+				room_id: "room-11",
+				user_id: "test-user-id",
+				period: "2026-03",
+				rent_amount: 900,
+				status: "paid",
+			},
+			error: null,
+		});
+
+		const req = createRequest("payment-1", {
+			period: "2026-03",
+			rentAmount: 900,
+			status: "paid",
+		});
+		const res = await updateRentPayment(req, createParams("payment-1"));
+		const data = await res.json();
+
+		expect(res.status).toBe(200);
+		expect(data.rentAmount).toBe(900);
+		expect(mockIsRoomPaymentLocked).not.toHaveBeenCalled();
+	});
+
+	it("should return 404 when the record does not exist and the period changes", async () => {
+		mockAuthenticatedUser();
+		mockExistingSingle.mockResolvedValue({
+			data: null,
+			error: { code: "PGRST116", message: "No rows found" },
+		});
+
+		const req = createRequest("non-existent-id", { period: "2026-04" });
+		const res = await updateRentPayment(req, createParams("non-existent-id"));
+		const data = await res.json();
+
+		expect(res.status).toBe(404);
+		expect(data.error).toBe("Payment record not found");
 	});
 
 	it("should return 401 when user is not authenticated", async () => {

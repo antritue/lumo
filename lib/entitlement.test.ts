@@ -4,6 +4,7 @@ import {
 	getRoomLimit,
 	getUserEntitlement,
 	isPaid,
+	isRoomPaymentLocked,
 	type UserEntitlement,
 } from "./entitlement";
 
@@ -12,6 +13,10 @@ const mockEq = vi.fn();
 const mockMaybeSingle = vi.fn();
 const mockFrom = vi.fn();
 const mockSupabase = { from: mockFrom } as never;
+
+// isRoomPaymentLocked rooms chain: order -> order -> limit
+const mockRoomOrder = vi.fn();
+const mockRoomLimit = vi.fn();
 
 describe("isPaid", () => {
 	it("returns false when there is no entitlement", () => {
@@ -157,6 +162,60 @@ describe("getUserEntitlement", () => {
 			status: "active",
 			currentPeriodEnd: null,
 		});
+	});
+});
+
+describe("isRoomPaymentLocked", () => {
+	// The rooms query only reads the free plan's rooms.
+	const queriedRooms = Array.from({ length: FREE_ROOM_LIMIT }, (_, index) => ({
+		id: `room-${index + 1}`,
+	}));
+	const lastAllowedRoom = `room-${FREE_ROOM_LIMIT}`;
+	const firstLockedRoom = `room-${FREE_ROOM_LIMIT + 1}`;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockFrom.mockReturnValue({ select: mockSelect });
+		mockSelect.mockReturnValue({ eq: mockEq });
+		// Both order() calls use the same chain; the second exposes limit().
+		mockEq.mockReturnValue({ order: mockRoomOrder });
+		mockRoomOrder.mockReturnValue({
+			order: mockRoomOrder,
+			limit: mockRoomLimit,
+		});
+		mockRoomLimit.mockResolvedValue({ data: queriedRooms, error: null });
+	});
+
+	it("never locks a paid user, nor reads their rooms", async () => {
+		const paid = entitlement({ tier: "lifetime", status: "active" });
+
+		await expect(
+			isRoomPaymentLocked(paid, "user-1", firstLockedRoom, mockSupabase),
+		).resolves.toBe(false);
+		expect(mockFrom).not.toHaveBeenCalled();
+	});
+
+	it("allows the last room inside the free limit", async () => {
+		await expect(
+			isRoomPaymentLocked(null, "user-1", lastAllowedRoom, mockSupabase),
+		).resolves.toBe(false);
+	});
+
+	it("locks the first room past the free limit", async () => {
+		await expect(
+			isRoomPaymentLocked(null, "user-1", firstLockedRoom, mockSupabase),
+		).resolves.toBe(true);
+	});
+
+	it("throws when the room query fails", async () => {
+		mockRoomLimit.mockResolvedValue({
+			data: null,
+			error: new Error("boom"),
+		});
+
+		await expect(
+			isRoomPaymentLocked(null, "user-1", firstLockedRoom, mockSupabase),
+		).rejects.toThrow("boom");
 	});
 });
 

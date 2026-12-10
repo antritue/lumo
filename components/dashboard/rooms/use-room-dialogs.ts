@@ -12,6 +12,7 @@ export function useRoomDialogs() {
 	);
 	const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+	const [isUpgradeDialogOpen, setIsUpgradeDialogOpen] = useState(false);
 
 	const openAddPayment = () => {
 		setSelectedPayment(null);
@@ -54,6 +55,14 @@ export function useRoomDialogs() {
 		setIsDeleteDialogOpen(false);
 	};
 
+	const openUpgrade = () => {
+		setIsUpgradeDialogOpen(true);
+	};
+
+	const closeUpgrade = () => {
+		setIsUpgradeDialogOpen(false);
+	};
+
 	return {
 		paymentDialogMode,
 		selectedPayment,
@@ -69,5 +78,8 @@ export function useRoomDialogs() {
 		closeEditRoom,
 		openDeleteRoom,
 		closeDeleteRoom,
+		isUpgradeDialogOpen,
+		openUpgrade,
+		closeUpgrade,
 	};
 }

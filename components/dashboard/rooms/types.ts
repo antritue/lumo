@@ -6,6 +6,8 @@ export interface Room {
 	notes: string | null;
 	createdAt?: string;
 	updatedAt?: string;
+	/** Set by GET /api/rooms/:id for free users past the payment-enabled cap. */
+	paymentLocked?: boolean;
 }
 
 export interface EffectiveRoomService {

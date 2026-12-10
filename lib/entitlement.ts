@@ -71,3 +71,33 @@ export function getRoomLimit(
 ): number | null {
 	return isPaid(entitlement) ? null : FREE_ROOM_LIMIT;
 }
+
+/**
+ * Whether a room is past the free plan's payment-enabled rooms: the first
+ * FREE_ROOM_LIMIT rooms by created_at stay open, later ones are locked.
+ * Paid users are never locked.
+ */
+export async function isRoomPaymentLocked(
+	entitlement: UserEntitlement | null,
+	userId: string,
+	roomId: string,
+	supabase: SupabaseClient,
+): Promise<boolean> {
+	if (isPaid(entitlement)) {
+		return false;
+	}
+
+	const { data, error } = await supabase
+		.from(DATABASE_TABLES.ROOMS)
+		.select("id")
+		.eq("user_id", userId)
+		.order("created_at", { ascending: true })
+		.order("id", { ascending: true })
+		.limit(FREE_ROOM_LIMIT);
+
+	if (error) {
+		throw error;
+	}
+
+	return !(data ?? []).some((room) => room.id === roomId);
+}

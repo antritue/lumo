@@ -130,12 +130,7 @@ export const useOverviewStore = create<OverviewState>()(
 				try {
 					await useRentPaymentsStore
 						.getState()
-						.updateRentPayment(
-							payment.id,
-							payment.period,
-							payment.rentAmount,
-							newStatus,
-						);
+						.updateRentPayment(payment.id, { status: newStatus });
 				} catch (error) {
 					console.error("Failed to toggle payment status:", error);
 					set({ togglingPaymentId: null });

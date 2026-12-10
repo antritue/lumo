@@ -18,6 +18,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FREE_ROOM_LIMIT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export function SettingsBillingCard() {
@@ -48,7 +49,7 @@ export function SettingsBillingCard() {
 	const isPaid = status?.isPaid ?? false;
 
 	const roomCount = status?.roomCount ?? 0;
-	const roomLimit = status?.roomLimit ?? 5;
+	const roomLimit = status?.roomLimit ?? FREE_ROOM_LIMIT;
 
 	const planLabel = !isPaid
 		? t("settingsBilling.planFree")

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DATABASE_TABLES } from "@/lib/constants";
+import { getUserEntitlement, isRoomPaymentLocked } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
 import { roomSchema } from "@/lib/validations/room";
@@ -23,12 +24,16 @@ export async function getRoom(
 
 		const { id } = await params;
 
-		const { data, error } = await supabase
-			.from(DATABASE_TABLES.ROOMS)
-			.select("*")
-			.eq("id", id)
-			.eq("user_id", user.id)
-			.single();
+		const [roomResult, entitlement] = await Promise.all([
+			supabase
+				.from(DATABASE_TABLES.ROOMS)
+				.select("*")
+				.eq("id", id)
+				.eq("user_id", user.id)
+				.single(),
+			getUserEntitlement(user.id, supabase),
+		]);
+		const { data, error } = roomResult;
 
 		if (error) {
 			if (error.code === "PGRST116") {
@@ -37,7 +42,15 @@ export async function getRoom(
 			throw error;
 		}
 
-		return NextResponse.json(mapToCamelCase(data), { status: 200 });
+		const paymentLocked = await isRoomPaymentLocked(
+			entitlement,
+			user.id,
+			data.id,
+			supabase,
+		);
+		const room = mapToCamelCase<Record<string, unknown>>(data);
+
+		return NextResponse.json({ ...room, paymentLocked }, { status: 200 });
 	} catch (err) {
 		console.error("Rooms API Error:", err);
 		return NextResponse.json(

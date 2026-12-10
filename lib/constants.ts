@@ -9,7 +9,7 @@ export const DATABASE_TABLES = {
 	USER_ENTITLEMENTS: "user_entitlements",
 };
 
-export const FREE_ROOM_LIMIT = 5;
+export const FREE_ROOM_LIMIT = 10;
 
 export const CURRENCY_CODE = "VND";
 

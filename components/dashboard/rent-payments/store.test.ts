@@ -277,9 +277,11 @@ describe("RentPaymentsStore", () => {
 				],
 			});
 
-			await useRentPaymentsStore
-				.getState()
-				.updateRentPayment("payment-1", "2025-05", 1500, "paid");
+			await useRentPaymentsStore.getState().updateRentPayment("payment-1", {
+				period: "2025-05",
+				rentAmount: 1500,
+				status: "paid",
+			});
 
 			expect(mockFetch).not.toHaveBeenCalled();
 			const updatedPayments = useRentPaymentsStore.getState().rentPayments;
@@ -329,9 +331,11 @@ describe("RentPaymentsStore", () => {
 				json: async () => serverResponse,
 			});
 
-			await useRentPaymentsStore
-				.getState()
-				.updateRentPayment("payment-1", "2025-05", 1500, "paid");
+			await useRentPaymentsStore.getState().updateRentPayment("payment-1", {
+				period: "2025-05",
+				rentAmount: 1500,
+				status: "paid",
+			});
 
 			expect(mockFetch).toHaveBeenCalledWith(
 				"/api/rent-payments/payment-1",
@@ -353,6 +357,42 @@ describe("RentPaymentsStore", () => {
 			expect(updatedPayment).toEqual(serverResponse);
 		});
 
+		it("sends only the fields it was given", async () => {
+			authenticate();
+
+			useRentPaymentsStore.setState({
+				rentPayments: [
+					mockPayment({
+						id: "payment-1",
+						period: "2025-03",
+						rentAmount: 1200,
+					}),
+				],
+			});
+
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: async () =>
+					mockPayment({
+						id: "payment-1",
+						period: "2025-03",
+						rentAmount: 1200,
+						status: "paid",
+					}),
+			});
+
+			await useRentPaymentsStore
+				.getState()
+				.updateRentPayment("payment-1", { status: "paid" });
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				"/api/rent-payments/payment-1",
+				expect.objectContaining({
+					body: JSON.stringify({ status: "paid" }),
+				}),
+			);
+		});
+
 		it("handles API error gracefully", async () => {
 			authenticate();
 
@@ -371,9 +411,11 @@ describe("RentPaymentsStore", () => {
 			const consoleSpy = mockErrorConsole();
 
 			await expect(
-				useRentPaymentsStore
-					.getState()
-					.updateRentPayment("payment-1", "2025-05", 1500, "paid"),
+				useRentPaymentsStore.getState().updateRentPayment("payment-1", {
+					period: "2025-05",
+					rentAmount: 1500,
+					status: "paid",
+				}),
 			).rejects.toThrow("Failed to update rent payment");
 
 			const updatedPayment = useRentPaymentsStore

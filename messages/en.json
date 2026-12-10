@@ -45,7 +45,7 @@
 	},
 	"pricing": {
 		"title": "Simple, honest pricing",
-		"subtitle": "Start free with up to 5 rooms. Upgrade when you need more",
+		"subtitle": "Start free with up to 10 rooms. Upgrade when you need more",
 		"buyError": "There was a problem starting checkout. Please try again",
 		"taxNote": "Prices don't include tax. Tax is calculated based on your location and added at checkout",
 		"tiers": {
@@ -54,7 +54,7 @@
 				"description": "No sign-up needed",
 				"price": "$0",
 				"period": "forever",
-				"features": ["Up to 5 rooms", "All core features", "No card required"],
+				"features": ["Up to 10 rooms", "All core features", "No card required"],
 				"cta": "Start free"
 			},
 			"monthly": {
@@ -99,7 +99,7 @@
 			},
 			{
 				"question": "Can I cancel anytime, and what happens to my rooms?",
-				"answer": "Cancel anytime from Manage billing in your settings. You keep full access until the end of your paid period, and your rooms are never deleted. After the period lapses, your account returns to the free tier of 5 rooms. Existing rooms stay, and you just can't create more than the free limit."
+				"answer": "Cancel anytime from Manage billing in your settings. You keep full access until the end of your paid period, and your rooms are never deleted. After the period lapses, your account returns to the free tier of 10 rooms. Existing rooms stay, but you can't create more rooms than the free limit, and rooms beyond the first 10 can't get new payment records."
 			}
 		]
 	},
@@ -181,7 +181,7 @@
 		},
 		"billing": {
 			"upgradeTitle": "Upgrade for unlimited rooms",
-			"upgradeDescription": "You've reached the free plan's room limit. Choose a plan to keep adding rooms",
+			"upgradeDescription": "You've reached the free plan's limit. Choose a plan to keep adding rooms and payment records",
 			"cancel": "Cancel",
 			"checkoutErrorTitle": "Checkout failed",
 			"checkoutErrorDescription": "There was a problem starting checkout. Please try again"
@@ -511,6 +511,8 @@
 			"payerSnapshotInfoLabel": "Payer snapshot help",
 			"payerSnapshotTooltip": "The payer is saved when the payment is created. Changing the tenant later won't change who paid for this record.",
 			"addButton": "Add payment record",
+			"lockedAddButton": "Payment records locked",
+			"lockedDescription": "The free plan includes payment records for your first {limit} rooms. Upgrade to record payments for this room.",
 			"listTitle": "Payment Records",
 			"emptyMessage": "No payment records yet",
 			"emptySubtitle": "Add your first rent payment to start tracking history",

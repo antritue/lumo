@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Plus } from "lucide-react";
+import { Info, Lock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getPaymentStatusBadgeClasses } from "@/components/dashboard/rent-payments/payment-status-badge";
 import { RentPaymentsList } from "@/components/dashboard/rent-payments/rent-payments-list";
@@ -15,6 +15,8 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FREE_ROOM_LIMIT } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 interface RoomPaymentsSectionProps {
 	payments: PaymentRecord[];
@@ -28,6 +30,7 @@ interface RoomPaymentsSectionProps {
 	onRetryPayments?: () => void;
 	serviceChargesByPeriod?: Record<string, ServiceCharge[]>;
 	isChargesLoaded?: boolean;
+	isPaymentLocked?: boolean;
 }
 
 export function RoomPaymentsSection({
@@ -42,65 +45,84 @@ export function RoomPaymentsSection({
 	onRetryPayments,
 	serviceChargesByPeriod,
 	isChargesLoaded = true,
+	isPaymentLocked = false,
 }: RoomPaymentsSectionProps) {
 	const t = useTranslations("app.rentPayments");
 
 	return (
 		<div className="space-y-4">
 			{!isPaymentsFetchFailed && (
-				<div className="flex items-center gap-3">
-					<h3 className="text-sm font-medium text-foreground">
-						{t("listTitle")}
-					</h3>
-					<Popover>
-						<PopoverTrigger asChild>
-							<button
-								type="button"
-								className="flex items-center justify-center h-4 w-4 rounded-full text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-								aria-label={t("statusToggleInfoLabel")}
+				<div className="space-y-2">
+					<div className="flex items-center gap-3">
+						<h3 className="text-sm font-medium text-foreground">
+							{t("listTitle")}
+						</h3>
+						<Popover>
+							<PopoverTrigger asChild>
+								<button
+									type="button"
+									className="flex items-center justify-center h-4 w-4 rounded-full text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+									aria-label={t("statusToggleInfoLabel")}
+								>
+									<Info className="h-3.5 w-3.5" />
+								</button>
+							</PopoverTrigger>
+							<PopoverContent
+								side="top"
+								align="start"
+								className="max-w-64 text-xs leading-relaxed space-y-2"
 							>
-								<Info className="h-3.5 w-3.5" />
-							</button>
-						</PopoverTrigger>
-						<PopoverContent
-							side="top"
-							align="start"
-							className="max-w-64 text-xs leading-relaxed space-y-2"
+								<p>
+									{t.rich("statusToggleTooltip", {
+										pending: (chunks) => (
+											<span
+												className={getPaymentStatusBadgeClasses("pending", {
+													interactive: false,
+												})}
+											>
+												{chunks}
+											</span>
+										),
+										paid: (chunks) => (
+											<span
+												className={getPaymentStatusBadgeClasses("paid", {
+													interactive: false,
+												})}
+											>
+												{chunks}
+											</span>
+										),
+									})}
+								</p>
+							</PopoverContent>
+						</Popover>
+						<div className="flex-1" />
+						<button
+							type="button"
+							onClick={onAdd}
+							disabled={isPaymentsLoading}
+							className={cn(
+								"flex items-center justify-center h-8 w-8 rounded-full disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer",
+								isPaymentLocked
+									? "bg-secondary text-muted-foreground hover:bg-secondary/80"
+									: "bg-primary text-primary-foreground hover:bg-primary/90",
+							)}
+							aria-label={
+								isPaymentLocked ? t("lockedAddButton") : t("addButton")
+							}
 						>
-							<p>
-								{t.rich("statusToggleTooltip", {
-									pending: (chunks) => (
-										<span
-											className={getPaymentStatusBadgeClasses("pending", {
-												interactive: false,
-											})}
-										>
-											{chunks}
-										</span>
-									),
-									paid: (chunks) => (
-										<span
-											className={getPaymentStatusBadgeClasses("paid", {
-												interactive: false,
-											})}
-										>
-											{chunks}
-										</span>
-									),
-								})}
-							</p>
-						</PopoverContent>
-					</Popover>
-					<div className="flex-1" />
-					<button
-						type="button"
-						onClick={onAdd}
-						disabled={isPaymentsLoading}
-						className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
-						aria-label={t("addButton")}
-					>
-						<Plus className="h-4 w-4" />
-					</button>
+							{isPaymentLocked ? (
+								<Lock className="h-4 w-4" />
+							) : (
+								<Plus className="h-4 w-4" />
+							)}
+						</button>
+					</div>
+					{isPaymentLocked && (
+						<p className="text-xs text-muted-foreground leading-relaxed">
+							{t("lockedDescription", { limit: FREE_ROOM_LIMIT })}
+						</p>
+					)}
 				</div>
 			)}
 

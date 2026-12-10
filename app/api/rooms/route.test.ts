@@ -322,7 +322,7 @@ describe("POST /api/rooms", () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
 		mockNoEntitlement();
-		mockRoomCount(5);
+		mockRoomCount(10);
 
 		const req = createRequest(validBody);
 		const res = await createRoom(req);
@@ -337,7 +337,7 @@ describe("POST /api/rooms", () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
 		mockPaidEntitlement();
-		mockRoomCount(10);
+		mockRoomCount(25);
 		mockInsertSuccess();
 
 		const req = createRequest(validBody);
