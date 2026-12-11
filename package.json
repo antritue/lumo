@@ -42,8 +42,8 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
-		"@remotion/cli": "4.0.548",
-		"@remotion/google-fonts": "4.0.548",
+		"@remotion/cli": "4.0.549",
+		"@remotion/google-fonts": "4.0.549",
 		"@tailwindcss/postcss": "4",
 		"@testing-library/jest-dom": "8.0.0",
 		"@testing-library/react": "16.3.3",
@@ -56,7 +56,7 @@
 		"husky": "9.1.7",
 		"supabase": "3.5.0",
 		"tailwindcss": "4",
-		"remotion": "4.0.548",
+		"remotion": "4.0.549",
 		"typescript": "6",
 		"vitest": "5.1.2"
 	}
