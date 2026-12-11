@@ -74,7 +74,7 @@ export function RentPaymentsList({
 
 				return (
 					<div key={payment.id}>
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-3 rounded-xl border border-border w-full">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-3 rounded-xl border border-border w-full sm:gap-y-1.5">
 							{isExpandable ? (
 								<button
 									type="button"
@@ -103,22 +103,28 @@ export function RentPaymentsList({
 									</p>
 								</div>
 							)}
-							<div className="order-last basis-full pl-11 sm:order-none sm:basis-auto sm:pl-0">
-								<PaymentStatusBadge
-									status={payment.status}
-									onClick={() => onToggleStatus(payment)}
-									isLoading={togglingPaymentId === payment.id}
-								/>
-							</div>
+							<PaymentStatusBadge
+								status={payment.status}
+								onClick={() => onToggleStatus(payment)}
+								isLoading={togglingPaymentId === payment.id}
+							/>
 							<div className="hidden flex-1 sm:block" />
-							<div className="text-right shrink-0">
-								<p className="text-sm font-semibold text-foreground">
+							<div className="order-last basis-full pl-11 flex flex-wrap items-baseline text-left shrink-0 sm:order-none sm:basis-auto sm:pl-0 sm:block sm:text-right">
+								<p className="text-base font-semibold text-foreground tabular-nums sm:text-sm sm:normal-nums">
 									{formatCurrency(payment.rentAmount + serviceTotal)}
 								</p>
 								{serviceTotal > 0 && (
-									<p className="text-xs text-muted-foreground">
-										{t("includesServices")}
-									</p>
+									<div className="ml-1.5 flex items-baseline gap-1.5 sm:ml-0 sm:justify-end">
+										<span
+											aria-hidden="true"
+											className="text-xs text-muted-foreground sm:hidden"
+										>
+											·
+										</span>
+										<p className="text-xs text-muted-foreground">
+											{t("includesServices")}
+										</p>
+									</div>
 								)}
 							</div>
 							{(onEdit || onDelete) && (
