@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Tenant } from "./types";
 import {
 	compareNatural,
+	getRoomTenantState,
 	getTenantByRoomId,
 	getTenantSearchText,
 } from "./utils";
@@ -37,6 +38,41 @@ describe("getTenantByRoomId", () => {
 
 	it("returns undefined for a null room id", () => {
 		expect(getTenantByRoomId([tenant], null)).toBeUndefined();
+	});
+});
+
+describe("getRoomTenantState", () => {
+	const tenant: Tenant = {
+		id: "1",
+		userId: "",
+		roomId: "room-1",
+		fullName: "Anh Nguyen",
+		phone: null,
+		email: null,
+		notes: null,
+	};
+
+	it("returns the tenant assigned to the room", () => {
+		expect(getRoomTenantState([tenant], null, "room-1")).toEqual({
+			type: "occupied",
+			tenant,
+		});
+	});
+
+	it("returns loading while the room tenant is loading", () => {
+		expect(
+			getRoomTenantState([], { id: "room-1", status: "loading" }, "room-1"),
+		).toEqual({ type: "loading" });
+	});
+
+	it("returns failed when the room tenant fetch failed", () => {
+		expect(
+			getRoomTenantState([], { id: "room-1", status: "failed" }, "room-1"),
+		).toEqual({ type: "failed" });
+	});
+
+	it("returns vacant when the room has no tenant", () => {
+		expect(getRoomTenantState([], null, "room-1")).toEqual({ type: "vacant" });
 	});
 });
 

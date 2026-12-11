@@ -127,9 +127,12 @@ export function TenantList() {
 				open={isAdding || editingTenant !== null}
 				onOpenChange={closeUpsertDialog}
 				onSave={handleSave}
-				rooms={rooms}
-				properties={properties}
-				occupiedRoomIds={occupiedRoomIds}
+				room={{
+					type: "picker",
+					rooms,
+					properties,
+					occupiedRoomIds,
+				}}
 			/>
 
 			<DeactivateTenantDialog

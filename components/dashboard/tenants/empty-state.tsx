@@ -56,9 +56,12 @@ export function TenantEmptyState() {
 				open={isAdding}
 				onOpenChange={setIsAdding}
 				onSave={handleSave}
-				rooms={rooms}
-				properties={properties}
-				occupiedRoomIds={occupiedRoomIds}
+				room={{
+					type: "picker",
+					rooms,
+					properties,
+					occupiedRoomIds,
+				}}
 			/>
 		</>
 	);

@@ -1,4 +1,15 @@
+import {
+	isScopedRequestFailed,
+	isScopedRequestLoading,
+	type ScopedRequest,
+} from "@/lib/store/request-state";
 import type { Tenant } from "./types";
+
+export type RoomTenantState =
+	| { type: "loading" }
+	| { type: "failed" }
+	| { type: "vacant" }
+	| { type: "occupied"; tenant: Tenant };
 
 const nameCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 const naturalCollator = new Intl.Collator(undefined, {
@@ -20,6 +31,18 @@ export function getTenantByRoomId(
 ): Tenant | undefined {
 	if (!roomId) return undefined;
 	return tenants.find((tenant) => tenant.roomId === roomId);
+}
+
+export function getRoomTenantState(
+	tenants: Tenant[],
+	request: ScopedRequest | null,
+	roomId: string,
+): RoomTenantState {
+	const tenant = getTenantByRoomId(tenants, roomId);
+	if (tenant) return { type: "occupied", tenant };
+	if (isScopedRequestLoading(request, roomId)) return { type: "loading" };
+	if (isScopedRequestFailed(request, roomId)) return { type: "failed" };
+	return { type: "vacant" };
 }
 
 export function getTenantSearchText(
