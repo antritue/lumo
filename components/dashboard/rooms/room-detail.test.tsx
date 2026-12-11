@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
@@ -11,6 +11,10 @@ vi.mock("next/navigation", () => ({
 	useRouter: vi.fn(() => ({ push: vi.fn() })),
 	useSearchParams: () => new URLSearchParams(),
 }));
+
+Object.defineProperty(global, "crypto", {
+	value: { randomUUID: () => "test-uuid" },
+});
 
 describe("RoomDetail", () => {
 	const mockRoom: Room = {
@@ -58,13 +62,17 @@ describe("RoomDetail", () => {
 			expect(screen.getByText("Test notes")).toBeInTheDocument();
 		});
 
-		it("marks the room vacant in the header when it has no active tenant", () => {
+		it("marks the room vacant and invites a tenant when it has no active tenant", () => {
 			useTenantsStore.setState({ tenants: [] });
 
 			renderWithProviders(<RoomDetail room={mockRoom} />);
 
-			expect(screen.queryByText("Tenant")).not.toBeInTheDocument();
 			expect(screen.getByText("Vacant")).toBeInTheDocument();
+			expect(screen.getByText("Tenant")).toBeInTheDocument();
+			expect(screen.getByText("No tenant yet")).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: /add tenant/i }),
+			).toBeInTheDocument();
 			expect(screen.getByText("Note")).toBeInTheDocument();
 		});
 	});
@@ -90,6 +98,51 @@ describe("RoomDetail", () => {
 			expect(
 				screen.getByRole("heading", { name: /delete room\?/i }),
 			).toBeInTheDocument();
+		});
+
+		it("adds a tenant from the vacant room tenant section", async () => {
+			const user = userEvent.setup();
+			useTenantsStore.setState({ tenants: [], tenantRequest: null });
+
+			renderWithProviders(<RoomDetail room={mockRoom} />);
+
+			await user.click(screen.getByRole("button", { name: /add tenant/i }));
+
+			const dialog = screen.getByRole("dialog");
+			await user.type(within(dialog).getByLabelText("Full name"), "Binh Le");
+
+			const form = within(dialog)
+				.getByRole("button", { name: "Add tenant" })
+				.closest("form");
+			fireEvent.submit(form as HTMLFormElement);
+
+			await waitFor(() =>
+				expect(screen.getByText("Binh Le")).toBeInTheDocument(),
+			);
+			expect(screen.queryByText("Vacant")).not.toBeInTheDocument();
+		});
+
+		it("removes the tenant from the room", async () => {
+			const user = userEvent.setup();
+			renderWithProviders(<RoomDetail room={mockRoom} />);
+
+			await user.click(
+				screen.getByRole("button", { name: "Remove from room" }),
+			);
+
+			expect(
+				screen.getByRole("heading", {
+					name: "Move Anh Nguyen to Inactive?",
+				}),
+			).toBeInTheDocument();
+
+			await user.click(screen.getByRole("button", { name: "Deactivate" }));
+
+			await waitFor(() =>
+				expect(screen.getByText("No tenant yet")).toBeInTheDocument(),
+			);
+			expect(screen.queryByText("Anh Nguyen")).not.toBeInTheDocument();
+			expect(screen.getByText("Vacant")).toBeInTheDocument();
 		});
 
 		it("opens add payment dialog when add payment is clicked", async () => {

@@ -6,13 +6,11 @@ import { UpgradeDialog } from "@/components/dashboard/billing/upgrade-dialog";
 import { DeleteRentPaymentDialog } from "@/components/dashboard/rent-payments/delete-rent-payment-dialog";
 import type { PaymentStatus } from "@/components/dashboard/rent-payments/types";
 import { UpsertRentPaymentDialog } from "@/components/dashboard/rent-payments/upsert-rent-payment-dialog";
+import { DeactivateTenantDialog } from "@/components/dashboard/tenants/deactivate-tenant-dialog";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
-import { getTenantByRoomId } from "@/components/dashboard/tenants/utils";
+import { UpsertTenantDialog } from "@/components/dashboard/tenants/upsert-tenant-dialog";
+import { getRoomTenantState } from "@/components/dashboard/tenants/utils";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import {
-	isScopedRequestFailed,
-	isScopedRequestLoading,
-} from "@/lib/store/request-state";
 import { DeleteRoomDialog } from "./delete-room-dialog";
 import { RoomDetailHeader } from "./room-detail-header";
 import { RoomDetailsSummary } from "./room-details-summary";
@@ -32,45 +30,29 @@ export function RoomDetail({ room }: RoomDetailProps) {
 	const router = useRouter();
 	const updateRoom = useRoomsStore((state) => state.updateRoom);
 	const deleteRoom = useRoomsStore((state) => state.deleteRoom);
-	const tenant = useTenantsStore((state) =>
-		getTenantByRoomId(state.tenants, room.id),
-	);
+	const tenants = useTenantsStore((state) => state.tenants);
 	const tenantRequest = useTenantsStore((state) => state.tenantRequest);
 	const fetchTenantByRoomId = useTenantsStore(
 		(state) => state.fetchTenantByRoomId,
 	);
-	const isTenantLoading = isScopedRequestLoading(tenantRequest, room.id);
-	const isTenantFetchFailed = isScopedRequestFailed(tenantRequest, room.id);
-	const isVacant = !tenant && !isTenantLoading && !isTenantFetchFailed;
+	const createTenant = useTenantsStore((state) => state.createTenant);
+	const deactivateTenant = useTenantsStore((state) => state.deactivateTenant);
+
+	const tenantState = getRoomTenantState(tenants, tenantRequest, room.id);
+	const tenant = tenantState.type === "occupied" ? tenantState.tenant : null;
 	const paymentPayer = {
 		tenantId: tenant?.id ?? null,
 		name: tenant?.fullName ?? null,
 	};
 
-	const {
-		paymentDialogMode,
-		selectedPayment,
-		isDeletePaymentDialogOpen,
-		openAddPayment,
-		openEditPayment,
-		closePayment,
-		openDeletePayment,
-		closeDeletePayment,
-		isEditDialogOpen,
-		isDeleteDialogOpen,
-		openEditRoom,
-		closeEditRoom,
-		openDeleteRoom,
-		closeDeleteRoom,
-		isUpgradeDialogOpen,
-		openUpgrade,
-		closeUpgrade,
-	} = useRoomDialogs();
+	const { dialog, open: openDialog, close: closeDialog } = useRoomDialogs();
 
 	const t = useTranslations("app.rentPayments");
 
 	const isPaymentLocked = room.paymentLocked === true;
-	const handleAddPayment = isPaymentLocked ? openUpgrade : openAddPayment;
+	const handleAddPayment = isPaymentLocked
+		? () => openDialog({ type: "upgradePlan" })
+		: () => openDialog({ type: "payment", mode: "add" });
 
 	const {
 		rentPayments,
@@ -89,7 +71,7 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		defaultCharges,
 	} = useRoomPayments(room.id, paymentPayer);
 
-	const handleRetryTenant = () => {
+	const retryFetchTenant = () => {
 		fetchTenantByRoomId(room.id);
 	};
 
@@ -102,18 +84,18 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		if (id) {
 			await updateRoom(id, name, monthlyRent, notes);
 		}
-		closeEditRoom();
+		closeDialog();
 	};
 
 	const handleConfirmDeleteRoom = async (id: string) => {
 		await deleteRoom(id);
-		closeDeleteRoom();
+		closeDialog();
 		router.push("/dashboard/properties");
 	};
 
 	const handleConfirmDeletePayment = async (id: string) => {
 		await handleDeletePayment(id);
-		closeDeletePayment();
+		closeDialog();
 	};
 
 	const handleSaveAndClose = async (
@@ -123,30 +105,34 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		status: PaymentStatus,
 	): Promise<string> => {
 		const paymentId = await handleSavePayment(id, period, rentAmount, status);
-		closePayment();
+		closeDialog();
 		return paymentId;
 	};
 
+	const upsertPayment = dialog?.type === "payment" ? dialog : null;
+	const deletingPayment =
+		dialog?.type === "deletePayment" ? dialog.payment : null;
+
 	const initialServiceCharges =
-		paymentDialogMode === "edit" && selectedPayment
-			? (serviceChargesByPeriod[selectedPayment.period] ?? defaultCharges)
+		upsertPayment?.mode === "edit" && upsertPayment.payment
+			? (serviceChargesByPeriod[upsertPayment.payment.period] ?? defaultCharges)
 			: defaultCharges;
 
 	return (
 		<div className="space-y-8">
 			<RoomDetailHeader
 				room={room}
-				isVacant={isVacant}
-				onEdit={openEditRoom}
-				onDelete={openDeleteRoom}
+				isVacant={tenantState.type === "vacant"}
+				onEdit={() => openDialog({ type: "editRoom" })}
+				onDelete={() => openDialog({ type: "deleteRoom" })}
 			/>
 
 			<RoomDetailsSummary
-				tenant={tenant ?? null}
+				tenantState={tenantState}
 				notes={room.notes}
-				isTenantLoading={isTenantLoading}
-				isTenantFetchFailed={isTenantFetchFailed}
-				onRetryTenant={handleRetryTenant}
+				onAddTenant={() => openDialog({ type: "addTenant" })}
+				onRemoveTenant={() => openDialog({ type: "removeTenant" })}
+				onRetryTenant={retryFetchTenant}
 			/>
 
 			<RoomServicesSection roomId={room.id} propertyId={room.propertyId} />
@@ -154,8 +140,10 @@ export function RoomDetail({ room }: RoomDetailProps) {
 			<RoomPaymentsSection
 				payments={rentPayments}
 				onAdd={handleAddPayment}
-				onEdit={openEditPayment}
-				onDelete={openDeletePayment}
+				onEdit={(payment) =>
+					openDialog({ type: "payment", mode: "edit", payment })
+				}
+				onDelete={(payment) => openDialog({ type: "deletePayment", payment })}
 				onToggleStatus={handleToggleStatus}
 				togglingPaymentId={togglingPaymentId}
 				isPaymentsLoading={isPaymentsLoading}
@@ -166,14 +154,14 @@ export function RoomDetail({ room }: RoomDetailProps) {
 				isPaymentLocked={isPaymentLocked}
 			/>
 
-			{paymentDialogMode && (
+			{upsertPayment && (
 				<UpsertRentPaymentDialog
-					mode={paymentDialogMode}
-					payment={selectedPayment ?? undefined}
+					mode={upsertPayment.mode}
+					payment={upsertPayment.payment}
 					open={true}
 					onOpenChange={(open) => {
 						if (!open) {
-							closePayment();
+							closeDialog();
 						}
 					}}
 					onSave={handleSaveAndClose}
@@ -186,11 +174,15 @@ export function RoomDetail({ room }: RoomDetailProps) {
 				/>
 			)}
 
-			{selectedPayment && (
+			{deletingPayment && (
 				<DeleteRentPaymentDialog
-					payment={selectedPayment}
-					open={isDeletePaymentDialogOpen}
-					onOpenChange={closeDeletePayment}
+					payment={deletingPayment}
+					open={true}
+					onOpenChange={(open) => {
+						if (!open) {
+							closeDialog();
+						}
+					}}
 					onConfirm={handleConfirmDeletePayment}
 				/>
 			)}
@@ -198,19 +190,37 @@ export function RoomDetail({ room }: RoomDetailProps) {
 			<UpsertRoomDialog
 				mode="edit"
 				room={room}
-				open={isEditDialogOpen}
-				onOpenChange={closeEditRoom}
+				open={dialog?.type === "editRoom"}
+				onOpenChange={closeDialog}
 				onSave={handleSaveRoom}
+			/>
+
+			<UpsertTenantDialog
+				mode="add"
+				room={{ type: "fixed", room }}
+				open={dialog?.type === "addTenant"}
+				onOpenChange={closeDialog}
+				onSave={createTenant}
+			/>
+
+			<DeactivateTenantDialog
+				tenant={tenant}
+				open={dialog?.type === "removeTenant"}
+				onOpenChange={closeDialog}
+				onConfirm={deactivateTenant}
 			/>
 
 			<DeleteRoomDialog
 				room={room}
-				open={isDeleteDialogOpen}
-				onOpenChange={closeDeleteRoom}
+				open={dialog?.type === "deleteRoom"}
+				onOpenChange={closeDialog}
 				onDelete={handleConfirmDeleteRoom}
 			/>
 
-			<UpgradeDialog open={isUpgradeDialogOpen} onOpenChange={closeUpgrade} />
+			<UpgradeDialog
+				open={dialog?.type === "upgradePlan"}
+				onOpenChange={closeDialog}
+			/>
 
 			<ErrorDialog
 				open={toggleStatusError}

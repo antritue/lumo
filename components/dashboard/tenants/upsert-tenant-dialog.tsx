@@ -1,10 +1,8 @@
 "use client";
 
-import { Info, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
-import type { Property } from "@/components/dashboard/properties/types";
-import type { Room } from "@/components/dashboard/rooms/types";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { isValidEmail } from "@/lib/utils";
 import { RoomOccupiedError } from "./store";
+import { TenantRoomField, type TenantRoomSource } from "./tenant-room-field";
 import type { Tenant, TenantInput } from "./types";
 
 interface UpsertTenantDialogProps {
@@ -26,9 +25,7 @@ interface UpsertTenantDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSave: (input: TenantInput) => Promise<void>;
-	rooms: Room[];
-	properties: Property[];
-	occupiedRoomIds: Set<string>;
+	room: TenantRoomSource;
 }
 
 type ErrorKind = "create" | "update" | "roomOccupied" | null;
@@ -39,9 +36,7 @@ export function UpsertTenantDialog({
 	open,
 	onOpenChange,
 	onSave,
-	rooms,
-	properties,
-	occupiedRoomIds,
+	room,
 }: UpsertTenantDialogProps) {
 	const t = useTranslations("app.tenants");
 
@@ -77,23 +72,6 @@ export function UpsertTenantDialog({
 	const emailIsValid = trimmedEmail === "" || isValidEmail(trimmedEmail);
 	const canSubmit = fullName.trim().length > 0 && emailIsValid;
 
-	const selectableRooms = rooms.filter(
-		(room) => !occupiedRoomIds.has(room.id) || room.id === tenant?.roomId,
-	);
-	const roomGroups = properties
-		.map((property) => ({
-			property,
-			rooms: selectableRooms.filter((room) => room.propertyId === property.id),
-		}))
-		.filter((group) => group.rooms.length > 0);
-
-	const roomHelper =
-		rooms.length === 0
-			? t("form.roomHelperEmpty")
-			: selectableRooms.length === 0
-				? t("form.roomHelperFull")
-				: t("form.roomHelper");
-
 	const handleSubmit = async (event: SubmitEvent) => {
 		event.preventDefault();
 		const trimmedName = fullName.trim();
@@ -104,7 +82,7 @@ export function UpsertTenantDialog({
 		try {
 			await onSave({
 				fullName: trimmedName,
-				roomId: roomId || null,
+				roomId: room.type === "fixed" ? room.room.id : roomId || null,
 				phone: phone.trim() || null,
 				email: trimmedEmail || null,
 				notes: notes.trim() || null,
@@ -157,35 +135,12 @@ export function UpsertTenantDialog({
 							/>
 						</div>
 
-						<div className="space-y-2">
-							<label htmlFor="tenantRoom" className="text-sm font-medium">
-								{t("form.room")}
-								<span className="ml-1 font-normal text-muted-foreground">
-									({t("form.optional")})
-								</span>
-							</label>
-							<select
-								id="tenantRoom"
-								value={roomId}
-								onChange={(event) => setRoomId(event.target.value)}
-								className="flex h-12 w-full rounded-xl border border-border bg-background px-3 text-base ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-							>
-								<option value="">{t("form.roomPlaceholder")}</option>
-								{roomGroups.map((group) => (
-									<optgroup key={group.property.id} label={group.property.name}>
-										{group.rooms.map((room) => (
-											<option key={room.id} value={room.id}>
-												{room.name}
-											</option>
-										))}
-									</optgroup>
-								))}
-							</select>
-							<p className="flex gap-1.5 text-xs leading-relaxed text-foreground/80">
-								<Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-								{roomHelper}
-							</p>
-						</div>
+						<TenantRoomField
+							source={room}
+							value={roomId}
+							onChange={setRoomId}
+							currentRoomId={tenant?.roomId}
+						/>
 
 						<div className="flex items-center gap-3 pt-1">
 							<span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

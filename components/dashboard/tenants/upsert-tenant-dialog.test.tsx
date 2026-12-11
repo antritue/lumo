@@ -59,9 +59,12 @@ const renderDialog = (
 			open
 			onOpenChange={onOpenChange}
 			onSave={onSave}
-			rooms={rooms}
-			properties={properties}
-			occupiedRoomIds={new Set(["room-1"])}
+			room={{
+				type: "picker",
+				rooms,
+				properties,
+				occupiedRoomIds: new Set(["room-1"]),
+			}}
 			{...props}
 		/>,
 	);
@@ -97,6 +100,18 @@ describe("UpsertTenantDialog", () => {
 					"Leave without a room to save this tenant as inactive",
 				),
 			).toBeInTheDocument();
+		});
+
+		it("shows a fixed room without the room picker", () => {
+			renderDialog({ room: { type: "fixed", room: rooms[0] } });
+
+			const dialog = screen.getByRole("dialog");
+			expect(
+				within(dialog).getByRole("heading", { name: "Add tenant" }),
+			).toBeInTheDocument();
+			expect(within(dialog).getByText("Room 101")).toBeInTheDocument();
+			expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+			expect(within(dialog).getByLabelText(/^Notes/)).toBeInTheDocument();
 		});
 
 		it("prefills the edit form and keeps the current room selectable", () => {
@@ -152,6 +167,33 @@ describe("UpsertTenantDialog", () => {
 				phone: "0912 345 678",
 				email: "binh@example.com",
 				notes: null,
+			});
+			await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+		});
+
+		it("submits the fixed room with trimmed values", async () => {
+			const user = userEvent.setup();
+			const { onSave, onOpenChange } = renderDialog({
+				room: { type: "fixed", room: rooms[0] },
+			});
+
+			await user.type(screen.getByLabelText("Full name"), "  Binh Le  ");
+			await user.type(screen.getByLabelText(/^Phone/), " 0912 345 678 ");
+			await user.type(screen.getByLabelText(/^Email/), "binh@example.com");
+			await user.type(screen.getByLabelText(/^Notes/), "  Pays on time  ");
+
+			const form = screen
+				.getByRole("button", { name: "Add tenant" })
+				.closest("form");
+			fireEvent.submit(form as HTMLFormElement);
+
+			await waitFor(() => expect(onSave).toHaveBeenCalled());
+			expect(onSave).toHaveBeenCalledWith({
+				fullName: "Binh Le",
+				roomId: "room-1",
+				phone: "0912 345 678",
+				email: "binh@example.com",
+				notes: "Pays on time",
 			});
 			await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 		});
