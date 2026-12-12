@@ -452,6 +452,10 @@
 					"title": "Failed to add room",
 					"description": "There was a problem adding this room. Please try again"
 				},
+				"bulkCreate": {
+					"title": "Failed to add rooms",
+					"description": "There was a problem adding these rooms. Please try again"
+				},
 				"update": {
 					"title": "Failed to update room",
 					"description": "There was a problem updating this room. Please try again"
@@ -466,6 +470,15 @@
 			"notesPlaceholder": "Notes (Service fee...)",
 			"addButton": "Add room",
 			"addAnother": "Add another room",
+			"bulkToggle": "Create multiple rooms",
+			"singleMode": "One room",
+			"bulkMode": "Multiple rooms",
+			"bulkCountLabel": "Number of rooms",
+			"bulkCountPlaceholder": "e.g. 5",
+			"bulkMaxHint": "Up to {max} rooms",
+			"bulkNameHelper": "{count, plural, =1 {Room will be named {start}} other {Rooms will be named {start} to {end}}}",
+			"bulkSubmit": "Add {count, plural, =1 {room} other {# rooms}}",
+			"bulkSubmitEmpty": "Add rooms",
 			"cancel": "Cancel",
 			"edit": "Edit",
 			"delete": "Delete",

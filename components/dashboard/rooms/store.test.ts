@@ -348,6 +348,104 @@ describe("RoomsStore", () => {
 		});
 	});
 
+	describe("createRooms", () => {
+		it("creates numbered rooms locally when unauthenticated", async () => {
+			useRoomsStore.setState({
+				rooms: [
+					mockRoom({ id: "1", propertyId: "prop-1", name: "1" }),
+					mockRoom({ id: "2", propertyId: "prop-1", name: "2" }),
+					mockRoom({ id: "3", propertyId: "prop-2", name: "9" }),
+				],
+			});
+
+			await useRoomsStore.getState().createRooms("prop-1", 3, 1500);
+
+			const { rooms } = useRoomsStore.getState();
+			expect(rooms).toHaveLength(6);
+			expect(rooms.slice(3)).toEqual([
+				mockRoom({ id: "test-uuid", name: "3", monthlyRent: 1500 }),
+				mockRoom({ id: "test-uuid", name: "4", monthlyRent: 1500 }),
+				mockRoom({ id: "test-uuid", name: "5", monthlyRent: 1500 }),
+			]);
+			expect(mockFetch).not.toHaveBeenCalled();
+		});
+
+		it("ignores prefixed names when numbering locally", async () => {
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: "1", propertyId: "prop-1", name: "Room 101" })],
+			});
+
+			await useRoomsStore.getState().createRooms("prop-1", 2);
+
+			const created = useRoomsStore.getState().rooms.slice(1);
+			expect(created.map((room) => room.name)).toEqual(["1", "2"]);
+			expect(created.every((room) => room.monthlyRent === null)).toBe(true);
+		});
+
+		it("calls the bulk API and appends created rooms when authenticated", async () => {
+			authenticate();
+
+			const serverRooms = [
+				mockRoom({ id: "server-1", name: "8", monthlyRent: 1500 }),
+				mockRoom({ id: "server-2", name: "9", monthlyRent: 1500 }),
+			];
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: async () => serverRooms,
+			});
+
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: "1", propertyId: "prop-1", name: "7" })],
+			});
+
+			await useRoomsStore.getState().createRooms("prop-1", 2, 1500);
+
+			const { rooms } = useRoomsStore.getState();
+			expect(rooms).toHaveLength(3);
+			expect(rooms.slice(1)).toEqual(serverRooms);
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				"/api/rooms/bulk",
+				expect.objectContaining({
+					method: "POST",
+					body: JSON.stringify({
+						propertyId: "prop-1",
+						count: 2,
+						monthlyRent: 1500,
+					}),
+				}),
+			);
+		});
+
+		it("throws RoomLimitReachedError on a 403 response", async () => {
+			authenticate();
+
+			mockFetch.mockResolvedValueOnce({ ok: false, status: 403 });
+
+			await expect(
+				useRoomsStore.getState().createRooms("prop-1", 6),
+			).rejects.toThrow(RoomLimitReachedError);
+
+			expect(useRoomsStore.getState().rooms).toHaveLength(0);
+		});
+
+		it("handles bulk API errors without adding rooms", async () => {
+			authenticate();
+
+			mockFetch.mockResolvedValueOnce({ ok: false, status: 500 });
+			const consoleSpy = mockErrorConsole();
+
+			await expect(
+				useRoomsStore.getState().createRooms("prop-1", 2),
+			).rejects.toThrow("Failed to create rooms");
+
+			expect(useRoomsStore.getState().rooms).toHaveLength(0);
+			expect(consoleSpy).toHaveBeenCalled();
+
+			consoleSpy.mockRestore();
+		});
+	});
+
 	describe("updateRoom", () => {
 		it("updates room locally when unauthenticated", async () => {
 			useRoomsStore.setState({

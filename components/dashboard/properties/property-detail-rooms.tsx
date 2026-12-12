@@ -11,6 +11,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getNextRoomNumber } from "@/lib/rooms";
 import {
 	isScopedRequestFailed,
 	isScopedRequestLoading,
@@ -47,6 +48,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 		(state) => state.fetchRoomsByPropertyId,
 	);
 	const createRoom = useRoomsStore((state) => state.createRoom);
+	const createRooms = useRoomsStore((state) => state.createRooms);
 	const updateRoom = useRoomsStore((state) => state.updateRoom);
 	const deleteRoom = useRoomsStore((state) => state.deleteRoom);
 
@@ -68,6 +70,9 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	}
 
 	const roomCount = propertyRooms.length;
+	const nextRoomNumber = getNextRoomNumber(
+		propertyRooms.map((room) => room.name),
+	);
 
 	const [upsertRoom, setUpsertRoom] = useState<"add" | Room | null>(null);
 	const [deletingRoom, setDeletingRoom] = useState<Room | null>(null);
@@ -106,6 +111,23 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	const handleDeleteRoom = async (id: string) => {
 		await deleteRoom(id);
 		setDeletingRoom(null);
+	};
+
+	const handleBulkCreateRooms = async (
+		count: number,
+		monthlyRent: number | null,
+	) => {
+		try {
+			await createRooms(propertyId, count, monthlyRent);
+		} catch (error) {
+			if (error instanceof RoomLimitReachedError) {
+				setUpsertRoom(null);
+				setUpgradeOpen(true);
+				return;
+			}
+			throw error;
+		}
+		setUpsertRoom(null);
 	};
 
 	const handleRetry = () => {
@@ -232,6 +254,8 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 				open={upsertRoom !== null}
 				onOpenChange={(open) => !open && setUpsertRoom(null)}
 				onSave={handleUpsertRoom}
+				nextRoomNumber={nextRoomNumber}
+				onSaveBulk={handleBulkCreateRooms}
 			/>
 
 			<DeleteRoomDialog

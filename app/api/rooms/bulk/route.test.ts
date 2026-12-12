@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BulkRoomInput } from "@/lib/validations/room";
 import { createRooms } from "./route";
 
 const mockGetUser = vi.fn();
@@ -65,9 +64,7 @@ describe("POST /api/rooms/bulk", () => {
 		});
 	});
 
-	const createRequest = (
-		body: Partial<BulkRoomInput> | Record<string, unknown>,
-	) => {
+	const createRequest = (body: Record<string, unknown>) => {
 		return new NextRequest("http://localhost:3000/api/rooms/bulk", {
 			method: "POST",
 			body: JSON.stringify(body),
@@ -100,10 +97,6 @@ describe("POST /api/rooms/bulk", () => {
 		});
 	};
 
-	const mockNoEntitlement = () => {
-		mockEntitlementMaybeSingle.mockResolvedValue({ data: null, error: null });
-	};
-
 	const mockPaidEntitlement = () => {
 		mockEntitlementMaybeSingle.mockResolvedValue({
 			data: {
@@ -133,7 +126,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should return 201 with the created rooms and continue after the highest number", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 		mockExistingRooms([
 			{ name: "7", property_id: PROPERTY_ID },
 			{ name: "Room 101", property_id: PROPERTY_ID },
@@ -202,7 +194,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should create rooms without rent when monthlyRent is omitted", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 
 		const res = await createRooms(
 			createRequest({ propertyId: PROPERTY_ID, count: 1 }),
@@ -222,7 +213,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should return 403 with ROOM_LIMIT_REACHED when the batch exceeds the free cap", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 		mockExistingRooms(
 			Array.from({ length: 9 }, (_, index) => ({
 				name: String(index + 1),
@@ -241,7 +231,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should allow a batch that exactly fills the free cap", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 		mockExistingRooms(
 			Array.from({ length: 8 }, (_, index) => ({
 				name: String(index + 1),
@@ -314,7 +303,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should return 500 when database error occurs while loading rooms", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 		mockRoomsEq.mockResolvedValue({
 			data: null,
 			error: { code: "some-error", message: "DB failure" },
@@ -334,7 +322,6 @@ describe("POST /api/rooms/bulk", () => {
 	it("should return 500 when database error occurs during insert", async () => {
 		mockAuthenticatedUser();
 		mockPropertyExists();
-		mockNoEntitlement();
 		mockInsertSelect.mockResolvedValue({
 			data: null,
 			error: { code: "some-error", message: "DB failure" },

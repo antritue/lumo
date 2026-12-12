@@ -426,6 +426,10 @@
 					"title": "Thêm phòng thất bại",
 					"description": "Có lỗi xảy ra khi thêm phòng. Vui lòng thử lại"
 				},
+				"bulkCreate": {
+					"title": "Thêm phòng thất bại",
+					"description": "Có lỗi xảy ra khi thêm các phòng. Vui lòng thử lại"
+				},
 				"update": {
 					"title": "Cập nhật thất bại",
 					"description": "Có lỗi xảy ra khi cập nhật phòng. Vui lòng thử lại"
@@ -440,6 +444,15 @@
 			"notesPlaceholder": "Ghi chú (Phí dịch vụ...)",
 			"addButton": "Thêm phòng",
 			"addAnother": "Thêm phòng khác",
+			"bulkToggle": "Tạo nhiều phòng",
+			"singleMode": "Một phòng",
+			"bulkMode": "Nhiều phòng",
+			"bulkCountLabel": "Số lượng phòng",
+			"bulkCountPlaceholder": "VD: 5",
+			"bulkMaxHint": "Tối đa {max} phòng",
+			"bulkNameHelper": "{count, plural, =1 {Phòng sẽ được đặt tên {start}} other {Các phòng sẽ được đặt tên từ {start} đến {end}}}",
+			"bulkSubmit": "Thêm {count, plural, =1 {phòng} other {# phòng}}",
+			"bulkSubmitEmpty": "Thêm phòng",
 			"cancel": "Hủy",
 			"edit": "Sửa",
 			"delete": "Xóa",

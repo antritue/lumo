@@ -1,3 +1,4 @@
 {
+	"ignorePatterns": [".opencode/**"],
 	"ignoreFindings": ["components/shared/use-feature-flag.ts"]
 }

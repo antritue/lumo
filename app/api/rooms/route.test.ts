@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { RoomInput } from "@/lib/validations/room";
 import { createRoom, listRooms } from "./route";
 
 // Mock the server client
@@ -219,9 +218,7 @@ describe("POST /api/rooms", () => {
 		});
 	});
 
-	const createRequest = (
-		body: Partial<RoomInput> | Record<string, unknown>,
-	) => {
+	const createRequest = (body: Record<string, unknown>) => {
 		return new NextRequest("http://localhost:3000/api/rooms", {
 			method: "POST",
 			body: JSON.stringify(body),
