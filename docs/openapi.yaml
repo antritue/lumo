@@ -101,6 +101,23 @@ components:
         - name
         - propertyId
 
+    BulkRoomInput:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          minimum: 1
+          maximum: 10
+        monthlyRent:
+          type: ["number", "null"]
+          minimum: 0
+      required:
+        - propertyId
+        - count
+
     RoomUpdateInput:
       type: object
       properties:
@@ -1094,6 +1111,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Room"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Room limit reached on the free plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: ROOM_LIMIT_REACHED
+        "404":
+          description: Property not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Property not found
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/rooms/bulk:
+    post:
+      summary: Create rooms in bulk
+      description: Creates numbered rooms (1 to n) for a property in one request. The whole batch fails when it would exceed the free-plan room limit.
+      operationId: createRoomsBulk
+      tags:
+        - Rooms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkRoomInput"
+            example:
+              propertyId: 550e8400-e29b-41d4-a716-446655440000
+              count: 5
+              monthlyRent: 500
+      responses:
+        "201":
+          description: Rooms created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

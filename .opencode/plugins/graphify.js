@@ -1,22 +1,25 @@
 // graphify OpenCode plugin
-// Injects a knowledge graph reminder before bash tool calls when the graph exists.
+// Injects a knowledge graph reminder before shell commands when the graph exists.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { Plugin } from "@opencode/plugin";
 
-export const GraphifyPlugin = async ({ directory }) => {
-	let reminded = false;
+export default Plugin.define({
+	id: "graphify",
+	async setup(ctx) {
+		let reminded = false;
 
-	return {
-		"tool.execute.before": async (input, output) => {
+		await ctx.shell.hook("create.before", (event) => {
 			if (reminded) return;
-			if (!existsSync(join(directory, "graphify-out", "graph.json"))) return;
+			if (
+				!existsSync(join(ctx.location.directory, "graphify-out", "graph.json"))
+			)
+				return;
 
-			if (input.tool === "bash") {
-				output.args.command =
-					'echo "[graphify] knowledge graph at graphify-out/. For focused questions, run `graphify query "<question>"` (scoped subgraph, usually much smaller than GRAPH_REPORT.md) instead of grepping raw files. Read GRAPH_REPORT.md only for broad architecture context." && ' +
-					output.args.command;
-				reminded = true;
-			}
-		},
-	};
-};
+			event.command =
+				'echo "[graphify] knowledge graph at graphify-out/. For focused questions, run `graphify query "<question>"` (scoped subgraph, usually much smaller than GRAPH_REPORT.md) instead of grepping raw files. Read GRAPH_REPORT.md only for broad architecture context." && ' +
+				event.command;
+			reminded = true;
+		});
+	},
+});

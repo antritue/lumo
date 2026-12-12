@@ -11,6 +11,8 @@ export const DATABASE_TABLES = {
 
 export const FREE_ROOM_LIMIT = 10;
 
+export const MAX_BULK_ROOM_COUNT = 10;
+
 export const CURRENCY_CODE = "VND";
 
 export const LOCALE_COOKIE_NAME = "NEXT_LOCALE";

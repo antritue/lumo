@@ -15,6 +15,7 @@ describe("UpsertRoomDialog", () => {
 	};
 	const mockOnOpenChange = vi.fn();
 	const mockOnSave = vi.fn();
+	const mockOnSaveBulk = vi.fn();
 
 	beforeEach(() => {
 		vi.resetAllMocks();
@@ -245,6 +246,161 @@ describe("UpsertRoomDialog", () => {
 
 			expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 			expect(mockOnSave).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("Bulk add mode", () => {
+		const renderBulkDialog = () =>
+			renderWithProviders(
+				<UpsertRoomDialog
+					mode="add"
+					nextRoomNumber={3}
+					open={true}
+					onOpenChange={mockOnOpenChange}
+					onSave={mockOnSave}
+					onSaveBulk={mockOnSaveBulk}
+				/>,
+			);
+
+		it("shows the bulk switch in add mode", () => {
+			renderBulkDialog();
+
+			const dialog = screen.getByRole("dialog");
+			const modeSwitch = within(dialog).getByRole("switch", {
+				name: /create multiple rooms/i,
+			});
+
+			expect(modeSwitch).toHaveAttribute("aria-checked", "false");
+			expect(within(modeSwitch).getByText("One room")).toBeInTheDocument();
+			expect(
+				within(modeSwitch).getByText("Multiple rooms"),
+			).toBeInTheDocument();
+		});
+
+		it("hides the switch in edit mode", () => {
+			renderWithProviders(
+				<UpsertRoomDialog
+					mode="edit"
+					room={mockRoom}
+					nextRoomNumber={3}
+					open={true}
+					onOpenChange={mockOnOpenChange}
+					onSave={mockOnSave}
+					onSaveBulk={mockOnSaveBulk}
+				/>,
+			);
+
+			expect(
+				within(screen.getByRole("dialog")).queryByRole("switch"),
+			).not.toBeInTheDocument();
+		});
+
+		it("replaces name and notes with the count field when enabled", async () => {
+			const user = userEvent.setup();
+			renderBulkDialog();
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+
+			expect(
+				within(dialog).queryByRole("textbox", { name: /room name/i }),
+			).not.toBeInTheDocument();
+			expect(
+				within(dialog).queryByRole("textbox", { name: /notes/i }),
+			).not.toBeInTheDocument();
+			expect(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+			).toHaveValue("");
+			expect(
+				within(dialog).getByRole("textbox", { name: /monthly rent/i }),
+			).toBeInTheDocument();
+
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+				"5",
+			);
+			expect(
+				within(dialog).getByText(/rooms will be named 3 to 7/i),
+			).toBeInTheDocument();
+			expect(
+				within(dialog).getByRole("button", { name: /add 5 rooms/i }),
+			).toBeInTheDocument();
+		});
+
+		it("keeps submit disabled until the count is valid", async () => {
+			const user = userEvent.setup();
+			renderBulkDialog();
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+
+			const countInput = within(dialog).getByRole("textbox", {
+				name: /number of rooms/i,
+			});
+			const submitButton = within(dialog).getByRole("button", {
+				name: /add/i,
+			});
+
+			expect(submitButton).toBeDisabled();
+
+			await user.type(countInput, "0");
+			expect(submitButton).toBeDisabled();
+
+			await user.clear(countInput);
+			await user.type(countInput, "11");
+			expect(submitButton).toBeDisabled();
+
+			await user.clear(countInput);
+			await user.type(countInput, "5");
+			expect(submitButton).toBeEnabled();
+		});
+
+		it("calls onSaveBulk with the count and rent", async () => {
+			const user = userEvent.setup();
+			renderBulkDialog();
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+				"4",
+			);
+
+			const rentInput = within(dialog).getByRole("textbox", {
+				name: /monthly rent/i,
+			});
+			fireEvent.change(rentInput, { target: { value: "1500" } });
+
+			fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+
+			expect(mockOnSaveBulk).toHaveBeenCalledWith(4, 1500);
+			expect(mockOnSave).not.toHaveBeenCalled();
+		});
+
+		it("shows the bulk error dialog on failure", async () => {
+			const user = userEvent.setup();
+			mockOnSaveBulk.mockRejectedValue(new Error("API error"));
+			renderBulkDialog();
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+				"2",
+			);
+			fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+
+			expect(
+				await screen.findByRole("heading", { name: /failed to add rooms/i }),
+			).toBeInTheDocument();
 		});
 	});
 

@@ -39,6 +39,7 @@ describe("PropertyDetailRooms", () => {
 			propertyRoomsRequest: null,
 			fetchRoomsByPropertyId: vi.fn(),
 			createRoom: vi.fn(),
+			createRooms: vi.fn(),
 			updateRoom: vi.fn(),
 			deleteRoom: vi.fn(),
 		});
@@ -277,6 +278,84 @@ describe("PropertyDetailRooms", () => {
 			await user.click(confirmButton);
 
 			expect(deleteRoom).toHaveBeenCalledWith("1");
+		});
+	});
+
+	describe("Bulk create", () => {
+		it("shows the bulk switch in add mode", async () => {
+			const user = userEvent.setup();
+			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
+
+			await user.click(screen.getByRole("button", { name: /add room/i }));
+
+			expect(
+				within(screen.getByRole("dialog")).getByRole("switch", {
+					name: /create multiple rooms/i,
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("creates the requested number of rooms on bulk submit", async () => {
+			const createRooms = vi.fn().mockResolvedValue(undefined);
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: "4", name: "4" })],
+				createRooms,
+			});
+			const user = userEvent.setup();
+
+			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
+
+			await user.click(screen.getByRole("button", { name: /add room/i }));
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+				"3",
+			);
+			expect(
+				within(dialog).getByText(/rooms will be named 5 to 7/i),
+			).toBeInTheDocument();
+
+			const rentInput = within(dialog).getByRole("textbox", {
+				name: /monthly rent/i,
+			});
+			fireEvent.change(rentInput, { target: { value: "1200" } });
+
+			fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+			await act(async () => {});
+
+			expect(createRooms).toHaveBeenCalledWith("prop-1", 3, 1200);
+			expect(useRoomsStore.getState().createRoom).not.toHaveBeenCalled();
+		});
+
+		it("opens the upgrade dialog when bulk create rejects with RoomLimitReachedError", async () => {
+			useRoomsStore.setState({
+				createRooms: vi.fn().mockRejectedValue(new RoomLimitReachedError()),
+			});
+			const user = userEvent.setup();
+
+			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
+
+			await user.click(screen.getByRole("button", { name: /add room/i }));
+
+			const dialog = screen.getByRole("dialog");
+			await user.click(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			);
+			await user.type(
+				within(dialog).getByRole("textbox", { name: /number of rooms/i }),
+				"6",
+			);
+
+			fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+			await act(async () => {});
+
+			expect(
+				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
+			).toBeInTheDocument();
 		});
 	});
 });

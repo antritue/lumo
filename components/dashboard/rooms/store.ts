@@ -3,6 +3,7 @@ import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { apiRequest, HttpError } from "@/lib/api/http";
+import { getNextRoomNumber } from "@/lib/rooms";
 import {
 	isScopedRequestLoading,
 	type LoadStatus,
@@ -32,6 +33,11 @@ interface RoomsState {
 		name: string,
 		monthlyRent?: number | null,
 		notes?: string | null,
+	) => Promise<void>;
+	createRooms: (
+		propertyId: string,
+		count: number,
+		monthlyRent?: number | null,
 	) => Promise<void>;
 	updateRoom: (
 		id: string,
@@ -181,6 +187,43 @@ export const useRoomsStore = create<RoomsState>()(
 					: { id: crypto.randomUUID(), ...input };
 
 				set((state) => ({ rooms: [...state.rooms, created] }));
+			},
+
+			createRooms: async (propertyId, count, monthlyRent = null) => {
+				if (useAuthStore.getState().user) {
+					const created = await apiRequest<Room[]>("/api/rooms/bulk", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ propertyId, count, monthlyRent }),
+						credentials: "include",
+						errorMessage: "Failed to create rooms",
+					}).catch((error) => {
+						if (error instanceof HttpError && error.status === 403) {
+							throw new RoomLimitReachedError();
+						}
+						console.error("Failed to create rooms:", error);
+						throw error;
+					});
+
+					set((state) => ({ rooms: [...state.rooms, ...created] }));
+					return;
+				}
+
+				const start = getNextRoomNumber(
+					get()
+						.rooms.filter((room) => room.propertyId === propertyId)
+						.map((room) => room.name),
+				);
+
+				const created: Room[] = Array.from({ length: count }, (_, index) => ({
+					id: crypto.randomUUID(),
+					propertyId,
+					name: String(start + index),
+					monthlyRent,
+					notes: null,
+				}));
+
+				set((state) => ({ rooms: [...state.rooms, ...created] }));
 			},
 
 			updateRoom: async (id, name, monthlyRent, notes) => {

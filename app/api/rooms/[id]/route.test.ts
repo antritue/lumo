@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { RoomInput } from "@/lib/validations/room";
 import { deleteRoom, getRoom, updateRoom } from "./route";
 
 // Mock the server client
@@ -268,10 +267,7 @@ describe("PATCH /api/rooms/:id", () => {
 		mockSelect.mockReturnValue({ single: mockSingle });
 	});
 
-	const createRequest = (
-		id: string,
-		body: Partial<RoomInput> | Record<string, unknown>,
-	) => {
+	const createRequest = (id: string, body: Record<string, unknown>) => {
 		return new NextRequest(`http://localhost:3000/api/rooms/${id}`, {
 			method: "PATCH",
 			body: JSON.stringify(body),
