@@ -1,26 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DATABASE_TABLES, FREE_ROOM_LIMIT } from "@/lib/constants";
+import {
+	DATABASE_TABLES,
+	FREE_ROOM_LIMIT,
+	type PrepaidPlan,
+} from "@/lib/constants";
 import { mapToCamelCase } from "@/lib/utils";
-
-export type EntitlementTier = "monthly" | "yearly" | "lifetime";
-
-// EntitlementStatus (kept in sync by the Polar webhook):
-// - active: currently paid (subscription in force, or lifetime order fulfilled)
-// - canceled: subscription canceled in Polar, but access continues until current_period_end
-// - revoked: access lost immediately (refund/chargeback/admin), regardless of billing period
-export type EntitlementStatus = "active" | "canceled" | "revoked";
 
 export interface UserEntitlement {
 	id: string;
 	userId: string;
-	polarCustomerId: string | null;
-	tier: EntitlementTier;
-	status: EntitlementStatus;
+	tier: PrepaidPlan;
 	currentPeriodEnd: string | null;
 }
 
 /**
- * Fetch the current user's entitlement row (null when free).
+ * Fetch the current user's entitlement row (null when free). Throws when the
+ * query fails so a storage error is not mistaken for a free plan.
  */
 export async function getUserEntitlement(
 	userId: string,
@@ -32,7 +27,11 @@ export async function getUserEntitlement(
 		.eq("user_id", userId)
 		.maybeSingle();
 
-	if (error || !data) {
+	if (error) {
+		throw error;
+	}
+
+	if (!data) {
 		return null;
 	}
 
@@ -40,27 +39,15 @@ export async function getUserEntitlement(
 }
 
 /**
- * Whether an entitlement currently grants unlimited rooms.
- * - lifetime + active → always paid
- * - monthly/yearly → paid while not revoked and the billing period is still in force
+ * Whether an entitlement currently grants unlimited rooms: Plus is active while
+ * the paid period has not ended.
  */
 export function isPaid(entitlement: UserEntitlement | null): boolean {
-	if (!entitlement) {
+	if (!entitlement || entitlement.currentPeriodEnd === null) {
 		return false;
 	}
 
-	if (entitlement.tier === "lifetime") {
-		return entitlement.status === "active";
-	}
-
-	if (entitlement.status === "revoked") {
-		return false;
-	}
-
-	return (
-		entitlement.currentPeriodEnd !== null &&
-		new Date(entitlement.currentPeriodEnd) > new Date()
-	);
+	return new Date(entitlement.currentPeriodEnd) > new Date();
 }
 
 /**

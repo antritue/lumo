@@ -260,10 +260,8 @@ describe("POST /api/rooms", () => {
 			data: {
 				id: "ent-1",
 				user_id: "test-user-id",
-				polar_customer_id: "cust-1",
-				tier: "lifetime",
-				status: "active",
-				current_period_end: null,
+				tier: "quarterly",
+				current_period_end: "2030-01-01T00:00:00.000Z",
 			},
 			error: null,
 		});

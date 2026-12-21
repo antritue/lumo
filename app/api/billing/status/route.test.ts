@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getBillingStatus } from "./route";
+import type { BillingOrder, BillingStatus } from "@/lib/sepay/types";
+import { GET, getBillingStatus } from "./route";
 
 const mockGetUser = vi.fn();
-const mockSelect = vi.fn();
-const mockEq = vi.fn();
 const mockFrom = vi.fn();
-
+const mockCountEq = vi.fn();
 const mockGetUserEntitlement = vi.fn();
 const mockIsPaid = vi.fn();
 const mockGetRoomLimit = vi.fn();
+const mockGetPendingOrder = vi.fn();
+const mockToPublicOrder = vi.fn();
+const mockGetSepayBankConfig = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: {
-			getUser: mockGetUser,
-		},
+		auth: { getUser: mockGetUser },
 		from: mockFrom,
 	})),
 }));
@@ -25,86 +25,143 @@ vi.mock("@/lib/entitlement", () => ({
 	getRoomLimit: (...args: unknown[]) => mockGetRoomLimit(...args),
 }));
 
+vi.mock("@/lib/sepay/orders", () => ({
+	getPendingOrder: (...args: unknown[]) => mockGetPendingOrder(...args),
+	toPublicOrder: (...args: unknown[]) => mockToPublicOrder(...args),
+}));
+
+vi.mock("@/lib/sepay/provider", () => ({
+	getSepayBankConfig: () => mockGetSepayBankConfig(),
+}));
+
+const order: BillingOrder = {
+	id: "order-1",
+	plan: "quarterly",
+	amountVnd: 300_000,
+	qrUrl: "https://vietqr.app/img?acc=0000000001&bank=VPB",
+	bankName: "VPB",
+	accountNumber: "0000000001",
+	accountHolder: "Preview",
+	memo: "LUMOA1B2C3",
+	createdAt: "2026-12-12T00:00:00.000Z",
+};
+
 describe("GET /api/billing/status", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockFrom.mockReturnValue({ select: mockSelect });
-		mockSelect.mockReturnValue({ eq: mockEq });
-		mockEq.mockResolvedValue({ count: 0, error: null });
-	});
-
-	const mockAuthenticatedUser = () => {
+		mockFrom.mockReturnValue({
+			select: vi.fn().mockReturnValue({ eq: mockCountEq }),
+		});
+		mockCountEq.mockResolvedValue({ count: 0, error: null });
 		mockGetUser.mockResolvedValue({
 			data: { user: { id: "test-user-id" } },
 			error: null,
 		});
-	};
-
-	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
-	};
-
-	it("returns 200 with free tier status for an authenticated free user", async () => {
-		mockAuthenticatedUser();
+		mockGetPendingOrder.mockResolvedValue(null);
+		mockToPublicOrder.mockReturnValue(order);
+		mockGetSepayBankConfig.mockReturnValue({
+			bankName: "VPB",
+			accountNumber: "0000000001",
+			accountHolder: "Preview",
+		});
 		mockGetUserEntitlement.mockResolvedValue(null);
 		mockIsPaid.mockReturnValue(false);
-		mockGetRoomLimit.mockReturnValue(5);
+		mockGetRoomLimit.mockReturnValue(10);
+	});
 
+	it("serves the billing status through GET", async () => {
+		const res = await GET();
+		const data = (await res.json()) as BillingStatus;
+
+		expect(res.status).toBe(200);
+		expect(data.isPaid).toBe(false);
+	});
+
+	it("returns Free status when there is no pending order", async () => {
 		const res = await getBillingStatus();
-		const data = await res.json();
+		const data = (await res.json()) as BillingStatus;
 
 		expect(res.status).toBe(200);
 		expect(data).toEqual({
 			tier: null,
 			isPaid: false,
-			roomLimit: 5,
+			roomLimit: 10,
 			roomCount: 0,
+			paidThrough: null,
+			pendingOrder: null,
 		});
+		expect(mockGetPendingOrder).toHaveBeenCalledOnce();
 	});
 
-	it("returns 200 with paid tier status for an authenticated paid user", async () => {
-		mockAuthenticatedUser();
+	it("returns active Plus with its paid-through date", async () => {
 		mockGetUserEntitlement.mockResolvedValue({
 			id: "ent-1",
-			tier: "lifetime",
-			status: "active",
+			userId: "test-user-id",
+			tier: "quarterly",
+			currentPeriodEnd: "2027-06-30T16:59:59.000Z",
 		});
 		mockIsPaid.mockReturnValue(true);
 		mockGetRoomLimit.mockReturnValue(null);
-
-		mockEq.mockResolvedValue({ count: 4, error: null });
+		mockCountEq.mockResolvedValue({ count: 4, error: null });
 
 		const res = await getBillingStatus();
-		const data = await res.json();
+		const data = (await res.json()) as BillingStatus;
 
 		expect(res.status).toBe(200);
 		expect(data).toEqual({
-			tier: "lifetime",
+			tier: "quarterly",
 			isPaid: true,
 			roomLimit: null,
 			roomCount: 4,
+			paidThrough: "2027-06-30T16:59:59.000Z",
+			pendingOrder: null,
 		});
 	});
 
-	it("returns 401 when the user is not authenticated", async () => {
-		mockUnauthenticated();
+	it("returns the pending order with a single read", async () => {
+		mockCountEq.mockResolvedValue({ count: 4, error: null });
+		mockGetPendingOrder.mockResolvedValue({
+			id: "order-1",
+			user_id: "test-user-id",
+			reference: "LUMOA1B2C3",
+			plan: "quarterly",
+			amount_vnd: 300_000,
+			status: "pending",
+		});
 
 		const res = await getBillingStatus();
-		const data = await res.json();
+		const data = (await res.json()) as BillingStatus;
+
+		expect(res.status).toBe(200);
+		expect(mockGetPendingOrder).toHaveBeenCalledOnce();
+		expect(mockToPublicOrder).toHaveBeenCalledOnce();
+		expect(mockToPublicOrder).toHaveBeenCalledWith(
+			expect.objectContaining({ reference: "LUMOA1B2C3" }),
+			{
+				bankName: "VPB",
+				accountNumber: "0000000001",
+				accountHolder: "Preview",
+			},
+		);
+		expect(data.pendingOrder).toEqual(order);
+	});
+
+	it("returns 401 when not authenticated", async () => {
+		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+
+		const res = await getBillingStatus();
 
 		expect(res.status).toBe(401);
-		expect(data.error).toBe("Unauthorized");
 	});
 
 	it("returns 500 when the room count query fails", async () => {
-		mockAuthenticatedUser();
-		mockGetUserEntitlement.mockResolvedValue(null);
-		mockEq.mockResolvedValue({ count: null, error: { message: "boom" } });
+		const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		mockCountEq.mockResolvedValue({ count: null, error: { message: "boom" } });
 
 		const res = await getBillingStatus();
-		const data = await res.json();
 
 		expect(res.status).toBe(500);
-		expect(data.error).toBe("Internal Server Error");
+		expect(await res.json()).toEqual({ error: "Internal Server Error" });
+		consoleSpy.mockRestore();
 	});
 });

@@ -23,82 +23,31 @@ describe("isPaid", () => {
 		expect(isPaid(null)).toBe(false);
 	});
 
-	it("returns true for an active lifetime entitlement", () => {
-		expect(isPaid(entitlement({ tier: "lifetime", status: "active" }))).toBe(
-			true,
-		);
+	it("returns true for an active subscription within its paid period", () => {
+		const future = new Date(Date.now() + 86_400_000).toISOString();
+		expect(isPaid(entitlement({ currentPeriodEnd: future }))).toBe(true);
 	});
 
-	it("returns false for a revoked lifetime entitlement", () => {
-		expect(isPaid(entitlement({ tier: "lifetime", status: "revoked" }))).toBe(
-			false,
-		);
-	});
-
-	it("returns true for an active subscription within its billing period", () => {
+	it("returns true for a yearly subscription within its paid period", () => {
 		const future = new Date(Date.now() + 86_400_000).toISOString();
 		expect(
-			isPaid(
-				entitlement({
-					tier: "monthly",
-					status: "active",
-					currentPeriodEnd: future,
-				}),
-			),
+			isPaid(entitlement({ tier: "yearly", currentPeriodEnd: future })),
 		).toBe(true);
 	});
 
-	it("returns true for a canceled subscription still within its paid period", () => {
-		const future = new Date(Date.now() + 86_400_000).toISOString();
-		expect(
-			isPaid(
-				entitlement({
-					tier: "yearly",
-					status: "canceled",
-					currentPeriodEnd: future,
-				}),
-			),
-		).toBe(true);
-	});
-
-	it("returns false for a subscription past its billing period", () => {
+	it("returns false for a subscription past its paid period", () => {
 		const past = new Date(Date.now() - 86_400_000).toISOString();
-		expect(
-			isPaid(
-				entitlement({
-					tier: "monthly",
-					status: "active",
-					currentPeriodEnd: past,
-				}),
-			),
-		).toBe(false);
-	});
-
-	it("returns false for a revoked subscription regardless of period", () => {
-		const future = new Date(Date.now() + 86_400_000).toISOString();
-		expect(
-			isPaid(
-				entitlement({
-					tier: "monthly",
-					status: "revoked",
-					currentPeriodEnd: future,
-				}),
-			),
-		).toBe(false);
+		expect(isPaid(entitlement({ currentPeriodEnd: past }))).toBe(false);
 	});
 
 	it("returns false when a subscription has no period end", () => {
-		expect(isPaid(entitlement({ tier: "monthly", status: "active" }))).toBe(
-			false,
-		);
+		expect(isPaid(entitlement({ currentPeriodEnd: null }))).toBe(false);
 	});
 });
 
 describe("getRoomLimit", () => {
 	it("returns null (unlimited) for a paid entitlement", () => {
-		expect(
-			getRoomLimit(entitlement({ tier: "lifetime", status: "active" })),
-		).toBeNull();
+		expect(getRoomLimit(entitlement())).toBeNull();
 	});
 
 	it("returns the free room limit for a free user", () => {
@@ -107,15 +56,9 @@ describe("getRoomLimit", () => {
 
 	it("returns the free room limit for a lapsed subscription", () => {
 		const past = new Date(Date.now() - 86_400_000).toISOString();
-		expect(
-			getRoomLimit(
-				entitlement({
-					tier: "monthly",
-					status: "active",
-					currentPeriodEnd: past,
-				}),
-			),
-		).toBe(FREE_ROOM_LIMIT);
+		expect(getRoomLimit(entitlement({ currentPeriodEnd: past }))).toBe(
+			FREE_ROOM_LIMIT,
+		);
 	});
 });
 
@@ -135,10 +78,11 @@ describe("getUserEntitlement", () => {
 		expect(mockEq).toHaveBeenCalledWith("user_id", "user-1");
 	});
 
-	it("returns null when the query errors", async () => {
+	it("throws when the query errors", async () => {
 		mockMaybeSingle.mockResolvedValue({ data: null, error: new Error("boom") });
-		const result = await getUserEntitlement("user-1", mockSupabase);
-		expect(result).toBeNull();
+		await expect(getUserEntitlement("user-1", mockSupabase)).rejects.toThrow(
+			"boom",
+		);
 	});
 
 	it("maps the row to camelCase", async () => {
@@ -146,10 +90,8 @@ describe("getUserEntitlement", () => {
 			data: {
 				id: "ent-1",
 				user_id: "user-1",
-				polar_customer_id: "cust-1",
-				tier: "lifetime",
-				status: "active",
-				current_period_end: null,
+				tier: "quarterly",
+				current_period_end: "2030-01-01T00:00:00.000Z",
 			},
 			error: null,
 		});
@@ -157,10 +99,8 @@ describe("getUserEntitlement", () => {
 		expect(result).toEqual({
 			id: "ent-1",
 			userId: "user-1",
-			polarCustomerId: "cust-1",
-			tier: "lifetime",
-			status: "active",
-			currentPeriodEnd: null,
+			tier: "quarterly",
+			currentPeriodEnd: "2030-01-01T00:00:00.000Z",
 		});
 	});
 });
@@ -187,10 +127,13 @@ describe("isRoomPaymentLocked", () => {
 	});
 
 	it("never locks a paid user, nor reads their rooms", async () => {
-		const paid = entitlement({ tier: "lifetime", status: "active" });
-
 		await expect(
-			isRoomPaymentLocked(paid, "user-1", firstLockedRoom, mockSupabase),
+			isRoomPaymentLocked(
+				entitlement(),
+				"user-1",
+				firstLockedRoom,
+				mockSupabase,
+			),
 		).resolves.toBe(false);
 		expect(mockFrom).not.toHaveBeenCalled();
 	});
@@ -225,10 +168,8 @@ function entitlement(
 	return {
 		id: "ent-1",
 		userId: "user-1",
-		polarCustomerId: null,
-		tier: "monthly",
-		status: "active",
-		currentPeriodEnd: null,
+		tier: "quarterly",
+		currentPeriodEnd: new Date(Date.now() + 86_400_000).toISOString(),
 		...overrides,
 	};
 }

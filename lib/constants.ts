@@ -7,9 +7,18 @@ export const DATABASE_TABLES = {
 	PROPERTY_SERVICES: "property_services",
 	ROOM_SERVICE_OVERRIDES: "room_service_overrides",
 	USER_ENTITLEMENTS: "user_entitlements",
+	ORDERS: "orders",
+	PAYMENT_EVENTS: "payment_events",
 };
 
 export const FREE_ROOM_LIMIT = 10;
+
+export const PREPAID_PLANS = {
+	quarterly: { amountVnd: 300_000, months: 3 },
+	yearly: { amountVnd: 1_000_000, months: 12 },
+} as const;
+
+export type PrepaidPlan = keyof typeof PREPAID_PLANS;
 
 export const MAX_BULK_ROOM_COUNT = 10;
 
