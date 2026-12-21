@@ -102,9 +102,7 @@ function findPreviousReading(
 }
 
 type ReadingUpdate =
-	| { action: "keep" }
-	| { action: "clear" }
-	| { action: "set"; reading: number };
+	{ action: "keep" } | { action: "clear" } | { action: "set"; reading: number };
 
 function resolveReadingUpdate(
 	charge: ServiceCharge,
