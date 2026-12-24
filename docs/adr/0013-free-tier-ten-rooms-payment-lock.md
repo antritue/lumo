@@ -47,7 +47,7 @@ Local/offline (unauthenticated) use is unaffected, like the room cap.
   records); the lock depends on room creation order, so deleting an older
   room can unlock a later one.
 - Follow-ups: if the cap changes again, supersede this ADR and update pricing
-  copy, `docs/product.md`, `docs/polar-payments.md`, and `docs/openapi.yaml`.
+  copy, `docs/product.md`, `docs/sepay-payments.md`, and `docs/openapi.yaml`.
 
 ---
 

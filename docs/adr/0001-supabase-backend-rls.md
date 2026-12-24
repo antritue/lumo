@@ -19,7 +19,7 @@ Supabase is the only backend: Postgres for all tables (`properties`,
 `room_service_overrides`, `user_entitlements`), Supabase Auth for sessions,
 and Row-Level Security scoping every table to its owner. `user_entitlements`
 is select-only for owners; writes go through the service-role client from
-Polar webhooks.
+billing webhooks (SePay since ADR-0014).
 
 ## Alternatives considered
 

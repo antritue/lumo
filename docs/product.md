@@ -107,9 +107,9 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 ### Billing & Plans
 
-- **Polar payments** — Checkout for all three paid tiers plus a customer portal (manage/cancel/invoices), powered by Polar as Merchant of Record.
-- **Room-cap gating** — Free = up to 10 rooms; any paid tier unlocks unlimited rooms. The cap is server-enforced (403); at the limit, the "+" button opens an upgrade dialog instead of the add-room dialog. Rooms past the first 10 (reachable after a downgrade) keep their history but accept no new payment records.
-- **Entitlements** — `user_entitlements` is the source of truth, updated by Polar webhooks. A lifetime purchase auto-cancels active subscriptions; rooms are never deleted on cancel or downgrade.
+- **SePay bank-transfer payments** — Free plus two prepaid Plus options: **300,000 VND for 3 months** and **1,000,000 VND for 12 months**. Upgrade, Renew, or Resume payment in Settings opens the checkout dialog straight on the VietQR screen with the exact amount, transfer memo, bank and account number; the customer can switch between 3 and 12 months above the QR (the order and QR update in place, the memo stays the same) and cancel the pending order. A payment confirmed by the SePay webhook flips the dialog to Payment confirmed through a Supabase Realtime update. There is no monthly or lifetime plan and no automatic renewal.
+- **Room-cap gating** — Free = up to 10 rooms; Plus unlocks unlimited rooms and properties. The cap is server-enforced (403); at the limit, the "+" button opens the prepaid checkout dialog instead of the add-room dialog. Rooms past the first 10 (reachable after Plus expires) keep their history but accept no new payment records.
+- **Entitlements** — `user_entitlements` holds the paid-through date and plan term, updated by verified SePay transactions via the service-role client. Plus is active while `current_period_end > now()`. Rooms are never deleted when Plus ends; the account returns to Free.
 
 ### Internationalization
 
@@ -122,7 +122,7 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 ### Settings & Feedback
 
-- **Settings** — Billing card (current plan, room usage, upgrade / manage subscription / buy lifetime) and account deletion with FK-safe data cleanup.
+- **Settings** — Billing card (current plan, room usage, paid-through date, Upgrade / Renew / Resume payment) and account deletion with FK-safe data cleanup.
 - **Feedback** — Feedback page (bug / feature / other) sent via email (Resend).
 
 ### Cross-Cutting
@@ -133,19 +133,17 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 ---
 
-## 6. Free vs Paid Thinking (Pending Validation)
+## 6. Free vs Plus Thinking
 
-> [!NOTE]
-> Working hypothesis based on early survey data (4 responses, Jan 2026). Subject to change with more validation.
-
-Four tiers, gated by room count:
+Two plans, gated by room count:
 
 - **Free** — Up to 10 rooms. All core features, no time limit, no card required.
-- **Monthly** — $5/month, unlimited rooms, cancel anytime.
-- **Yearly** — $48/year (only $4/mo), unlimited rooms.
-- **Lifetime** — $79 one-time, unlimited rooms, yours forever.
+- **Plus quarterly** — 300,000 VND for 3 months, unlimited rooms and properties.
+- **Plus yearly** — 1,000,000 VND for 12 months, unlimited rooms and properties; saves 200,000 VND a year against quarterly payments.
 
-**Goal:** Free tier proves value; paid tier unlocks clarity at scale. The free cap ends at 10 rooms — enough to show the value clearly, while paid covers landlords scaling across multiple properties.
+There is no monthly or lifetime plan. Plus is prepaid and renewed manually; there is no automatic recurring billing.
+
+**Goal:** Free proves value; Plus unlocks clarity at scale. The free cap ends at 10 rooms — enough to show the value clearly, while Plus covers landlords scaling across multiple properties.
 
 **Why room count:** it's the natural upgrade moment (you feel the pain before hitting the limit) and it aligns with user value (more rooms = more uncertainty = more value from Lumo). No feature gating preserves simplicity.
 
@@ -158,17 +156,17 @@ Four tiers, gated by room count:
 ### Payment Model
 
 - **Free tier**: up to 10 rooms, no card required
-- **Paid tiers**: $5/month, $48/year, or $79 one-time — each unlocks unlimited rooms
-- Processed by Polar (checkout, webhooks, customer portal)
+- **Plus**: 300,000 VND / 3 months or 1,000,000 VND / 12 months — unlimited rooms and properties
+- Processed by **SePay** as bank-transfer and transaction infrastructure, not as Merchant of Record (see `docs/sepay-payments.md`)
 
 ### Upgrade Trigger
 
-- Happens when user tries to create the 11th room (server-enforced with a 403). Rooms kept after a downgrade stay visible, but rooms past the first 10 can't take new payment records.
-- The "+" button opens a calm upgrade dialog instead of the add-room dialog
-- Clear value statement: "Upgrade for unlimited rooms"
-- Existing rooms are never deleted on downgrade or cancellation
+- Happens when user tries to create the 11th room (server-enforced with a 403). Rooms kept after Plus ends stay visible, but rooms past the first 10 can't take new payment records.
+- The "+" button opens the prepaid checkout dialog instead of the add-room dialog
+- The dialog opens straight on the VietQR screen for 3 months; choosing 12 months above the QR updates the order and QR in place with the same memo
+- Existing rooms are never deleted when Plus ends or payment lapses
 
-All pricing and thresholds are working hypotheses until validated by real usage. The implemented marketing page shows the four tiers above and checkout works end-to-end.
+The implemented marketing page shows the Free + Plus prepaid pricing above and the payment UI is wired to the SePay checkout flow.
 
 ---
 
@@ -182,6 +180,7 @@ All pricing and thresholds are working hypotheses until validated by real usage.
 | State         | Zustand with devtools                       |
 | Validation    | Zod                                         |
 | Database/Auth | Supabase (Postgres + Google OAuth)          |
+| Payments      | SePay (VietQR bank transfer + webhook)      |
 | i18n          | next-intl                                   |
 | Email         | Resend                                      |
 | Video         | Remotion                                    |
@@ -203,10 +202,11 @@ All pricing and thresholds are working hypotheses until validated by real usage.
 
 ### DB Schema
 
-`properties`, `rooms`, `tenants`, `rent_payments`, `rent_payment_charges`, `property_services`, `room_service_overrides`, `user_entitlements`
+`properties`, `rooms`, `tenants`, `rent_payments`, `rent_payment_charges`, `property_services`, `room_service_overrides`, `user_entitlements`, `orders`, `payment_events`
 
-All tables have RLS scoping access to the owner; `user_entitlements` allows select-only for the
-owner with writes performed via the service-role client (Polar webhooks).
+All tables have RLS scoping access to the owner; `user_entitlements` and `orders` allow select-only for the
+owner with writes performed via the service-role client (SePay webhook and signup/checkout APIs).
+`payment_events` is service-role only.
 
 ---
 

@@ -701,55 +701,91 @@ components:
       required:
         - message
 
+    BillingOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        plan:
+          type: string
+          enum: [quarterly, yearly]
+        amountVnd:
+          type: integer
+        qrUrl:
+          type: string
+          format: uri
+          description: VietQR image URL for the order amount and memo.
+        bankName:
+          type: string
+        accountNumber:
+          type: string
+        accountHolder:
+          type: ["string", "null"]
+        memo:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - plan
+        - amountVnd
+        - qrUrl
+        - bankName
+        - accountNumber
+        - accountHolder
+        - memo
+        - createdAt
+
     BillingStatus:
       type: object
       properties:
         tier:
           type: ["string", "null"]
-          enum: [monthly, yearly, lifetime, null]
-          description: The user's paid tier, or null on the free plan.
+          enum: [quarterly, yearly, null]
+          description: The user's current Plus term, or null on the free plan.
         isPaid:
           type: boolean
         roomLimit:
           type: ["integer", "null"]
-          description: Max rooms on the free plan (5), or null when paid (unlimited).
+          description: Max rooms on the free plan (10), or null when Plus is active.
         roomCount:
           type: integer
           description: Total rooms across all properties.
+        paidThrough:
+          type: ["string", "null"]
+          format: date-time
+          description: End of the current Plus period, or null when there is none.
+        pendingOrder:
+          description: Pending order with its QR, or null when there is none.
+          oneOf:
+            - $ref: "#/components/schemas/BillingOrder"
+            - type: "null"
       required:
         - tier
         - isPaid
         - roomLimit
         - roomCount
+        - paidThrough
+        - pendingOrder
 
     CheckoutInput:
       type: object
       properties:
-        tier:
+        plan:
           type: string
-          enum: [monthly, yearly, lifetime]
+          enum: [quarterly, yearly]
       required:
-        - tier
+        - plan
 
     CheckoutResponse:
       type: object
       properties:
-        url:
-          type: string
-          format: uri
-          description: Polar checkout URL to redirect the buyer to.
+        order:
+          $ref: "#/components/schemas/BillingOrder"
       required:
-        - url
-
-    PortalResponse:
-      type: object
-      properties:
-        url:
-          type: string
-          format: uri
-          description: Polar customer portal URL to redirect the user to.
-      required:
-        - url
+        - order
 
     CronPingResponse:
       type: object
@@ -1918,7 +1954,7 @@ paths:
   /api/billing/status:
     get:
       summary: Get billing status
-      description: Returns the authenticated user's plan tier, paid status, room limit, and current room count.
+      description: Returns the authenticated user's plan, paid-through date, room usage, and pending order.
       operationId: getBillingStatus
       tags:
         - Billing
@@ -1936,8 +1972,8 @@ paths:
 
   /api/billing/checkout:
     post:
-      summary: Create Polar checkout
-      description: Creates a Polar checkout session for the given tier and returns its purchase URL.
+      summary: Create, reuse, or re-term a prepaid order
+      description: Creates or reuses the pending order, updating its plan and amount in place while keeping the same reference and memo.
       operationId: createBillingCheckout
       tags:
         - Billing
@@ -1948,10 +1984,10 @@ paths:
             schema:
               $ref: "#/components/schemas/CheckoutInput"
             example:
-              tier: monthly
+              plan: quarterly
       responses:
         "200":
-          description: Checkout URL
+          description: Pending order with QR
           content:
             application/json:
               schema:
@@ -1962,37 +1998,38 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalServerError"
-
-  /api/billing/portal:
-    get:
-      summary: Open customer portal
-      description: Returns the Polar customer portal URL to manage an existing subscription.
-      operationId: openBillingPortal
+    delete:
+      summary: Cancel the pending prepaid order
+      description: Marks the authenticated user's current pending order as cancelled. Paid orders are untouched.
+      operationId: cancelBillingCheckout
       tags:
         - Billing
       responses:
         "200":
-          description: Customer portal URL
+          description: Request accepted, whether or not a pending order existed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PortalResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                type: object
+                properties:
+                  cancelled:
+                    type: boolean
+                    description: True when a pending order was cancelled; false when there was none to cancel.
+                required:
+                  - cancelled
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /api/polar/webhook:
+  /api/sepay/webhook:
     post:
-      summary: Polar webhook
-      description: Receives Polar webhook events (orders, subscriptions) and upserts the user's entitlement.
-      operationId: polarWebhook
+      summary: SePay webhook
+      description: Verifies the HMAC signature and timestamp on the raw body, matches the payment code and exact amount, and activates Plus once.
+      operationId: sepayWebhook
       tags:
         - Billing
+      security: []
       requestBody:
         required: true
         content:
@@ -2001,16 +2038,18 @@ paths:
               type: object
       responses:
         "200":
-          description: Webhook received
+          description: Payment verdict. success true only when the transfer paid the order.
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  received:
+                  success:
                     type: boolean
         "400":
-          description: Invalid signature or payload
+          description: Invalid JSON or payload
+        "401":
+          description: Invalid, stale, or unconfigured signature
         "500":
           $ref: "#/components/responses/InternalServerError"
 
