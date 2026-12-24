@@ -15,13 +15,14 @@ export interface BillingOrder {
 	createdAt: string;
 }
 
-export type TransferStatus = "waiting" | "checking" | "failed" | "confirmed";
-
-export interface BillingStatus {
+export interface BillingSummary {
 	tier: PrepaidPlan | null;
 	isPaid: boolean;
 	roomLimit: number | null;
 	roomCount: number;
 	paidThrough: string | null;
+}
+
+export interface BillingStatus extends BillingSummary {
 	pendingOrder: BillingOrder | null;
 }

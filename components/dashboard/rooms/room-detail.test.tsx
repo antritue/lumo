@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useBillingStore } from "@/components/dashboard/billing/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { renderWithProviders } from "@/test/render";
 import { RoomDetail } from "./room-detail";
@@ -16,6 +17,19 @@ Object.defineProperty(global, "crypto", {
 	value: { randomUUID: () => "test-uuid" },
 });
 
+const mockBillingOrder = {
+	id: "order-1",
+	plan: "quarterly" as const,
+	amountVnd: 300_000,
+	qrUrl:
+		"https://vietqr.app/img?acc=0000000001&bank=VPB&amount=300000&des=LUMOA1B2C3",
+	bankName: "VPB",
+	accountNumber: "0000000001",
+	accountHolder: "Preview",
+	memo: "LUMOA1B2C3",
+	createdAt: "2026-12-12T00:00:00.000Z",
+};
+
 describe("RoomDetail", () => {
 	const mockRoom: Room = {
 		id: "room-1",
@@ -26,6 +40,17 @@ describe("RoomDetail", () => {
 	};
 
 	beforeEach(() => {
+		useBillingStore.setState({
+			status: {
+				tier: null,
+				isPaid: false,
+				roomLimit: 10,
+				roomCount: 0,
+				paidThrough: null,
+			},
+			pendingOrder: mockBillingOrder,
+			billingStatus: "loaded",
+		});
 		useRoomsStore.setState({ rooms: [mockRoom] });
 		useTenantsStore.setState({
 			tenants: [
@@ -162,7 +187,7 @@ describe("RoomDetail", () => {
 			await user.click(screen.getByRole("button", { name: /see plans/i }));
 
 			expect(
-				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
+				screen.getByRole("heading", { name: /scan with vietqr/i }),
 			).toBeInTheDocument();
 			expect(screen.queryByText(/payment period/i)).not.toBeInTheDocument();
 		});

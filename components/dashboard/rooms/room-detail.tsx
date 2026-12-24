@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { UpgradeDialog } from "@/components/dashboard/billing/upgrade-dialog";
+import { PrepaidBillingDialog } from "@/components/dashboard/billing/prepaid-billing-dialog";
 import { DeleteRentPaymentDialog } from "@/components/dashboard/rent-payments/delete-rent-payment-dialog";
 import type { PaymentStatus } from "@/components/dashboard/rent-payments/types";
 import { UpsertRentPaymentDialog } from "@/components/dashboard/rent-payments/upsert-rent-payment-dialog";
@@ -217,7 +217,7 @@ export function RoomDetail({ room }: RoomDetailProps) {
 				onDelete={handleConfirmDeleteRoom}
 			/>
 
-			<UpgradeDialog
+			<PrepaidBillingDialog
 				open={dialog?.type === "upgradePlan"}
 				onOpenChange={closeDialog}
 			/>

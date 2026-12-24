@@ -20,6 +20,8 @@ export const PREPAID_PLANS = {
 
 export type PrepaidPlan = keyof typeof PREPAID_PLANS;
 
+export const PREPAID_PLAN_IDS = Object.keys(PREPAID_PLANS) as PrepaidPlan[];
+
 export const MAX_BULK_ROOM_COUNT = 10;
 
 export const CURRENCY_CODE = "VND";
@@ -30,3 +32,8 @@ export const locales = ["en", "vi"] as const;
 export const defaultLocale = "en" as const;
 
 export type Locale = (typeof locales)[number];
+
+export const YEARLY_SAVINGS_VND =
+	(PREPAID_PLANS.yearly.months / PREPAID_PLANS.quarterly.months) *
+		PREPAID_PLANS.quarterly.amountVnd -
+	PREPAID_PLANS.yearly.amountVnd;

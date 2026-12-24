@@ -43,81 +43,103 @@
 			}
 		]
 	},
-	"pricing": {
-		"title": "Bảng giá đơn giản, minh bạch",
+	"prepaidBilling": {
+		"title": "Bảng giá đơn giản cho nhà trọ của bạn",
 		"subtitle": "Bắt đầu miễn phí với tối đa 10 phòng. Nâng cấp khi bạn cần thêm",
-		"buyError": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại",
-		"taxNote": "Giá chưa bao gồm thuế. Thuế sẽ được tính theo khu vực của bạn và cộng vào lúc thanh toán",
-		"tiers": {
-			"free": {
-				"name": "Miễn phí",
-				"description": "Không cần đăng ký",
-				"price": "0$",
-				"period": "mãi mãi",
-				"features": [
-					"Tối đa 10 phòng",
-					"Tất cả tính năng chính",
-					"Không cần thẻ"
-				],
-				"cta": "Bắt đầu miễn phí"
+		"free": "Miễn phí",
+		"freeIntro": "Để quản lý gọn các phòng của bạn",
+		"freePeriod": "không cần thẻ",
+		"roomCap": "Tối đa {limit} phòng",
+		"freeFeatures": {
+			"rooms": "Theo dõi tiền thuê từng phòng",
+			"tenants": "Danh bạ khách thuê và gán phòng",
+			"charges": "Phí dịch vụ, tính cố định hoặc theo chỉ số"
+		},
+		"startFree": "Bắt đầu miễn phí",
+		"plus": "Plus",
+		"plusIntro": "Dành cho chủ trọ có nhiều phòng và nhiều khu nhà",
+		"unlimited": "Không giới hạn phòng và khu nhà",
+		"everythingFree": "Mọi tính năng của gói Miễn phí",
+		"term": {
+			"quarterly": "3 tháng",
+			"yearly": "12 tháng"
+		},
+		"period": "cho {months} tháng",
+		"yearSavings": "Tiết kiệm {amount} mỗi năm",
+		"choose": {
+			"quarterly": "Chọn gói 3 tháng",
+			"yearly": "Chọn gói 12 tháng"
+		},
+		"noAuto": "Không tự động gia hạn. Bạn chủ động gia hạn khi cần. Phòng và lịch sử của bạn vẫn được giữ nguyên",
+		"currentPlan": "Gói hiện tại",
+		"usage": "{count} trên {limit} phòng",
+		"usageUnlimited": "{count} phòng, không giới hạn",
+		"paidThrough": "Plus có hiệu lực đến",
+		"overLimit": "Phòng của bạn vẫn an toàn. Bạn vẫn đọc và sửa dữ liệu được, nhưng các phòng sau 10 phòng đầu cần Plus để thêm khoản thu tiền thuê mới",
+		"openOrder": "Bạn có đơn cần thanh toán: {amount}",
+		"plan": {
+			"resume": "Tiếp tục thanh toán",
+			"renew": "Gia hạn",
+			"upgrade": "Nâng cấp"
+		},
+		"settings": {
+			"title": "Gói",
+			"description": "Gói của bạn và giới hạn phòng",
+			"signedOutPrompt": "Đăng nhập để theo dõi phòng của bạn",
+			"signIn": "Đăng nhập"
+		},
+		"faqTitle": "Câu hỏi về thanh toán",
+		"faqSubtitle": "Cách thanh toán Plus hoạt động từ đầu đến cuối",
+		"faq": {
+			"transfer": {
+				"question": "Làm sao để thanh toán gói Plus?",
+				"answer": "Chọn 3 hoặc 12 tháng, sau đó quét mã VietQR bằng ứng dụng ngân hàng hoặc chuyển khoản vào tài khoản hiển thị. Số tiền và nội dung chuyển khoản đã được điền sẵn. Hãy giữ nguyên nội dung chuyển khoản để chúng tôi khớp được thanh toán của bạn"
 			},
-			"monthly": {
-				"name": "Hàng tháng",
-				"description": "Linh hoạt, hủy bất cứ lúc nào",
-				"price": "$5",
-				"period": "/tháng",
-				"features": [
-					"Không giới hạn phòng",
-					"Tất cả tính năng chính",
-					"Hủy bất cứ lúc nào"
-				],
-				"cta": "Dùng không giới hạn"
+			"activation": {
+				"question": "Khi nào gói Plus có hiệu lực?",
+				"answer": "Plus bắt đầu khi khoản chuyển của bạn đến và được xác minh. Thường chưa đến một phút. Mở Cài đặt để xem khi nào gói có hiệu lực"
 			},
-			"yearly": {
-				"name": "Hàng năm",
-				"description": "Chỉ $4/tháng",
-				"price": "$48",
-				"period": "/năm",
-				"badge": "Phổ biến nhất",
-				"features": [
-					"Không giới hạn phòng",
-					"Tất cả tính năng chính",
-					"Hủy bất cứ lúc nào"
-				],
-				"cta": "Dùng không giới hạn"
+			"renewal": {
+				"question": "Làm sao để gia hạn?",
+				"answer": "Mở Cài đặt → Gói và chọn Gia hạn. Nếu Plus vẫn còn hiệu lực, số tháng mới được cộng sau thời gian bạn đã trả. Nếu Plus đã kết thúc, thời gian mới bắt đầu từ ngày thanh toán đến. Không có gia hạn tự động"
 			},
-			"lifetime": {
-				"name": "Trọn đời",
-				"description": "Dành cho người dùng sớm",
-				"price": "$79",
-				"period": "trả một lần",
-				"badge": "Đáng giá nhất",
-				"features": [
-					"Không giới hạn phòng",
-					"Tất cả tính năng chính",
-					"Dùng mãi mãi"
-				],
-				"cta": "Dùng không giới hạn"
+			"expiry": {
+				"question": "Khi gói Plus kết thúc thì sao?",
+				"answer": "Tài khoản trở về gói Miễn phí với tối đa 10 phòng. Phòng, lịch sử thanh toán và các dữ liệu khác vẫn được giữ. Bạn vẫn đọc và sửa mọi thứ; các phòng sau 10 phòng đầu không thể thêm khoản thu tiền thuê mới cho đến khi bạn nâng cấp lại"
+			}
+		},
+		"checkout": {
+			"chooseTerm": "Chọn thời hạn bạn muốn dùng Plus",
+			"transferTitle": "Quét mã VietQR",
+			"transferIntro": "Quét mã hoặc chuyển khoản vào tài khoản bên dưới. Màn hình này tự cập nhật khi thanh toán đến",
+			"preparingQr": "Đang tạo mã QR…",
+			"updatingQr": "Đang cập nhật mã QR…",
+			"choosePlanPrompt": "Chọn 3 hoặc 12 tháng để hiển thị mã QR",
+			"amount": "Số tiền",
+			"memo": "Nội dung chuyển khoản",
+			"bank": "Ngân hàng",
+			"accountNumber": "Số tài khoản",
+			"accountHolder": "Chủ tài khoản",
+			"copy": "Sao chép {field}",
+			"copied": "Đã sao chép",
+			"confirmedTitle": "Đã xác nhận thanh toán",
+			"confirmedBody": "Gói Plus của bạn đã có hiệu lực. Bạn có thể đóng cửa sổ này",
+			"close": "Đóng",
+			"qrAlt": "Mã VietQR cho đơn này",
+			"changePlanHelp": "Đổi thời hạn sẽ thay mã QR, không thay nội dung chuyển khoản. Giữ nguyên nội dung này để khớp thanh toán của bạn",
+			"cancelOrder": "Hủy thanh toán",
+			"confirmedBodyWithDate": "Gói Plus của bạn có hiệu lực đến {date}. Bạn có thể đóng cửa sổ này",
+			"errors": {
+				"start": {
+					"title": "Không thể bắt đầu thanh toán",
+					"description": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại"
+				},
+				"cancel": {
+					"title": "Không thể hủy thanh toán",
+					"description": "Đã xảy ra lỗi khi hủy đơn này. Vui lòng thử lại"
+				}
 			}
 		}
-	},
-	"faq": {
-		"title": "Câu hỏi thường gặp",
-		"subtitle": "Những điều bạn cần biết về gói và thanh toán",
-		"items": [
-			{
-				"question": "Tôi đang dùng gói trả phí. Nếu tôi mua gói Trọn đời thì sao?",
-				"answer": "Gói Trọn đời sẽ có hiệu lực ngay và thay thế gói hiện tại. Nếu bạn đang trả phí, gói đó sẽ được tự động hủy để bạn không bị tính phí hai lần. Bạn chỉ trả một lần $79 và không phát sinh thêm bất kỳ khoản phí nào. Trả một lần là dùng mãi mãi, không giới hạn số phòng."
-			},
-			{
-				"question": "Tôi có thể đổi giữa gói Hàng tháng và Hàng năm không? Tôi có bị tính đủ giá mới ngay không?",
-				"answer": "Có. Bạn có thể đổi bất cứ lúc nào trong mục Quản lý thanh toán ở cài đặt. Đổi từ gói Hàng tháng sang gói Hàng năm, số tiền còn lại của tháng hiện tại sẽ được trừ vào gói mới, nên bạn chỉ trả phần chênh lệch chứ không phải toàn bộ giá cả năm. Đổi từ gói Hàng năm sang gói Hàng tháng thì ngược lại: số tiền còn lại của gói năm sẽ được giữ làm tín dụng và trừ dần vào các kỳ thanh toán hàng tháng tiếp theo."
-			},
-			{
-				"question": "Tôi có thể hủy bất cứ lúc nào không? Chuyện gì xảy ra với phòng của tôi?",
-				"answer": "Có. Bạn có thể hủy bất cứ lúc nào trong mục Quản lý thanh toán ở cài đặt. Bạn vẫn dùng đầy đủ đến hết kỳ thanh toán đã trả, và phòng của bạn không bao giờ bị xóa. Sau khi hết kỳ, tài khoản sẽ quay về gói miễn phí 10 phòng. Các phòng hiện có vẫn được giữ nguyên, nhưng bạn không thể tạo thêm phòng vượt giới hạn của gói miễn phí, và các phòng sau 10 phòng đầu tiên sẽ không thể thêm bản ghi thanh toán mới."
-			}
-		]
 	},
 	"problems": {
 		"title": "Chúng tôi thấu hiểu những khó khăn của bạn",
@@ -195,32 +217,47 @@
 				}
 			}
 		},
-		"billing": {
-			"upgradeTitle": "Nâng cấp để có số phòng không giới hạn",
-			"upgradeDescription": "Bạn đã đạt giới hạn của gói miễn phí. Chọn một gói để tiếp tục thêm phòng và bản ghi thanh toán",
-			"cancel": "Hủy",
-			"checkoutErrorTitle": "Thanh toán thất bại",
-			"checkoutErrorDescription": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại"
+		"overview": {
+			"listTitle": "Tổng quan",
+			"emptyTitle": "Chưa có phòng nào",
+			"emptySubtitle": "Thêm nhà và phòng để xem tổng quan thanh toán tại đây",
+			"cardCollected": "Đã thu",
+			"collectedSubtitle": "{paid}/{total} phòng đã đóng",
+			"cardPending": "Chờ thanh toán",
+			"pendingSubtitle": "{count} phòng chờ thanh toán",
+			"cardNotRecorded": "Chưa ghi nhận",
+			"notRecordedValue": "{count} phòng",
+			"notRecordedHint": "Thêm ghi nhận để xem đầy đủ dữ liệu",
+			"statusPaid": "Đã đóng",
+			"statusPending": "Chờ đóng",
+			"statusNotRecorded": "Chưa ghi nhận",
+			"roomCount": "{count} phòng",
+			"paidCount": "{paid}/{total} đã đóng",
+			"expandAria": "Mở rộng {name}",
+			"collapseAria": "Thu gọn {name}",
+			"collectedLabel": "đã thu"
 		},
-		"settingsBilling": {
-			"title": "Gói",
-			"planDescription": "Gói của bạn và giới hạn phòng",
-			"currentPlan": "Gói hiện tại",
-			"planFree": "Miễn phí",
-			"planMonthly": "Hàng tháng",
-			"planYearly": "Hàng năm",
-			"planLifetime": "Trọn đời",
-			"roomUsage": "Đã dùng {count} trên {limit} phòng",
-			"unlimitedRooms": "Số phòng không giới hạn",
-			"manageSubscription": "Quản lý đăng ký",
-			"buyLifetime": "Mua trọn đời",
-			"buyLifetimeDescription": "Mua một lần và dừng gói định kỳ của bạn",
-			"upgrade": "Nâng cấp",
-			"signedOutPrompt": "Đăng nhập để theo dõi phòng của bạn",
-			"signIn": "Đăng nhập",
-			"portalErrorTitle": "Không thể mở trang đăng ký",
-			"portalErrorDescription": "Không thể mở trang đăng ký của bạn. Vui lòng thử lại sau",
-			"loading": "Đang tải…"
+		"feedback": {
+			"listTitle": "Phản hồi",
+			"subtitle": "Chúng tôi luôn lắng nghe phản hồi của bạn và sẽ phản hồi bằng tiếng Việt hoặc tiếng Anh theo mong muốn của bạn",
+			"nameLabel": "Tên",
+			"namePlaceholder": "Để chúng tôi biết cách xưng hô với bạn",
+			"emailLabel": "Email",
+			"emailPlaceholder": "Để chúng tôi có thể trả lời bạn",
+			"emailInvalid": "Nhập địa chỉ email hợp lệ",
+			"typeLabel": "Loại",
+			"typeBug": "Báo lỗi",
+			"typeFeature": "Đề xuất tính năng",
+			"typeOther": "Khác",
+			"messageLabel": "Nội dung",
+			"messagePlaceholder": "Mô tả ý kiến của bạn...",
+			"submit": "Gửi phản hồi",
+			"submitting": "Đang gửi...",
+			"thankYouTitle": "Cảm ơn bạn!",
+			"thankYouMessage": "Cảm ơn bạn đã dành thời gian chia sẻ ý kiến. Chúng tôi rất trân trọng điều đó!",
+			"sendAnother": "Gửi phản hồi khác",
+			"errorTitle": "Gửi phản hồi thất bại",
+			"errorDescription": "Đã xảy ra lỗi. Vui lòng thử lại"
 		},
 		"properties": {
 			"emptyTitle": "Chưa có nhà",
@@ -296,7 +333,7 @@
 			"unitLabel": "Đơn vị",
 			"metered": "Tính theo chỉ số đồng hồ",
 			"meteredInfoLabel": "Hướng dẫn chỉ số đồng hồ",
-			"meteredTooltip": "Chỉ áp dụng cho dịch vụ theo số lượng. Mỗi kỳ, bạn nhập chỉ số đầu và chỉ số cuối, hệ thống sẽ tự tính lượng dùng và thành tiền. Chỉ số đầu được tự điền từ kỳ trước.",
+			"meteredTooltip": "Chỉ áp dụng cho dịch vụ theo số lượng. Mỗi kỳ, bạn nhập chỉ số đầu và chỉ số cuối, hệ thống sẽ tự tính lượng dùng và thành tiền. Chỉ số đầu được tự điền từ kỳ trước",
 			"errors": {
 				"create": {
 					"title": "Thêm dịch vụ thất bại",
@@ -386,7 +423,7 @@
 			},
 			"deleteDialog": {
 				"title": "Xóa người thuê?",
-				"message": "Xóa thông tin liên hệ của <strong>{name}</strong>? Không thể hoàn tác.",
+				"message": "Xóa thông tin liên hệ của <strong>{name}</strong>? Không thể hoàn tác",
 				"roomNote": "Phòng sẽ trống và các khoản thanh toán vẫn gắn với phòng",
 				"confirm": "Xóa người thuê",
 				"cancel": "Hủy"
@@ -493,16 +530,16 @@
 				},
 				"toggleStatus": {
 					"title": "Cập nhật trạng thái thất bại",
-					"description": "Có lỗi xảy ra khi thay đổi trạng thái thanh toán. Vui lòng thử lại."
+					"description": "Có lỗi xảy ra khi thay đổi trạng thái thanh toán. Vui lòng thử lại"
 				}
 			},
 			"statusToggleInfoLabel": "Hướng dẫn chuyển đổi trạng thái",
-			"statusToggleTooltip": "Nhấn vào trạng thái để chuyển đổi nhanh giữa <pending>Chưa thanh toán</pending> và <paid>Đã thanh toán</paid>.",
+			"statusToggleTooltip": "Nhấn vào trạng thái để chuyển đổi nhanh giữa <pending>Chưa thanh toán</pending> và <paid>Đã thanh toán</paid>",
 			"payerSnapshotInfoLabel": "Thông tin người thanh toán",
-			"payerSnapshotTooltip": "Thông tin người thanh toán được lưu lại khi tạo khoản thanh toán. Sau này nếu đổi người thuê, khoản này vẫn giữ nguyên người thanh toán ban đầu.",
+			"payerSnapshotTooltip": "Thông tin người thanh toán được lưu lại khi tạo khoản thanh toán. Sau này nếu đổi người thuê, khoản này vẫn giữ nguyên người thanh toán ban đầu",
 			"addButton": "Thêm thanh toán",
+			"lockedDescription": "Gói miễn phí chỉ ghi thanh toán cho {limit} phòng đầu tiên. Các tháng đã ghi vẫn sửa và đánh dấu đã thanh toán được, nhưng bạn không thêm được tháng mới và không đổi được tháng của khoản cũ",
 			"lockedTitle": "Chưa ghi được thanh toán cho phòng này",
-			"lockedDescription": "Gói miễn phí chỉ ghi thanh toán cho {limit} phòng đầu tiên. Các tháng đã ghi vẫn sửa và đánh dấu đã thanh toán được, nhưng bạn không thêm được tháng mới và không đổi được tháng của khoản cũ.",
 			"lockedUpgrade": "Xem các gói",
 			"listTitle": "Lịch sử thanh toán",
 			"emptyMessage": "Chưa có thanh toán",
@@ -542,48 +579,6 @@
 				},
 				"periodLockedNote": "Gói miễn phí không đổi được tháng đã ghi. Bạn vẫn sửa được số tiền hoặc đánh dấu đã thanh toán"
 			}
-		},
-		"overview": {
-			"listTitle": "Tổng quan",
-			"emptyTitle": "Chưa có phòng nào",
-			"emptySubtitle": "Thêm nhà và phòng để xem tổng quan thanh toán tại đây",
-			"cardCollected": "Đã thu",
-			"collectedSubtitle": "{paid}/{total} phòng đã đóng",
-			"cardPending": "Chờ thanh toán",
-			"pendingSubtitle": "{count} phòng chờ thanh toán",
-			"cardNotRecorded": "Chưa ghi nhận",
-			"notRecordedValue": "{count} phòng",
-			"notRecordedHint": "Thêm ghi nhận để xem đầy đủ dữ liệu",
-			"statusPaid": "Đã đóng",
-			"statusPending": "Chờ đóng",
-			"statusNotRecorded": "Chưa ghi nhận",
-			"roomCount": "{count} phòng",
-			"paidCount": "{paid}/{total} đã đóng",
-			"expandAria": "Mở rộng {name}",
-			"collapseAria": "Thu gọn {name}",
-			"collectedLabel": "đã thu"
-		},
-		"feedback": {
-			"listTitle": "Phản hồi",
-			"subtitle": "Chúng tôi luôn lắng nghe phản hồi của bạn và sẽ phản hồi bằng tiếng Việt hoặc tiếng Anh theo mong muốn của bạn",
-			"nameLabel": "Tên",
-			"namePlaceholder": "Để chúng tôi biết cách xưng hô với bạn",
-			"emailLabel": "Email",
-			"emailPlaceholder": "Để chúng tôi có thể trả lời bạn",
-			"emailInvalid": "Nhập địa chỉ email hợp lệ",
-			"typeLabel": "Loại",
-			"typeBug": "Báo lỗi",
-			"typeFeature": "Đề xuất tính năng",
-			"typeOther": "Khác",
-			"messageLabel": "Nội dung",
-			"messagePlaceholder": "Mô tả ý kiến của bạn...",
-			"submit": "Gửi phản hồi",
-			"submitting": "Đang gửi...",
-			"thankYouTitle": "Cảm ơn bạn!",
-			"thankYouMessage": "Cảm ơn bạn đã dành thời gian chia sẻ ý kiến. Chúng tôi rất trân trọng điều đó!",
-			"sendAnother": "Gửi phản hồi khác",
-			"errorTitle": "Gửi phản hồi thất bại",
-			"errorDescription": "Đã xảy ra lỗi. Vui lòng thử lại"
 		}
 	}
 }

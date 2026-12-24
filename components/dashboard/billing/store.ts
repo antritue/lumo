@@ -2,110 +2,170 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { apiRequest } from "@/lib/api/http";
+import type { PrepaidPlan } from "@/lib/constants";
+import type {
+	BillingOrder,
+	BillingStatus,
+	BillingSummary,
+} from "@/lib/sepay/types";
 import type { LoadStatus } from "@/lib/store/request-state";
-import type { BillingStatus, BillingTier } from "./types";
+
+const STATUS_ENDPOINT = "/api/billing/status";
+const CHECKOUT_ENDPOINT = "/api/billing/checkout";
+
+interface PaymentConfirmation {
+	paidThrough: string | null;
+}
 
 interface BillingState {
-	status: BillingStatus | null;
+	status: BillingSummary | null;
+	pendingOrder: BillingOrder | null;
 	billingStatus: LoadStatus;
-	isCheckoutLoading: boolean;
-	isPortalLoading: boolean;
+	paymentConfirmation: PaymentConfirmation | null;
 
 	fetchStatus: () => Promise<void>;
-	startCheckout: (tier: BillingTier) => Promise<string>;
-	startPortal: () => Promise<string>;
+	refreshStatus: () => Promise<void>;
+	startCheckout: (plan: PrepaidPlan) => Promise<BillingOrder>;
+	cancelPendingOrder: () => Promise<void>;
+	acknowledgePaymentConfirmation: () => void;
 	clearStore: () => void;
 }
 
 const initialState = {
 	status: null,
+	pendingOrder: null,
 	billingStatus: "idle" as LoadStatus,
-	isCheckoutLoading: false,
-	isPortalLoading: false,
+	paymentConfirmation: null,
 };
+
+function confirmationForTransition(
+	previousStatus: BillingSummary | null,
+	nextStatus: BillingSummary,
+	hadPendingOrder: boolean,
+	hasPendingOrder: boolean,
+): PaymentConfirmation | null {
+	if (!hadPendingOrder || hasPendingOrder || !nextStatus.isPaid) {
+		return null;
+	}
+
+	if (
+		previousStatus?.isPaid &&
+		previousStatus.paidThrough === nextStatus.paidThrough
+	) {
+		return null;
+	}
+
+	return { paidThrough: nextStatus.paidThrough };
+}
 
 export const useBillingStore = create<BillingState>()(
 	devtools(
-		(set, get) => ({
-			...initialState,
-
-			fetchStatus: async () => {
-				const user = useAuthStore.getState().user;
-				if (!user) return;
-
+		(set, get) => {
+			const loadStatus = async (showLoading: boolean) => {
+				if (!useAuthStore.getState().user) return;
 				if (get().billingStatus === "loading") return;
 
-				set({ billingStatus: "loading" });
+				const pendingOrderAtStart = get().pendingOrder;
+				if (showLoading) {
+					set({ billingStatus: "loading" });
+				}
 
 				try {
-					const data = await apiRequest<BillingStatus>("/api/billing/status", {
+					const data = await apiRequest<BillingStatus>(STATUS_ENDPOINT, {
 						method: "GET",
 						credentials: "include",
 						errorMessage: "Failed to fetch billing status",
 					});
 
-					set({ status: data, billingStatus: "loaded" });
+					const { pendingOrder: fetchedPendingOrder, ...nextStatus } = data;
+					set((state) => {
+						// Keep a pending order changed locally while this request was in flight.
+						const pendingOrderUnchanged =
+							state.pendingOrder === pendingOrderAtStart;
+						const confirmation = pendingOrderUnchanged
+							? confirmationForTransition(
+									state.status,
+									nextStatus,
+									pendingOrderAtStart !== null,
+									fetchedPendingOrder !== null,
+								)
+							: null;
+
+						return {
+							status: nextStatus,
+							pendingOrder: pendingOrderUnchanged
+								? fetchedPendingOrder
+								: state.pendingOrder,
+							paymentConfirmation: confirmation ?? state.paymentConfirmation,
+							billingStatus: "loaded",
+						};
+					});
 				} catch (error) {
-					console.error("Failed to fetch billing status:", error);
-					set({ billingStatus: "failed" });
-					throw error;
+					console.error("Failed to update billing status:", error);
+					if (get().billingStatus === "loading") {
+						set({ billingStatus: "failed" });
+					}
 				}
-			},
+			};
 
-			startCheckout: async (tier) => {
-				const user = useAuthStore.getState().user;
-				if (!user) return "";
+			return {
+				...initialState,
 
-				set({ isCheckoutLoading: true });
+				fetchStatus: () => loadStatus(true),
 
-				try {
-					const data = await apiRequest<{ url: string }>(
-						"/api/billing/checkout",
-						{
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ tier }),
+				refreshStatus: () => loadStatus(false),
+
+				startCheckout: async (plan) => {
+					const userId = useAuthStore.getState().user?.id;
+
+					try {
+						const data = await apiRequest<{ order: BillingOrder }>(
+							CHECKOUT_ENDPOINT,
+							{
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({ plan }),
+								credentials: "include",
+								errorMessage: "Failed to start checkout",
+							},
+						);
+
+						if (userId && useAuthStore.getState().user?.id === userId) {
+							set({ pendingOrder: data.order });
+						}
+						return data.order;
+					} catch (error) {
+						console.error("Failed to start checkout:", error);
+						throw error;
+					}
+				},
+
+				cancelPendingOrder: async () => {
+					const userId = useAuthStore.getState().user?.id;
+
+					try {
+						await apiRequest(CHECKOUT_ENDPOINT, {
+							method: "DELETE",
 							credentials: "include",
-							errorMessage: "Failed to start checkout",
-						},
-					);
+							errorMessage: "Failed to cancel payment",
+						});
 
-					set({ isCheckoutLoading: false });
-					return data.url;
-				} catch (error) {
-					console.error("Failed to start checkout:", error);
-					set({ isCheckoutLoading: false });
-					throw error;
-				}
-			},
+						if (userId && useAuthStore.getState().user?.id === userId) {
+							set({ pendingOrder: null });
+						}
+					} catch (error) {
+						console.error("Failed to cancel payment:", error);
+						throw error;
+					}
+				},
 
-			startPortal: async () => {
-				const user = useAuthStore.getState().user;
-				if (!user) return "";
+				acknowledgePaymentConfirmation: () => {
+					set({ paymentConfirmation: null });
+				},
 
-				set({ isPortalLoading: true });
-
-				try {
-					const data = await apiRequest<{ url: string }>(
-						"/api/billing/portal",
-						{
-							method: "GET",
-							credentials: "include",
-							errorMessage: "Failed to open customer portal",
-						},
-					);
-
-					set({ isPortalLoading: false });
-					return data.url;
-				} catch (error) {
-					console.error("Failed to open customer portal:", error);
-					set({ isPortalLoading: false });
-					throw error;
-				}
-			},
-
-			clearStore: () => set(initialState),
-		}),
+				clearStore: () => set(initialState),
+			};
+		},
 		{ name: "billing" },
 	),
 );
