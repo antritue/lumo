@@ -1,12 +1,12 @@
 "use client";
 
 import { useFormatter } from "next-intl";
+import { formatCurrency } from "@/lib/utils";
 
 export function usePrepaidFormat() {
 	const format = useFormatter();
 	return {
-		money: (amount: number) =>
-			format.number(amount, { style: "currency", currency: "VND" }),
+		money: formatCurrency,
 		date: (date: string) =>
 			format.dateTime(new Date(date), {
 				dateStyle: "long",

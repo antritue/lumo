@@ -44,33 +44,33 @@
 		]
 	},
 	"prepaidBilling": {
-		"title": "Simple pricing for your rentals",
-		"subtitle": "Start free with up to 10 rooms. Upgrade when you need more",
+		"title": "Free for up to {limit} rooms",
+		"subtitle": "Need more rooms? Prepay for 3 or 12 months of Plus",
 		"free": "Free",
-		"freeIntro": "For keeping your rooms in order",
-		"freePeriod": "no card needed",
+		"freePeriod": "No time limit",
+		"freeTry": "Try sample data without signing up.",
 		"roomCap": "Up to {limit} rooms",
 		"freeFeatures": {
-			"rooms": "Track rent for every room",
-			"tenants": "Tenants and room assignments",
-			"charges": "Service charges, flat or by meter"
+			"rooms": "See who’s paid rent each month",
+			"tenants": "Assign tenants to rooms",
+			"charges": "Calculate flat or metered charges"
 		},
 		"startFree": "Start free",
 		"plus": "Plus",
-		"plusIntro": "For landlords with more rooms and properties",
 		"unlimited": "Unlimited rooms and properties",
 		"everythingFree": "Everything in Free",
+		"futureAccess": "All future advanced features included",
 		"term": {
 			"quarterly": "3 months",
 			"yearly": "12 months"
 		},
-		"period": "for {months} {months, plural, one {month} other {months}}",
-		"yearSavings": "Save {amount} a year",
+		"monthlyRate": "~{amount}/mo",
+		"yearSavings": "Save {amount}",
 		"choose": {
 			"quarterly": "Choose 3 months",
 			"yearly": "Choose 12 months"
 		},
-		"noAuto": "No automatic renewal. You choose when to renew. Your rooms and history stay yours",
+		"noAuto": "Pay once upfront. No automatic renewal",
 		"currentPlan": "Current plan",
 		"usage": "{count} of {limit} rooms",
 		"usageUnlimited": "{count} rooms, with no limit",
@@ -101,7 +101,7 @@
 			},
 			"renewal": {
 				"question": "How do I renew?",
-				"answer": "Open Settings → Plan and choose Renew. If Plus is still active, your new months are added after the time you've already paid for. If it has ended, they start from the day your payment arrives. There is no automatic renewal"
+				"answer": "Open Settings → Plan and choose Renew. You can pick 3 or 12 months each time. If Plus is still active, the new months are added after the time you've already paid for, so nothing you paid for is lost. If it has ended, they start from the day your payment arrives. There is no automatic renewal"
 			},
 			"expiry": {
 				"question": "What happens when my Plus ends?",

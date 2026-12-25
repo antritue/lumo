@@ -44,39 +44,39 @@
 		]
 	},
 	"prepaidBilling": {
-		"title": "Bảng giá đơn giản cho nhà trọ của bạn",
-		"subtitle": "Bắt đầu miễn phí với tối đa 10 phòng. Nâng cấp khi bạn cần thêm",
+		"title": "Miễn phí cho tối đa {limit} phòng",
+		"subtitle": "Cần quản lý thêm phòng? Chọn gói Plus trả trước 3 hoặc 12 tháng",
 		"free": "Miễn phí",
-		"freeIntro": "Để quản lý gọn các phòng của bạn",
-		"freePeriod": "không cần thẻ",
+		"freePeriod": "Không giới hạn thời gian",
+		"freeTry": "Dùng thử với dữ liệu mẫu, không cần đăng ký",
 		"roomCap": "Tối đa {limit} phòng",
 		"freeFeatures": {
-			"rooms": "Theo dõi tiền thuê từng phòng",
-			"tenants": "Danh bạ khách thuê và gán phòng",
-			"charges": "Phí dịch vụ, tính cố định hoặc theo chỉ số"
+			"rooms": "Xem phòng nào đã đóng tiền mỗi tháng",
+			"tenants": "Quản lý người thuê theo phòng",
+			"charges": "Tính phí cố định hoặc theo số điện, nước"
 		},
-		"startFree": "Bắt đầu miễn phí",
+		"startFree": "Dùng thử miễn phí",
 		"plus": "Plus",
-		"plusIntro": "Dành cho chủ trọ có nhiều phòng và nhiều khu nhà",
 		"unlimited": "Không giới hạn phòng và khu nhà",
-		"everythingFree": "Mọi tính năng của gói Miễn phí",
+		"everythingFree": "Tất cả tính năng của gói Miễn phí",
+		"futureAccess": "Bao gồm mọi tính năng nâng cao trong tương lai",
 		"term": {
 			"quarterly": "3 tháng",
 			"yearly": "12 tháng"
 		},
-		"period": "cho {months} tháng",
-		"yearSavings": "Tiết kiệm {amount} mỗi năm",
+		"monthlyRate": "~{amount}/tháng",
+		"yearSavings": "Tiết kiệm {amount}",
 		"choose": {
 			"quarterly": "Chọn gói 3 tháng",
 			"yearly": "Chọn gói 12 tháng"
 		},
-		"noAuto": "Không tự động gia hạn. Bạn chủ động gia hạn khi cần. Phòng và lịch sử của bạn vẫn được giữ nguyên",
+		"noAuto": "Trả trước một lần, không tự động gia hạn",
 		"currentPlan": "Gói hiện tại",
-		"usage": "{count} trên {limit} phòng",
+		"usage": "{count}/{limit} phòng",
 		"usageUnlimited": "{count} phòng, không giới hạn",
 		"paidThrough": "Plus có hiệu lực đến",
-		"overLimit": "Phòng của bạn vẫn an toàn. Bạn vẫn đọc và sửa dữ liệu được, nhưng các phòng sau 10 phòng đầu cần Plus để thêm khoản thu tiền thuê mới",
-		"openOrder": "Bạn có đơn cần thanh toán: {amount}",
+		"overLimit": "Các phòng của bạn vẫn được giữ nguyên. Bạn vẫn xem và chỉnh sửa được dữ liệu, nhưng những phòng sau 10 phòng đầu sẽ cần Plus để thêm khoản thu tiền thuê mới",
+		"openOrder": "Bạn có một đơn đang chờ thanh toán: {amount}",
 		"plan": {
 			"resume": "Tiếp tục thanh toán",
 			"renew": "Gia hạn",
@@ -84,37 +84,37 @@
 		},
 		"settings": {
 			"title": "Gói",
-			"description": "Gói của bạn và giới hạn phòng",
+			"description": "Gói hiện tại và giới hạn phòng",
 			"signedOutPrompt": "Đăng nhập để theo dõi phòng của bạn",
 			"signIn": "Đăng nhập"
 		},
 		"faqTitle": "Câu hỏi về thanh toán",
-		"faqSubtitle": "Cách thanh toán Plus hoạt động từ đầu đến cuối",
+		"faqSubtitle": "Mọi điều cần biết về thanh toán Plus",
 		"faq": {
 			"transfer": {
 				"question": "Làm sao để thanh toán gói Plus?",
-				"answer": "Chọn 3 hoặc 12 tháng, sau đó quét mã VietQR bằng ứng dụng ngân hàng hoặc chuyển khoản vào tài khoản hiển thị. Số tiền và nội dung chuyển khoản đã được điền sẵn. Hãy giữ nguyên nội dung chuyển khoản để chúng tôi khớp được thanh toán của bạn"
+				"answer": "Chọn 3 hoặc 12 tháng, rồi quét mã VietQR bằng ứng dụng ngân hàng hoặc chuyển khoản vào tài khoản bên dưới. Số tiền và nội dung chuyển khoản đã được điền sẵn. Giữ nguyên nội dung chuyển khoản để chúng tôi xác nhận được thanh toán của bạn"
 			},
 			"activation": {
-				"question": "Khi nào gói Plus có hiệu lực?",
-				"answer": "Plus bắt đầu khi khoản chuyển của bạn đến và được xác minh. Thường chưa đến một phút. Mở Cài đặt để xem khi nào gói có hiệu lực"
+				"question": "Khi nào Plus được kích hoạt?",
+				"answer": "Plus bắt đầu khi khoản chuyển khoản đến và được xác minh, thường chưa đến một phút. Mở Cài đặt để xem gói có hiệu lực đến ngày nào"
 			},
 			"renewal": {
 				"question": "Làm sao để gia hạn?",
-				"answer": "Mở Cài đặt → Gói và chọn Gia hạn. Nếu Plus vẫn còn hiệu lực, số tháng mới được cộng sau thời gian bạn đã trả. Nếu Plus đã kết thúc, thời gian mới bắt đầu từ ngày thanh toán đến. Không có gia hạn tự động"
+				"answer": "Mở Cài đặt → Gói rồi chọn Gia hạn. Mỗi lần gia hạn bạn đều có thể chọn 3 hoặc 12 tháng. Nếu Plus vẫn còn hiệu lực, các tháng mới sẽ được cộng tiếp sau thời gian bạn đã trả, thời gian còn lại không bị mất. Nếu Plus đã hết hạn, thời gian mới được tính từ ngày bạn thanh toán. Không có gia hạn tự động"
 			},
 			"expiry": {
-				"question": "Khi gói Plus kết thúc thì sao?",
-				"answer": "Tài khoản trở về gói Miễn phí với tối đa 10 phòng. Phòng, lịch sử thanh toán và các dữ liệu khác vẫn được giữ. Bạn vẫn đọc và sửa mọi thứ; các phòng sau 10 phòng đầu không thể thêm khoản thu tiền thuê mới cho đến khi bạn nâng cấp lại"
+				"question": "Khi Plus hết hạn thì sao?",
+				"answer": "Tài khoản sẽ quay về gói Miễn phí với tối đa 10 phòng. Các phòng, lịch sử thanh toán và dữ liệu khác vẫn được giữ nguyên. Bạn vẫn xem và chỉnh sửa được mọi thứ; riêng những phòng sau 10 phòng đầu sẽ không thêm được khoản thu tiền thuê mới cho đến khi bạn nâng cấp lại"
 			}
 		},
 		"checkout": {
 			"chooseTerm": "Chọn thời hạn bạn muốn dùng Plus",
 			"transferTitle": "Quét mã VietQR",
-			"transferIntro": "Quét mã hoặc chuyển khoản vào tài khoản bên dưới. Màn hình này tự cập nhật khi thanh toán đến",
+			"transferIntro": "Quét mã hoặc chuyển khoản vào tài khoản bên dưới. Màn hình sẽ tự cập nhật khi tiền về",
 			"preparingQr": "Đang tạo mã QR…",
 			"updatingQr": "Đang cập nhật mã QR…",
-			"choosePlanPrompt": "Chọn 3 hoặc 12 tháng để hiển thị mã QR",
+			"choosePlanPrompt": "Chọn 3 hoặc 12 tháng để hiện mã QR",
 			"amount": "Số tiền",
 			"memo": "Nội dung chuyển khoản",
 			"bank": "Ngân hàng",
@@ -125,18 +125,18 @@
 			"confirmedTitle": "Đã xác nhận thanh toán",
 			"confirmedBody": "Gói Plus của bạn đã có hiệu lực. Bạn có thể đóng cửa sổ này",
 			"close": "Đóng",
-			"qrAlt": "Mã VietQR cho đơn này",
-			"changePlanHelp": "Đổi thời hạn sẽ thay mã QR, không thay nội dung chuyển khoản. Giữ nguyên nội dung này để khớp thanh toán của bạn",
+			"qrAlt": "Mã VietQR của đơn này",
+			"changePlanHelp": "Đổi thời hạn sẽ tạo mã QR mới nhưng không đổi nội dung chuyển khoản. Giữ nguyên nội dung này để chúng tôi xác nhận được thanh toán của bạn",
 			"cancelOrder": "Hủy thanh toán",
 			"confirmedBodyWithDate": "Gói Plus của bạn có hiệu lực đến {date}. Bạn có thể đóng cửa sổ này",
 			"errors": {
 				"start": {
 					"title": "Không thể bắt đầu thanh toán",
-					"description": "Đã xảy ra lỗi khi bắt đầu thanh toán. Vui lòng thử lại"
+					"description": "Có lỗi khi bắt đầu thanh toán. Vui lòng thử lại"
 				},
 				"cancel": {
 					"title": "Không thể hủy thanh toán",
-					"description": "Đã xảy ra lỗi khi hủy đơn này. Vui lòng thử lại"
+					"description": "Có lỗi khi hủy đơn này. Vui lòng thử lại"
 				}
 			}
 		}

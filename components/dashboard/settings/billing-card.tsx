@@ -23,7 +23,6 @@ import { FREE_ROOM_LIMIT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export function SettingsBillingCard() {
-	const t = useTranslations("app");
 	const authT = useTranslations("auth");
 	const billingT = useTranslations("prepaidBilling");
 	const status = useBillingStore((s) => s.status);
@@ -66,10 +65,8 @@ export function SettingsBillingCard() {
 		<section>
 			<Card>
 				<CardHeader>
-					<CardTitle>{t("settingsBilling.title")}</CardTitle>
-					<CardDescription>
-						{t("settingsBilling.planDescription")}
-					</CardDescription>
+					<CardTitle>{billingT("settings.title")}</CardTitle>
+					<CardDescription>{billingT("settings.description")}</CardDescription>
 				</CardHeader>
 				<CardContent>
 					{authLoading || billingStatus === "loading" ? (
@@ -85,10 +82,10 @@ export function SettingsBillingCard() {
 								<div className="flex items-center justify-between gap-4">
 									<div className="space-y-1">
 										<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-											{t("settingsBilling.currentPlan")}
+											{billingT("currentPlan")}
 										</p>
 										<p className="text-xl font-semibold text-foreground">
-											{t("settingsBilling.planFree")}
+											{billingT("free")}
 										</p>
 									</div>
 									<div
@@ -99,7 +96,7 @@ export function SettingsBillingCard() {
 									</div>
 								</div>
 								<p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-									{t("settingsBilling.signedOutPrompt")}
+									{billingT("settings.signedOutPrompt")}
 								</p>
 							</div>
 
@@ -109,7 +106,7 @@ export function SettingsBillingCard() {
 								onClick={handleSignIn}
 								disabled={authLoading}
 							>
-								{t("settingsBilling.signIn")}
+								{billingT("settings.signIn")}
 							</Button>
 						</div>
 					) : (
@@ -117,7 +114,7 @@ export function SettingsBillingCard() {
 							<div className="rounded-xl border border-border bg-secondary/50 p-4">
 								<div className="space-y-1">
 									<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-										{t("settingsBilling.currentPlan")}
+										{billingT("currentPlan")}
 									</p>
 									<p className="text-xl font-semibold text-foreground">
 										{planLabel}
