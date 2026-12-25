@@ -5,6 +5,9 @@ const withNextIntl = createNextIntlPlugin("./i18n.ts");
 
 const nextConfig: NextConfig = {
 	agentRules: false,
+	experimental: {
+		agentUpgrade: false,
+	},
 };
 
 export default withNextIntl(nextConfig);

@@ -2,8 +2,7 @@ import type { PrepaidPlan } from "@/lib/constants";
 import type { BillingOrder } from "@/lib/sepay/types";
 
 export type CheckoutAction =
-	| { type: "switch"; plan: PrepaidPlan }
-	| { type: "cancel" };
+	{ type: "switch"; plan: PrepaidPlan } | { type: "cancel" };
 
 export type CheckoutPhase =
 	| { type: "empty" }

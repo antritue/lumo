@@ -5,11 +5,7 @@ import { getSepayBankConfig } from "@/lib/sepay/provider";
 import { PG_UNIQUE_VIOLATION } from "@/lib/sepay/types";
 
 type PaymentOutcome =
-	| "paid"
-	| "second_payment"
-	| "wrong_amount"
-	| "unmatched"
-	| "cancelled_order";
+	"paid" | "second_payment" | "wrong_amount" | "unmatched" | "cancelled_order";
 
 interface TransferInput {
 	source: "webhook" | "api";
