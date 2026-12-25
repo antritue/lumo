@@ -102,7 +102,7 @@ export function PrepaidPricing() {
 															: "border-primary/40",
 													)}
 												>
-													<Link href={`/dashboard/settings?plan=${plan}`}>
+													<Link href="/dashboard/settings">
 														{t(`choose.${plan}`)}
 													</Link>
 												</Button>

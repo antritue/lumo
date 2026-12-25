@@ -122,7 +122,7 @@ describe("SettingsBillingCard", () => {
 			renderWithProviders(<SettingsBillingCard />);
 
 			expect(
-				screen.getByText(/You have an order to pay: ₫300,000/),
+				screen.getByText(/You have an order to pay: 300\.000₫/),
 			).toBeInTheDocument();
 			expect(
 				screen.getByRole("button", { name: /resume payment/i }),

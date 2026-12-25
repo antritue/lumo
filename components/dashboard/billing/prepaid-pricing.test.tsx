@@ -26,16 +26,16 @@ describe("PrepaidPricing", () => {
 			expect(
 				screen.getByRole("link", { name: "Choose 12 months" }),
 			).toBeInTheDocument();
-			expect(screen.getByText("₫300,000")).toBeInTheDocument();
-			expect(screen.getByText(/100,000\/mo/)).toBeInTheDocument();
-			expect(screen.getByText("₫1,000,000")).toBeInTheDocument();
-			expect(screen.getByText(/Save ₫200,000/)).toBeInTheDocument();
-			expect(screen.getByText(/83,333\/mo/)).toBeInTheDocument();
+			expect(screen.getByText("300.000₫")).toBeInTheDocument();
+			expect(screen.getByText(/100\.000₫\/mo/)).toBeInTheDocument();
+			expect(screen.getByText("1.000.000₫")).toBeInTheDocument();
+			expect(screen.getByText(/Save 200\.000₫/)).toBeInTheDocument();
+			expect(screen.getByText(/83\.333₫\/mo/)).toBeInTheDocument();
 			expect(screen.getByText(/No automatic renewal/)).toBeInTheDocument();
 		});
 	});
 
-	describe("Links", () => {
+	describe("Interactions", () => {
 		it("starts free on the dashboard", () => {
 			renderWithProviders(<PrepaidPricing />);
 
@@ -45,15 +45,15 @@ describe("PrepaidPricing", () => {
 			);
 		});
 
-		it("links each prepaid term to settings with the plan selected", () => {
+		it("links each prepaid term to settings", () => {
 			renderWithProviders(<PrepaidPricing />);
 
 			expect(
 				screen.getByRole("link", { name: /choose 12 months/i }),
-			).toHaveAttribute("href", "/dashboard/settings?plan=yearly");
+			).toHaveAttribute("href", "/dashboard/settings");
 			expect(
 				screen.getByRole("link", { name: /choose 3 months/i }),
-			).toHaveAttribute("href", "/dashboard/settings?plan=quarterly");
+			).toHaveAttribute("href", "/dashboard/settings");
 		});
 	});
 });

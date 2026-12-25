@@ -18,10 +18,10 @@ describe("SummaryCards", () => {
 		renderWithProviders(<SummaryCards summary={summary} />);
 
 		expect(screen.getByText(/collected/i)).toBeInTheDocument();
-		expect(screen.getByText("₫5,000,000")).toBeInTheDocument();
+		expect(screen.getByText("5.000.000₫")).toBeInTheDocument();
 		expect(screen.getByText("2 of 5 rooms paid")).toBeInTheDocument();
 		expect(screen.getByText(/pending/i)).toBeInTheDocument();
-		expect(screen.getByText("₫2,500,000")).toBeInTheDocument();
+		expect(screen.getByText("2.500.000₫")).toBeInTheDocument();
 		expect(screen.getByText("2 rooms awaiting payment")).toBeInTheDocument();
 		expect(screen.getByText(/not recorded/i)).toBeInTheDocument();
 		expect(screen.getByText("1 room")).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe("SummaryCards", () => {
 
 		renderWithProviders(<SummaryCards summary={summary} />);
 
-		expect(screen.getAllByText("₫0")).toHaveLength(2);
+		expect(screen.getAllByText("0₫")).toHaveLength(2);
 		expect(screen.getByText("0 rooms")).toBeInTheDocument();
 		expect(screen.getByText("0 of 0 rooms paid")).toBeInTheDocument();
 		expect(screen.getByText("0 rooms awaiting payment")).toBeInTheDocument();

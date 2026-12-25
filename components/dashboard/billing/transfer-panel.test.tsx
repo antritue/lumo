@@ -65,7 +65,7 @@ describe("TransferPanel", () => {
 				"aria-busy",
 				"false",
 			);
-			expect(screen.getByText(/300,000/)).toBeInTheDocument();
+			expect(screen.getByText(/300\.000₫/)).toBeInTheDocument();
 			for (const value of ["LUMOA1B2C3", "VPB", "0000000001", "Preview"]) {
 				expect(screen.getByText(value)).toBeInTheDocument();
 			}

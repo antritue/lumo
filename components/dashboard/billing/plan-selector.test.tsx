@@ -32,8 +32,8 @@ describe("PlanSelector", () => {
 		expect(
 			screen.queryByRole("button", { name: /lifetime/i }),
 		).not.toBeInTheDocument();
-		expect(screen.getByText(/300,000/)).toBeInTheDocument();
-		expect(screen.getByText(/1,000,000/)).toBeInTheDocument();
+		expect(screen.getByText(/300\.000₫/)).toBeInTheDocument();
+		expect(screen.getByText(/1\.000\.000₫/)).toBeInTheDocument();
 		expect(
 			screen.getByText(
 				/Changing the term replaces the QR, not the memo\. Keep it exact so we can match your payment$/,

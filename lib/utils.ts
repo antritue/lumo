@@ -17,14 +17,14 @@ export function formatPeriod(period: string): string {
 	return `${month}-${year}`;
 }
 
+const VND_FORMATTER = new Intl.NumberFormat("vi-VN", {
+	style: "currency",
+	currency: CURRENCY_CODE,
+	minimumFractionDigits: 0,
+});
+
 export function formatCurrency(amount: number): string {
-	// Always display VND with en-US grouping: comma for thousands.
-	// e.g. ₫5,000 or ₫5,000,000 (even though vi locale would use dots)
-	return new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency: CURRENCY_CODE,
-		minimumFractionDigits: 0,
-	}).format(amount);
+	return VND_FORMATTER.format(amount).replace(/\u00a0/g, "");
 }
 
 export function formatServicePrice(
