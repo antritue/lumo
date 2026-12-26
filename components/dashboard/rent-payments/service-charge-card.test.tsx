@@ -63,7 +63,7 @@ describe("ServiceChargeCard", () => {
 
 		expect(screen.getByText("Internet")).toBeInTheDocument();
 		expect(screen.getByText("Flat")).toBeInTheDocument();
-		expect(screen.getByText("₫500")).toBeInTheDocument();
+		expect(screen.getByText("500₫")).toBeInTheDocument();
 
 		const input = screen.getByLabelText("Internet flat amount");
 		expect(input).toHaveValue("500");

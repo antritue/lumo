@@ -16,6 +16,8 @@ erDiagram
     "auth.users" ||--o{ rent_payment_charges : "owns"
     "auth.users" ||--o{ tenants : "owns"
     "auth.users" ||--o| user_entitlements : "has"
+    "auth.users" ||--o{ orders : "creates"
+    orders |o--o{ payment_events : "matched by"
     properties ||--o{ rooms : "contains"
     properties ||--o{ property_services : "has"
     property_services ||--o{ room_service_overrides : "overrides"
@@ -98,10 +100,34 @@ erDiagram
     user_entitlements {
         uuid id PK
         uuid user_id FK
-        text polar_customer_id
         text tier
         text status
         timestamptz current_period_end
+    }
+    orders {
+        uuid id PK
+        uuid user_id FK
+        text reference
+        text plan
+        integer amount_vnd
+        text status
+        timestamptz paid_at
+        text paid_transaction_source
+        text paid_transaction_id
+        text paid_bank_reference
+        timestamptz created_at
+    }
+    payment_events {
+        uuid id PK
+        text source
+        text source_id
+        text bank_reference
+        text reference
+        integer amount_vnd
+        uuid order_id FK
+        text outcome
+        jsonb raw_payload
+        timestamptz created_at
     }
     cron_pings {
         uuid id PK
@@ -109,6 +135,12 @@ erDiagram
         timestamptz created_at
     }
 ```
+
+Relationship notes:
+
+- `auth.users → orders` is one-to-many; a user has at most one **pending** order (partial unique index), while paid and cancelled orders remain as history.
+- `orders → payment_events` is zero-or-one to zero-or-many: each event has an optional `order_id`, so unmatched or wrong-code transfers can be stored without an order; one order can have multiple events (for example a paid event and a later second payment).
+- `auth.users → user_entitlements` is one-to-zero-or-one; the row holds the current Plus plan and paid-through date.
 
 ## Tables
 
@@ -232,18 +264,52 @@ and requires `current_reading >= previous_reading`. Non-metered charges keep
 
 ### `user_entitlements`
 
-Stores the paid plan entitlement for each user, written by Polar webhooks via the service-role client. It is the source of truth for room limits — the app reads this table to decide whether a user is on the free plan (max 10 rooms) or paid (unlimited rooms).
+Stores the paid Plus period for each user, updated by verified SePay payments via the service-role client. It is the source of truth for room limits — Plus is active while `current_period_end > now()`; otherwise the user is on Free (max 10 rooms).
 
-| Key  | Column               | Type          | Description                                                                                                 |
-| :--- | :------------------- | :------------ | :---------------------------------------------------------------------------------------------------------- |
-| `PK` | `id`                 | `uuid`        | Primary Key (Default: `gen_random_uuid()`)                                                                  |
-| `FK` | `user_id`            | `uuid`        | Foreign Key to `auth.users(id)`. Unique.                                                                    |
-|      | `polar_customer_id`  | `text`        | The Polar customer ID linked to the user.                                                                   |
-|      | `tier`               | `text`        | `'monthly'`, `'yearly'`, or `'lifetime'`.                                                                   |
-|      | `status`             | `text`        | `'active'` (paid), `'canceled'` (keeps access until `current_period_end`), or `'revoked'` (immediate loss). |
-|      | `current_period_end` | `timestamptz` | End of the current billing period; null for lifetime.                                                       |
+| Key  | Column               | Type          | Description                                                        |
+| :--- | :------------------- | :------------ | :----------------------------------------------------------------- |
+| `PK` | `id`                 | `uuid`        | Primary Key (Default: `gen_random_uuid()`)                         |
+| `FK` | `user_id`            | `uuid`        | Foreign Key to `auth.users(id)`. Unique.                           |
+|      | `tier`               | `text`        | `'quarterly'` or `'yearly'`.                                       |
+|      | `status`             | `text`        | `'active'`; activation always writes this value.                   |
+|      | `current_period_end` | `timestamptz` | End of the paid Plus period; early renewals extend from this date. |
 
 Unique constraint on `user_id`.
+
+### `orders`
+
+One row per prepaid payment request. A partial unique index allows at most one `pending` order per user.
+
+| Key  | Column                    | Type          | Description                                                                                         |
+| :--- | :------------------------ | :------------ | :-------------------------------------------------------------------------------------------------- |
+| `PK` | `id`                      | `uuid`        | Primary Key (Default: `gen_random_uuid()`)                                                          |
+| `FK` | `user_id`                 | `uuid`        | Foreign Key to `auth.users(id)` (cascade on account deletion).                                      |
+|      | `reference`               | `text`        | Unique `LUMO` + six alphanumeric payment code.                                                      |
+|      | `plan`                    | `text`        | `'quarterly'` or `'yearly'`.                                                                        |
+|      | `amount_vnd`              | `integer`     | Exact amount in VND.                                                                                |
+|      | `status`                  | `text`        | `'pending'`, `'paid'`, or `'cancelled'`.                                                            |
+|      | `paid_at`                 | `timestamptz` | When the winning payment activated Plus.                                                            |
+|      | `paid_transaction_source` | `text`        | `'webhook'` or `'api'` for the winning payment (`api` reserved for the planned reconcile endpoint). |
+|      | `paid_transaction_id`     | `text`        | Webhook integer id or API UUID of the winning payment.                                              |
+|      | `paid_bank_reference`     | `text`        | Bank reference code used to compare a later delivery.                                               |
+|      | `created_at`              | `timestamptz` | Order creation time.                                                                                |
+
+### `payment_events`
+
+Provider evidence, restricted to service-role access. Each `(source, source_id)` is unique so a webhook replay never changes the first verdict.
+
+| Key  | Column           | Type          | Description                                                                           |
+| :--- | ---------------- | ------------- | ------------------------------------------------------------------------------------- |
+| `PK` | `id`             | `uuid`        | Primary Key (Default: `gen_random_uuid()`)                                            |
+|      | `source`         | `text`        | `'webhook'` or `'api'` (`api` reserved for the planned reconcile endpoint).           |
+|      | `source_id`      | `text`        | SePay webhook integer id or API transaction UUID.                                     |
+|      | `bank_reference` | `text`        | Bank reference code for support and statement matching.                               |
+|      | `reference`      | `text`        | Extracted SePay payment code, when present.                                           |
+|      | `amount_vnd`     | `integer`     | Transfer amount.                                                                      |
+| `FK` | `order_id`       | `uuid`        | Matched order, or null when unmatched (set null if the order is deleted).             |
+|      | `outcome`        | `text`        | `'paid'`, `'second_payment'`, `'wrong_amount'`, `'unmatched'` or `'cancelled_order'`. |
+|      | `raw_payload`    | `jsonb`       | Raw provider payload for audit; never written to application logs.                    |
+|      | `created_at`     | `timestamptz` | Event receipt time.                                                                   |
 
 ### `cron_pings`
 
@@ -267,7 +333,7 @@ rent_payment_charges → rent_payments → room_service_overrides
 → user_entitlements
 ```
 
-Then the `auth.users` record is removed via the Supabase admin client (`service_role` key). There is no `ON DELETE CASCADE` on `user_id` foreign keys — the application handles deletion explicitly.
+Then the `auth.users` record is removed via the Supabase admin client (`service_role` key). Apart from `orders.user_id` (which cascades), there is no `ON DELETE CASCADE` on `user_id` foreign keys — the application handles deletion explicitly. Removing the auth user deletes that user's `orders` through the cascade; `payment_events` rows stay as provider evidence with `order_id` set to null.
 
 ## Row Level Security (RLS)
 

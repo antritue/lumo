@@ -16,6 +16,7 @@ We use a modern, type-safe stack designed for stability and developer experience
 -   **Component Library**: [shadcn/ui](https://ui.shadcn.com) - Reusable components built with Radix UI and Tailwind.
 -   **UI Primitives**: [Radix UI](https://www.radix-ui.com) - The underlying accessible primitives.
 -   **Database & Auth**: [Supabase](https://supabase.com) - Postgres database ([Schema](./database.md)) and Google-only authentication ([Auth Flow](./auth.md)).
+-   **Payments**: [SePay](https://sepay.vn) - VietQR bank-transfer checkout with HMAC-verified webhook confirmation. See [the payments guide](./sepay-payments.md).
 -   **State Management**: [Zustand](https://zustand-demo.pmnd.rs) - Lightweight state management for domain logic.
 -   **Validation**: [Zod](https://zod.dev) - Schema validation for API and forms.
 -   **Internationalization**: [next-intl](https://next-intl-docs.vercel.app) - App-wide localization.
@@ -55,7 +56,7 @@ Our structure follows Next.js App Router conventions with a clear separation of 
 We use a multi-project setup to balance development speed with production data safety.
 
 -   **Dual Supabase Projects**: We maintain separate projects for **Development** and **Production**. This ensures test user data is isolated and protects real records.
--   **Dual Polar Environments**: One Polar account/organization with **two environments** — sandbox (test) + production. Products, API keys, and webhooks are created **separately in each dashboard**; they are distinct values, never shared. See [the payments plan](./polar-payments.md) for setup steps.
+-   **SePay Test mode and Live**: Separate bank account, payment-code structure, webhook and bank details for Test mode and Live. See [the payments guide](./sepay-payments.md) for setup and testing.
 -   **Single Google Cloud Project**: A single OAuth project is used for both environments to maintain unified branding and simplify the app verification process.
 -   **Site URL Security**: Login security is enforced via the **Site URL** setting in the Supabase Dashboard. This removes the need for additional "Redirect URI" whitelisting as long as the code matches the Site URL.
     -   **Development**: `http://localhost:3000`
@@ -82,7 +83,7 @@ We use a multi-project setup to balance development speed with production data s
     ```
 
 2.  **Environment Setup**
-    Create a `.env.local` file in the root. You will need Supabase, Resend, and Polar credentials.
+    Copy `.env.example` to `.env.local` and fill in Supabase, Resend and SePay values.
 
     ```
     NEXT_PUBLIC_SUPABASE_URL=your_project_url
@@ -90,27 +91,26 @@ We use a multi-project setup to balance development speed with production data s
     SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
     RESEND_API_KEY=your_resend_api_key
     OWNER_EMAIL=your_email@example.com
-    POLAR_ACCESS_TOKEN=your_polar_token
-    POLAR_WEBHOOK_SECRET=your_polar_webhook_secret
-    POLAR_SERVER=sandbox
-    POLAR_PRODUCT_ID_MONTHLY=your_monthly_product_id
-    POLAR_PRODUCT_ID_YEARLY=your_yearly_product_id
-    POLAR_PRODUCT_ID_LIFETIME=your_lifetime_product_id
-    NEXT_PUBLIC_APP_URL=http://localhost:3000
+    CRON_SECRET=your_cron_secret
+    NEXT_PUBLIC_BASE_URL=http://localhost:3000
+    SEPAY_WEBHOOK_SECRET=your_test_webhook_secret
+    SEPAY_BANK_NAME=your_bank_short_name
+    SEPAY_BANK_ACCOUNT=your_receiving_account
+    SEPAY_ACCOUNT_HOLDER=optional_display_name
     ```
 
     Get your Resend API key from the [Resend dashboard](https://resend.com) under **API Keys**.
-    Polar values come from the Polar dashboard: access token from **Settings → API Keys**, webhook secret from **Settings → Webhooks**, product IDs from each product. Use **sandbox** values locally and **production** values in production (`POLAR_SERVER` switches the SDK). Sandbox test card: `4242 4242 4242 4242`. Full setup in [the payments plan](./polar-payments.md).
+    SePay values come from **Test mode** in my.sepay.vn: bank details from the test bank account and the webhook secret from the webhook's HMAC-SHA256 configuration. Use Test mode locally and Live values in production. Full setup in [the payments guide](./sepay-payments.md).
 
-    **Local webhooks:** Polar can't reach `localhost`. Tunnel with the Polar CLI:
+    **Local webhooks:** SePay's servers cannot reach `localhost`. Forward Test mode deliveries with the SePay CLI:
 
     ```bash
-    polar listen http://localhost:3000/api/polar/webhook
+    sepay webhook listen --webhook <webhook-xid> --forward localhost:3000/api/sepay/webhook
     ```
 
-    The URL **must include the full path** — without it, events hit the root route, which returns `200` without invoking the handler and the DB never updates.
+    The URL **must include `/api/sepay/webhook`** — otherwise events hit the root route.
 
-    **Production webhooks:** endpoint at `https://www.lumo.homes/api/polar/webhook` in the **production** dashboard, with production env vars on the host (`POLAR_SERVER=production`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_ID_*`). Full checklist in [the payments plan](./polar-payments.md#production-deployment-checklist).
+    **Production webhooks:** endpoint at `https://www.lumo.homes/api/sepay/webhook` in Live mode, with production env vars on the host (`SEPAY_WEBHOOK_SECRET`, `SEPAY_BANK_NAME`, `SEPAY_BANK_ACCOUNT`). Full checklist in [the payments guide](./sepay-payments.md).
 
 3.  **Run Development Server**
 
@@ -124,6 +124,7 @@ We use a multi-project setup to balance development speed with production data s
 
 -   `npm run dev`: Start dev server.
 -   `npm run build`: Build for production.
+-   `npm run typecheck`: Type-check the project with `tsc --noEmit`.
 -   `npm run lint`: Check code quality with Biome.
 -   `npm run lint:fix`: Auto-fix linting/formatting issues.
 -   `npm test`: Run tests with Vitest.

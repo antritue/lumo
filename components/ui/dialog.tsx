@@ -112,4 +112,11 @@ const DialogDescription = forwardRef<
 ));
 DialogDescription.displayName = Description.displayName;
 
-export { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle };
+export {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+};

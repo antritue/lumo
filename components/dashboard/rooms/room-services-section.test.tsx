@@ -122,7 +122,7 @@ describe("RoomServicesSection", () => {
 				<RoomServicesSection roomId="room-1" propertyId="prop-1" />,
 			);
 
-			expect(screen.getByText(/₫50,000\/month/i)).toBeInTheDocument();
+			expect(screen.getByText(/50\.000₫\/month/i)).toBeInTheDocument();
 		});
 
 		it("shows service count", () => {
@@ -374,7 +374,7 @@ describe("RoomServicesSection", () => {
 			await user.click(screen.getByText("Electricity"));
 
 			expect(screen.getByText(/property default:/i)).toBeInTheDocument();
-			expect(screen.getByText(/₫3,000\/kWh/i)).toBeInTheDocument();
+			expect(screen.getByText(/3\.000₫\/kWh/i)).toBeInTheDocument();
 		});
 
 		it("hides property default in popover for inherited services", async () => {

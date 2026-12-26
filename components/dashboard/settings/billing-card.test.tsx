@@ -1,24 +1,41 @@
 import type { User } from "@supabase/supabase-js";
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BillingOrder, BillingSummary } from "@/lib/sepay/types";
 import { renderWithProviders } from "@/test/render";
 import { useAuthStore } from "../auth/store";
 import { useBillingStore } from "../billing/store";
-import type { BillingStatus } from "../billing/types";
 import { SettingsBillingCard } from "./billing-card";
-
-const assignMock = vi.fn();
-
-Object.defineProperty(window, "location", {
-	value: { assign: assignMock },
-	writable: true,
-});
 
 const mockUseAuth = vi.fn();
 vi.mock("../auth", () => ({
 	useAuth: () => mockUseAuth(),
 }));
+
+const mockOrder: BillingOrder = {
+	id: "order-1",
+	plan: "quarterly",
+	amountVnd: 300_000,
+	qrUrl:
+		"https://vietqr.app/img?acc=0000000001&bank=VPB&amount=300000&des=LUMOA1B2C3",
+	bankName: "VPB",
+	accountNumber: "0000000001",
+	accountHolder: "Preview",
+	memo: "LUMOA1B2C3",
+	createdAt: "2026-12-12T00:00:00.000Z",
+};
+
+const mockStatus = (
+	overrides: Partial<BillingSummary> = {},
+): BillingSummary => ({
+	tier: null,
+	isPaid: false,
+	roomLimit: 10,
+	roomCount: 3,
+	paidThrough: null,
+	...overrides,
+});
 
 describe("SettingsBillingCard", () => {
 	beforeEach(() => {
@@ -27,26 +44,23 @@ describe("SettingsBillingCard", () => {
 		mockUseAuth.mockReturnValue({ signInWithGoogle: vi.fn() });
 		useBillingStore.setState({
 			status: null,
+			pendingOrder: null,
 			billingStatus: "idle",
-			isCheckoutLoading: false,
-			isPortalLoading: false,
+			paymentConfirmation: null,
 			fetchStatus: vi.fn(),
+			refreshStatus: vi.fn(),
 			startCheckout: vi.fn(),
 		});
 	});
 
 	describe("Fetch on mount", () => {
-		it("refetches billing status when a user is present", () => {
-			useAuthStore.setState({
-				user: { id: "user-1" } as User,
-			});
+		it("fetches billing status on mount when signed in", () => {
 			const fetchStatus = vi.fn();
 			useBillingStore.setState({ fetchStatus });
 
 			renderWithProviders(<SettingsBillingCard />);
 
 			expect(fetchStatus).toHaveBeenCalledTimes(1);
-			expect(fetchStatus).toHaveBeenCalledWith();
 		});
 
 		it("does not fetch billing status while unauthenticated", () => {
@@ -61,122 +75,58 @@ describe("SettingsBillingCard", () => {
 	});
 
 	describe("Display", () => {
-		it.each<{ name: string; status: BillingStatus }>([
-			{
-				name: "free user",
-				status: { tier: null, isPaid: false, roomLimit: 5, roomCount: 3 },
-			},
-			{
-				name: "revoked lifetime entitlement",
-				status: { tier: "lifetime", isPaid: false, roomLimit: 5, roomCount: 3 },
-			},
-		])("shows the free plan with room usage for a $name", ({ status }) => {
-			useBillingStore.setState({ status });
+		it("shows the Free plan with room usage", () => {
+			useBillingStore.setState({
+				status: mockStatus(),
+				billingStatus: "loaded",
+			});
 
 			renderWithProviders(<SettingsBillingCard />);
 
 			expect(screen.getByText("Free")).toBeInTheDocument();
-			expect(screen.getByText("3 of 5 rooms used")).toBeInTheDocument();
+			expect(screen.getByText("3 of 10 rooms")).toBeInTheDocument();
 			expect(
-				screen.getByRole("button", { name: /upgrade/i }),
+				screen.getByRole("button", { name: /^upgrade$/i }),
 			).toBeInTheDocument();
 		});
 
-		it("shows the paid plan with unlimited rooms for a paid user", () => {
+		it("shows active Plus with its paid-through date and a renewal action", () => {
 			useBillingStore.setState({
-				status: {
+				status: mockStatus({
 					tier: "yearly",
 					isPaid: true,
 					roomLimit: null,
-					roomCount: 10,
-				},
+					roomCount: 12,
+					paidThrough: "2027-06-30T16:59:59.000Z",
+				}),
+				billingStatus: "loaded",
 			});
 
 			renderWithProviders(<SettingsBillingCard />);
 
-			expect(screen.getByText("Yearly")).toBeInTheDocument();
-			expect(screen.getByText("Unlimited rooms")).toBeInTheDocument();
+			expect(screen.getByText("Plus")).toBeInTheDocument();
+			expect(screen.getByText(/Plus active through/)).toBeInTheDocument();
+			expect(screen.getByText("12 rooms, with no limit")).toBeInTheDocument();
 			expect(
-				screen.getByRole("button", { name: /manage subscription/i }),
+				screen.getByRole("button", { name: /^renew$/i }),
 			).toBeInTheDocument();
 		});
 
-		it("shows the buy-lifetime action for a monthly subscriber", () => {
+		it("shows a pending order with a resume action", () => {
 			useBillingStore.setState({
-				status: {
-					tier: "monthly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
+				status: mockStatus(),
+				pendingOrder: mockOrder,
+				billingStatus: "loaded",
 			});
 
 			renderWithProviders(<SettingsBillingCard />);
 
 			expect(
-				screen.getByRole("button", { name: /buy lifetime/i }),
+				screen.getByText(/You have an order to pay: 300\.000₫/),
 			).toBeInTheDocument();
 			expect(
-				screen.getByText(/buy lifetime once and stop/i),
+				screen.getByRole("button", { name: /resume payment/i }),
 			).toBeInTheDocument();
-			expect(
-				screen.getByRole("button", { name: /manage subscription/i }),
-			).toBeInTheDocument();
-		});
-
-		it("shows the buy-lifetime action for a yearly subscriber", () => {
-			useBillingStore.setState({
-				status: {
-					tier: "yearly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-			});
-
-			renderWithProviders(<SettingsBillingCard />);
-
-			expect(
-				screen.getByRole("button", { name: /buy lifetime/i }),
-			).toBeInTheDocument();
-		});
-
-		it("hides the buy-lifetime and manage-subscription actions for a lifetime user", () => {
-			useBillingStore.setState({
-				status: {
-					tier: "lifetime",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-			});
-
-			renderWithProviders(<SettingsBillingCard />);
-
-			expect(
-				screen.queryByRole("button", { name: /buy lifetime/i }),
-			).not.toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: /manage subscription/i }),
-			).not.toBeInTheDocument();
-		});
-
-		it("disables the buy-lifetime button while checkout is loading", () => {
-			useBillingStore.setState({
-				status: {
-					tier: "monthly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-				isCheckoutLoading: true,
-			});
-
-			renderWithProviders(<SettingsBillingCard />);
-
-			expect(
-				screen.getByRole("button", { name: /buy lifetime/i }),
-			).toBeDisabled();
 		});
 
 		it("shows a loading skeleton while status is loading", () => {
@@ -189,10 +139,6 @@ describe("SettingsBillingCard", () => {
 
 		it("shows a loading skeleton while auth is still loading", () => {
 			useAuthStore.setState({ user: null, loading: true });
-			useBillingStore.setState({
-				status: null,
-				billingStatus: "idle",
-			});
 
 			const { container } = renderWithProviders(<SettingsBillingCard />);
 
@@ -206,7 +152,7 @@ describe("SettingsBillingCard", () => {
 				billingStatus: "idle",
 			});
 
-			const { container } = renderWithProviders(<SettingsBillingCard />);
+			renderWithProviders(<SettingsBillingCard />);
 
 			expect(screen.getByText("Free")).toBeInTheDocument();
 			expect(
@@ -215,9 +161,6 @@ describe("SettingsBillingCard", () => {
 			expect(
 				screen.getByRole("button", { name: /sign in/i }),
 			).toBeInTheDocument();
-			expect(
-				container.querySelector(".animate-shimmer"),
-			).not.toBeInTheDocument();
 		});
 	});
 
@@ -226,10 +169,6 @@ describe("SettingsBillingCard", () => {
 			const user = userEvent.setup();
 			const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
 			useAuthStore.setState({ user: null, loading: false });
-			useBillingStore.setState({
-				status: null,
-				billingStatus: "idle",
-			});
 			mockUseAuth.mockReturnValue({ signInWithGoogle });
 
 			renderWithProviders(<SettingsBillingCard />);
@@ -242,10 +181,6 @@ describe("SettingsBillingCard", () => {
 		it("shows an error dialog when Google sign-in fails", async () => {
 			const user = userEvent.setup();
 			useAuthStore.setState({ user: null, loading: false });
-			useBillingStore.setState({
-				status: null,
-				billingStatus: "idle",
-			});
 			mockUseAuth.mockReturnValue({
 				signInWithGoogle: vi.fn().mockRejectedValue(new Error("auth failed")),
 			});
@@ -259,117 +194,90 @@ describe("SettingsBillingCard", () => {
 			).toBeInTheDocument();
 		});
 
-		it("opens the upgrade dialog for a free user", async () => {
+		it("opens directly on the QR screen from Upgrade", async () => {
 			const user = userEvent.setup();
-			useBillingStore.setState({
-				status: { tier: null, isPaid: false, roomLimit: 5, roomCount: 5 },
+			const startCheckout = vi.fn(async () => {
+				useBillingStore.setState({ pendingOrder: mockOrder });
+				return mockOrder;
 			});
-
-			renderWithProviders(<SettingsBillingCard />);
-
-			await user.click(screen.getByRole("button", { name: /upgrade/i }));
-
-			expect(
-				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
-			).toBeInTheDocument();
-		});
-
-		it("navigates to the customer portal for a paid user", async () => {
-			const user = userEvent.setup();
-			const startPortal = vi
-				.fn()
-				.mockResolvedValue("https://sandbox.polar.sh/portal?token=x");
 			useBillingStore.setState({
-				status: {
-					tier: "monthly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-				startPortal,
-			});
-
-			renderWithProviders(<SettingsBillingCard />);
-
-			await user.click(
-				screen.getByRole("button", { name: /manage subscription/i }),
-			);
-
-			expect(startPortal).toHaveBeenCalledTimes(1);
-			expect(assignMock).toHaveBeenCalledWith(
-				"https://sandbox.polar.sh/portal?token=x",
-			);
-		});
-
-		it("starts lifetime checkout for a paid subscriber", async () => {
-			const user = userEvent.setup();
-			const startCheckout = vi
-				.fn()
-				.mockResolvedValue("https://sandbox.polar.sh/checkout?x=y");
-			useBillingStore.setState({
-				status: {
-					tier: "monthly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
+				status: mockStatus(),
+				billingStatus: "loaded",
 				startCheckout,
 			});
 
 			renderWithProviders(<SettingsBillingCard />);
+			await user.click(screen.getByRole("button", { name: /^upgrade$/i }));
 
-			await user.click(screen.getByRole("button", { name: /buy lifetime/i }));
-
-			expect(startCheckout).toHaveBeenCalledWith("lifetime");
-			expect(assignMock).toHaveBeenCalledWith(
-				"https://sandbox.polar.sh/checkout?x=y",
-			);
+			expect(
+				screen.getByRole("heading", { name: /scan with vietqr/i }),
+			).toBeInTheDocument();
+			expect(
+				await screen.findByRole("img", {
+					name: /vietqr code for this order/i,
+				}),
+			).toHaveAttribute("src", mockOrder.qrUrl);
+			expect(
+				screen.getByRole("button", { name: /3 months/i }),
+			).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: /12 months/i }),
+			).toBeInTheDocument();
 		});
 
-		it("shows an error dialog when lifetime checkout fails", async () => {
+		it("opens the existing order QR from Resume payment", async () => {
 			const user = userEvent.setup();
 			useBillingStore.setState({
-				status: {
-					tier: "yearly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-				startCheckout: vi.fn().mockRejectedValue(new Error("Polar down")),
+				status: mockStatus(),
+				pendingOrder: mockOrder,
+				billingStatus: "loaded",
 			});
 
 			renderWithProviders(<SettingsBillingCard />);
-
-			await user.click(screen.getByRole("button", { name: /buy lifetime/i }));
+			await user.click(screen.getByRole("button", { name: /resume payment/i }));
 
 			expect(
-				screen.getByRole("heading", { name: "Checkout failed" }),
+				await screen.findByRole("img", {
+					name: /vietqr code for this order/i,
+				}),
 			).toBeInTheDocument();
-			expect(assignMock).not.toHaveBeenCalled();
 		});
 
-		it("shows an error dialog when the portal cannot be opened", async () => {
+		it("closes the prepaid dialog when payment is confirmed", async () => {
 			const user = userEvent.setup();
+			const refreshStatus = vi.fn();
 			useBillingStore.setState({
-				status: {
-					tier: "monthly",
-					isPaid: true,
-					roomLimit: null,
-					roomCount: 6,
-				},
-				startPortal: vi.fn().mockRejectedValue(new Error("Polar down")),
+				status: mockStatus(),
+				pendingOrder: mockOrder,
+				billingStatus: "loaded",
+				refreshStatus,
 			});
 
 			renderWithProviders(<SettingsBillingCard />);
+			await user.click(screen.getByRole("button", { name: /resume payment/i }));
+			await screen.findByRole("heading", { name: /scan with vietqr/i });
 
-			await user.click(
-				screen.getByRole("button", { name: /manage subscription/i }),
+			act(() => {
+				useBillingStore.setState({
+					status: mockStatus({
+						tier: "yearly",
+						isPaid: true,
+						roomLimit: null,
+						paidThrough: "2027-06-30T16:59:59.000Z",
+					}),
+					pendingOrder: null,
+					billingStatus: "loaded",
+					paymentConfirmation: { paidThrough: "2027-06-30T16:59:59.000Z" },
+				});
+			});
+
+			await waitFor(() =>
+				expect(
+					screen.queryByRole("heading", { name: /scan with vietqr/i }),
+				).not.toBeInTheDocument(),
 			);
-
-			expect(
-				screen.getByRole("heading", { name: "Unable to open subscription" }),
-			).toBeInTheDocument();
-			expect(assignMock).not.toHaveBeenCalled();
+			expect(refreshStatus).toHaveBeenCalled();
+			expect(useBillingStore.getState().paymentConfirmation).not.toBeNull();
 		});
 	});
 });

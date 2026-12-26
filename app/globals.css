@@ -4,6 +4,7 @@
 :root {
 	/* Primary - Soft Sage */
 	--primary: 145 28% 50%;
+	--primary-strong: 145 32% 30%;
 	--primary-foreground: 0 0% 100%;
 
 	/* Destructive - Soft Red/Coral */
@@ -51,6 +52,7 @@
 	--color-background: hsl(var(--background));
 	--color-foreground: hsl(var(--foreground));
 	--color-primary: hsl(var(--primary));
+	--color-primary-strong: hsl(var(--primary-strong));
 	--color-primary-foreground: hsl(var(--primary-foreground));
 	--color-destructive: hsl(var(--destructive));
 	--color-destructive-foreground: hsl(var(--destructive-foreground));
@@ -73,6 +75,21 @@
 	--radius-lg: var(--radius);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-sm: calc(var(--radius) - 4px);
+}
+
+@theme {
+	--animate-qr-refresh: qr-refresh 220ms ease-out;
+
+	@keyframes qr-refresh {
+		from {
+			opacity: 0.35;
+			transform: scale(0.985);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
 }
 
 /* Smooth scrolling for anchor links, respecting user motion preferences */

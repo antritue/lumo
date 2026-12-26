@@ -311,9 +311,9 @@ describe("UpsertRentPaymentDialog", () => {
 					initialServiceCharges: mockServiceCharges,
 				});
 
-				expect(screen.getByText("₫1,000")).toBeInTheDocument();
-				expect(screen.getByText("₫125")).toBeInTheDocument();
-				expect(screen.getByText("₫1,125")).toBeInTheDocument();
+				expect(screen.getByText("1.000₫")).toBeInTheDocument();
+				expect(screen.getByText("125₫")).toBeInTheDocument();
+				expect(screen.getByText("1.125₫")).toBeInTheDocument();
 			});
 
 			it("updates flat and usage charges and saves their totals", async () => {

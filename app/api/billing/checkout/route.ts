@@ -1,6 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getPolarProductId, polar } from "@/lib/polar";
+import {
+	cancelPendingOrder,
+	getOrCreatePendingOrder,
+	toPublicOrder,
+} from "@/lib/sepay/orders";
+import { getSepayBankConfig } from "@/lib/sepay/provider";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { checkoutSchema } from "@/lib/validations/checkout";
 
@@ -27,20 +33,19 @@ export async function createCheckout(request: NextRequest) {
 			);
 		}
 
-		const { tier } = validation.data;
+		const bankConfig = getSepayBankConfig();
 
-		// Polar redirects the buyer here after payment. {CHECKOUT_ID} is a
-		// Polar placeholder replaced with the actual session id; unused for now.
-		const successUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings?checkout={CHECKOUT_ID}`;
+		const admin = createSupabaseAdminClient();
+		const order = await getOrCreatePendingOrder(
+			admin,
+			user.id,
+			validation.data.plan,
+		);
 
-		const checkout = await polar.checkouts.create({
-			products: [getPolarProductId(tier)],
-			external_customer_id: user.id,
-			customer_email: user.email,
-			success_url: successUrl,
-		});
-
-		return NextResponse.json({ url: checkout.url }, { status: 200 });
+		return NextResponse.json(
+			{ order: toPublicOrder(order, bankConfig) },
+			{ status: 200 },
+		);
 	} catch (err) {
 		console.error("Checkout API Error:", err);
 		return NextResponse.json(
@@ -50,4 +55,31 @@ export async function createCheckout(request: NextRequest) {
 	}
 }
 
+export async function cancelCheckout() {
+	try {
+		const supabase = await createSupabaseServerClient();
+
+		const {
+			data: { user },
+			error: authError,
+		} = await supabase.auth.getUser();
+
+		if (authError || !user) {
+			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+		}
+
+		const admin = createSupabaseAdminClient();
+		const cancelled = await cancelPendingOrder(admin, user.id);
+
+		return NextResponse.json({ cancelled }, { status: 200 });
+	} catch (err) {
+		console.error("Cancel checkout API Error:", err);
+		return NextResponse.json(
+			{ error: "Internal Server Error" },
+			{ status: 500 },
+		);
+	}
+}
+
 export const POST = createCheckout;
+export const DELETE = cancelCheckout;

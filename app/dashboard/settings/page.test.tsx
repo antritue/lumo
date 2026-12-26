@@ -47,8 +47,8 @@ describe("SettingsPage", () => {
 		});
 		useBillingStore.setState({
 			status: null,
+			pendingOrder: null,
 			billingStatus: "idle",
-			isCheckoutLoading: false,
 			fetchStatus: vi.fn(),
 		});
 	});
@@ -76,7 +76,14 @@ describe("SettingsPage", () => {
 
 	it("renders the billing card with the current plan", () => {
 		useBillingStore.setState({
-			status: { tier: null, isPaid: false, roomLimit: 5, roomCount: 3 },
+			status: {
+				tier: null,
+				isPaid: false,
+				roomLimit: 10,
+				roomCount: 3,
+				paidThrough: null,
+			},
+			pendingOrder: null,
 			billingStatus: "loaded",
 		});
 
@@ -84,7 +91,7 @@ describe("SettingsPage", () => {
 
 		expect(screen.getByText("Plan")).toBeInTheDocument();
 		expect(screen.getByText("Free")).toBeInTheDocument();
-		expect(screen.getByText("3 of 5 rooms used")).toBeInTheDocument();
+		expect(screen.getByText("3 of 10 rooms")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /upgrade/i }),
 		).toBeInTheDocument();

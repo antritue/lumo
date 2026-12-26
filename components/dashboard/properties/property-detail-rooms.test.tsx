@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useBillingStore } from "@/components/dashboard/billing/store";
 import type { Tenant } from "@/components/dashboard/tenants/types";
 import { renderWithProviders } from "@/test/render";
 import { RoomLimitReachedError, useRoomsStore } from "../rooms/store";
@@ -29,9 +30,33 @@ const mockTenant = (overrides: Partial<Tenant> = {}): Tenant => ({
 	...overrides,
 });
 
+const mockBillingOrder = {
+	id: "order-1",
+	plan: "quarterly" as const,
+	amountVnd: 300_000,
+	qrUrl:
+		"https://vietqr.app/img?acc=0000000001&bank=VPB&amount=300000&des=LUMOA1B2C3",
+	bankName: "VPB",
+	accountNumber: "0000000001",
+	accountHolder: "Preview",
+	memo: "LUMOA1B2C3",
+	createdAt: "2026-12-12T00:00:00.000Z",
+};
+
 describe("PropertyDetailRooms", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		useBillingStore.setState({
+			status: {
+				tier: null,
+				isPaid: false,
+				roomLimit: 10,
+				roomCount: 0,
+				paidThrough: null,
+			},
+			pendingOrder: mockBillingOrder,
+			billingStatus: "loaded",
+		});
 		useTenantsStore.getState().clearStore();
 		useTenantsStore.setState({ fetchTenants: vi.fn() });
 		useRoomsStore.setState({
@@ -249,7 +274,7 @@ describe("PropertyDetailRooms", () => {
 			await act(async () => {});
 
 			expect(
-				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
+				screen.getByRole("heading", { name: /scan with vietqr/i }),
 			).toBeInTheDocument();
 		});
 
@@ -354,7 +379,7 @@ describe("PropertyDetailRooms", () => {
 			await act(async () => {});
 
 			expect(
-				screen.getByRole("heading", { name: /upgrade for unlimited rooms/i }),
+				screen.getByRole("heading", { name: /scan with vietqr/i }),
 			).toBeInTheDocument();
 		});
 	});

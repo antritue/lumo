@@ -1,7 +1,5 @@
 import { z } from "zod";
 
 export const checkoutSchema = z.object({
-	tier: z.enum(["monthly", "yearly", "lifetime"]),
+	plan: z.enum(["quarterly", "yearly"]),
 });
-
-export type CheckoutInput = z.infer<typeof checkoutSchema>;

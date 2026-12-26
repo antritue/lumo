@@ -38,7 +38,7 @@ describe("RoomStatusRow", () => {
 		);
 
 		expect(screen.getByText("Room 101")).toBeInTheDocument();
-		expect(screen.getByText("₫3,200,000")).toBeInTheDocument();
+		expect(screen.getByText("3.200.000₫")).toBeInTheDocument();
 	});
 
 	it("shows the payment total including charges when a payment exists", () => {
@@ -68,8 +68,8 @@ describe("RoomStatusRow", () => {
 			/>,
 		);
 
-		expect(screen.getByText("₫2,140,000")).toBeInTheDocument();
-		expect(screen.queryByText("₫2,000,000")).not.toBeInTheDocument();
+		expect(screen.getByText("2.140.000₫")).toBeInTheDocument();
+		expect(screen.queryByText("2.000.000₫")).not.toBeInTheDocument();
 	});
 
 	it("renders a paid badge", () => {

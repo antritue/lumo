@@ -4,7 +4,10 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./i18n.ts");
 
 const nextConfig: NextConfig = {
-	serverExternalPackages: ["@polar-sh/sdk"],
+	agentRules: false,
+	experimental: {
+		agentUpgrade: false,
+	},
 };
 
 export default withNextIntl(nextConfig);

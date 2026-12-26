@@ -1,12 +1,13 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/dashboard/auth";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { PrepaidBillingDialog } from "@/components/dashboard/billing/prepaid-billing-dialog";
+import { usePrepaidFormat } from "@/components/dashboard/billing/prepaid-format";
 import { useBillingStore } from "@/components/dashboard/billing/store";
-import { UpgradeDialog } from "@/components/dashboard/billing/upgrade-dialog";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { ErrorState } from "@/components/shared/error-state";
 import { Button } from "@/components/ui/button";
@@ -22,22 +23,19 @@ import { FREE_ROOM_LIMIT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export function SettingsBillingCard() {
-	const t = useTranslations("app");
 	const authT = useTranslations("auth");
+	const billingT = useTranslations("prepaidBilling");
 	const status = useBillingStore((s) => s.status);
+	const pendingOrder = useBillingStore((s) => s.pendingOrder);
 	const billingStatus = useBillingStore((s) => s.billingStatus);
 	const fetchStatus = useBillingStore((s) => s.fetchStatus);
-	const startPortal = useBillingStore((s) => s.startPortal);
-	const startCheckout = useBillingStore((s) => s.startCheckout);
-	const isCheckoutLoading = useBillingStore((s) => s.isCheckoutLoading);
-	const isPortalLoading = useBillingStore((s) => s.isPortalLoading);
+	const refreshStatus = useBillingStore((s) => s.refreshStatus);
 	const user = useAuthStore((s) => s.user);
 	const authLoading = useAuthStore((s) => s.loading);
 	const { signInWithGoogle } = useAuth();
+	const { date, money } = usePrepaidFormat();
 
 	const [upgradeOpen, setUpgradeOpen] = useState(false);
-	const [portalErrorOpen, setPortalErrorOpen] = useState(false);
-	const [checkoutErrorOpen, setCheckoutErrorOpen] = useState(false);
 	const [signInErrorOpen, setSignInErrorOpen] = useState(false);
 
 	useEffect(() => {
@@ -47,39 +45,13 @@ export function SettingsBillingCard() {
 	}, [user, fetchStatus]);
 
 	const isPaid = status?.isPaid ?? false;
-
 	const roomCount = status?.roomCount ?? 0;
 	const roomLimit = status?.roomLimit ?? FREE_ROOM_LIMIT;
 
-	const planLabel = !isPaid
-		? t("settingsBilling.planFree")
-		: status?.tier === "monthly"
-			? t("settingsBilling.planMonthly")
-			: status?.tier === "yearly"
-				? t("settingsBilling.planYearly")
-				: t("settingsBilling.planLifetime");
-
-	const handleLifetimeCheckout = async () => {
-		try {
-			const url = await startCheckout("lifetime");
-			if (url) {
-				window.location.assign(url);
-			}
-		} catch {
-			setCheckoutErrorOpen(true);
-		}
-	};
-
-	const handlePortal = async () => {
-		try {
-			const url = await startPortal();
-			if (url) {
-				window.location.assign(url);
-			}
-		} catch {
-			setPortalErrorOpen(true);
-		}
-	};
+	const planLabel = isPaid ? billingT("plus") : billingT("free");
+	const actionLabel = pendingOrder
+		? billingT("plan.resume")
+		: billingT(isPaid ? "plan.renew" : "plan.upgrade");
 
 	const handleSignIn = async () => {
 		try {
@@ -93,13 +65,11 @@ export function SettingsBillingCard() {
 		<section>
 			<Card>
 				<CardHeader>
-					<CardTitle>{t("settingsBilling.title")}</CardTitle>
-					<CardDescription>
-						{t("settingsBilling.planDescription")}
-					</CardDescription>
+					<CardTitle>{billingT("settings.title")}</CardTitle>
+					<CardDescription>{billingT("settings.description")}</CardDescription>
 				</CardHeader>
 				<CardContent>
-					{authLoading || billingStatus === "loading" || isPortalLoading ? (
+					{authLoading || billingStatus === "loading" ? (
 						<div className="space-y-3">
 							<Skeleton className="h-5 w-28" />
 							<Skeleton className="h-4 w-44" />
@@ -112,10 +82,10 @@ export function SettingsBillingCard() {
 								<div className="flex items-center justify-between gap-4">
 									<div className="space-y-1">
 										<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-											{t("settingsBilling.currentPlan")}
+											{billingT("currentPlan")}
 										</p>
 										<p className="text-xl font-semibold text-foreground">
-											{t("settingsBilling.planFree")}
+											{billingT("free")}
 										</p>
 									</div>
 									<div
@@ -126,7 +96,7 @@ export function SettingsBillingCard() {
 									</div>
 								</div>
 								<p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-									{t("settingsBilling.signedOutPrompt")}
+									{billingT("settings.signedOutPrompt")}
 								</p>
 							</div>
 
@@ -136,7 +106,7 @@ export function SettingsBillingCard() {
 								onClick={handleSignIn}
 								disabled={authLoading}
 							>
-								{t("settingsBilling.signIn")}
+								{billingT("settings.signIn")}
 							</Button>
 						</div>
 					) : (
@@ -144,12 +114,18 @@ export function SettingsBillingCard() {
 							<div className="rounded-xl border border-border bg-secondary/50 p-4">
 								<div className="space-y-1">
 									<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-										{t("settingsBilling.currentPlan")}
+										{billingT("currentPlan")}
 									</p>
 									<p className="text-xl font-semibold text-foreground">
 										{planLabel}
 									</p>
 								</div>
+
+								{isPaid && status?.paidThrough && (
+									<p className="mt-2 text-sm text-muted-foreground">
+										{billingT("paidThrough")}: {date(status.paidThrough)}
+									</p>
+								)}
 
 								{!isPaid && roomLimit > 0 && (
 									<div
@@ -158,7 +134,7 @@ export function SettingsBillingCard() {
 										aria-valuemin={0}
 										aria-valuemax={roomLimit}
 										aria-valuenow={roomCount}
-										aria-label={t("settingsBilling.roomUsage", {
+										aria-label={billingT("usage", {
 											count: roomCount,
 											limit: roomLimit,
 										})}
@@ -185,83 +161,59 @@ export function SettingsBillingCard() {
 									)}
 								>
 									{isPaid
-										? t("settingsBilling.unlimitedRooms")
-										: t("settingsBilling.roomUsage", {
+										? billingT("usageUnlimited", { count: roomCount })
+										: billingT("usage", {
 												count: roomCount,
 												limit: roomLimit,
 											})}
 								</p>
-							</div>
 
-							<div className="flex flex-col gap-3">
-								<div className="flex flex-wrap items-center gap-2">
-									{isPaid ? (
-										<>
-											{status?.tier !== "lifetime" && (
-												<Button
-													type="button"
-													variant="outline"
-													className="w-fit"
-													disabled={isCheckoutLoading}
-													onClick={handlePortal}
-												>
-													{t("settingsBilling.manageSubscription")}
-												</Button>
-											)}
-											{status?.tier !== "lifetime" && (
-												<Button
-													type="button"
-													variant="outline"
-													className="w-fit"
-													disabled={isCheckoutLoading}
-													onClick={handleLifetimeCheckout}
-												>
-													{t("settingsBilling.buyLifetime")}
-												</Button>
-											)}
-										</>
-									) : (
-										<Button
-											type="button"
-											className="w-fit"
-											onClick={() => setUpgradeOpen(true)}
-										>
-											{t("settingsBilling.upgrade")}
-										</Button>
-									)}
-								</div>
-								{isPaid && status?.tier !== "lifetime" && (
-									<p className="text-sm text-muted-foreground">
-										{t("settingsBilling.buyLifetimeDescription")}
+								{!isPaid && roomCount > roomLimit && (
+									<p className="mt-3 flex items-start gap-2 rounded-xl border border-accent/50 bg-accent/10 px-3 py-2.5 text-sm text-accent-foreground">
+										<TriangleAlert
+											className="mt-0.5 size-4 shrink-0"
+											aria-hidden="true"
+										/>
+										{billingT("overLimit")}
 									</p>
 								)}
 							</div>
+
+							{pendingOrder && (
+								<p className="rounded-xl bg-secondary px-3 py-2.5 text-sm text-secondary-foreground">
+									{billingT("openOrder", {
+										amount: money(pendingOrder.amountVnd),
+									})}
+								</p>
+							)}
+
+							<Button
+								type="button"
+								className="w-fit"
+								onClick={() => setUpgradeOpen(true)}
+							>
+								{actionLabel}
+							</Button>
 						</div>
 					)}
 				</CardContent>
 			</Card>
 
-			<UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+			<PrepaidBillingDialog
+				open={upgradeOpen}
+				onOpenChange={(open) => {
+					setUpgradeOpen(open);
+					if (!open) {
+						void refreshStatus();
+					}
+				}}
+			/>
 
 			<ErrorDialog
 				open={signInErrorOpen}
 				onOpenChange={setSignInErrorOpen}
 				title={authT("error.title")}
 				description={authT("error.description")}
-			/>
-
-			<ErrorDialog
-				open={portalErrorOpen}
-				onOpenChange={setPortalErrorOpen}
-				title={t("settingsBilling.portalErrorTitle")}
-				description={t("settingsBilling.portalErrorDescription")}
-			/>
-
-			<ErrorDialog
-				open={checkoutErrorOpen}
-				onOpenChange={setCheckoutErrorOpen}
-				title={t("billing.checkoutErrorTitle")}
-				description={t("billing.checkoutErrorDescription")}
 			/>
 		</section>
 	);

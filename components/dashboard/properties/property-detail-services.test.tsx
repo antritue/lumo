@@ -99,7 +99,7 @@ describe("PropertyDetailServices", () => {
 			renderWithProviders(<PropertyDetailServices propertyId="prop-1" />);
 
 			expect(screen.getByText("WiFi")).toBeInTheDocument();
-			expect(screen.getByText(/₫50,000\/month/i)).toBeInTheDocument();
+			expect(screen.getByText(/50\.000₫\/month/i)).toBeInTheDocument();
 		});
 
 		it("shows unit price below service name", () => {
@@ -120,7 +120,7 @@ describe("PropertyDetailServices", () => {
 			renderWithProviders(<PropertyDetailServices propertyId="prop-1" />);
 
 			expect(screen.getByText("Electricity")).toBeInTheDocument();
-			expect(screen.getByText(/₫3,500\/kWh/i)).toBeInTheDocument();
+			expect(screen.getByText(/3\.500₫\/kWh/i)).toBeInTheDocument();
 		});
 
 		it("shows service count", () => {

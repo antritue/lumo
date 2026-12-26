@@ -1,4 +1,5 @@
 import { AuthReminderBanner } from "../auth/auth-reminder-banner";
+import { PaymentWatcher } from "../billing/payment-watcher";
 import { AppHeader } from "./header";
 import { MobileNav } from "./mobile-nav";
 import { AppSidebar } from "./sidebar";
@@ -10,6 +11,7 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
 	return (
 		<div className="min-h-screen bg-background">
+			<PaymentWatcher />
 			<AppHeader />
 			<AppSidebar />
 			<main className="pt-16 pb-16 lg:pl-64 lg:pb-0">

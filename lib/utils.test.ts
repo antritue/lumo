@@ -10,8 +10,8 @@ import {
 
 describe("formatCurrency", () => {
 	it("always formats amounts in VND", () => {
-		expect(formatCurrency(5_000_000)).toBe("₫5,000,000");
-		expect(formatCurrency(0)).toBe("₫0");
+		expect(formatCurrency(5_000_000)).toBe("5.000.000₫");
+		expect(formatCurrency(0)).toBe("0₫");
 	});
 });
 
@@ -35,7 +35,7 @@ describe("formatServicePrice", () => {
 				"/month",
 				"unit",
 			),
-		).toBe("₫50,000/month");
+		).toBe("50.000₫/month");
 	});
 
 	it("formats variable pricing with unit label", () => {
@@ -50,7 +50,7 @@ describe("formatServicePrice", () => {
 				"/month",
 				"unit",
 			),
-		).toBe("₫3,500/kWh");
+		).toBe("3.500₫/kWh");
 	});
 
 	it("falls back to default unit when unit label is missing", () => {
@@ -65,7 +65,7 @@ describe("formatServicePrice", () => {
 				"/month",
 				"unit",
 			),
-		).toBe("₫10,000/unit");
+		).toBe("10.000₫/unit");
 	});
 
 	it("returns empty string when price is not set", () => {
@@ -95,7 +95,7 @@ describe("formatServicePrice", () => {
 			"đơn vị",
 		);
 
-		expect(result).toBe("₫100,000/tháng");
+		expect(result).toBe("100.000₫/tháng");
 	});
 });
 

@@ -17,7 +17,7 @@ import {
 	isScopedRequestLoading,
 } from "@/lib/store/request-state";
 import { formatCurrency } from "@/lib/utils";
-import { UpgradeDialog } from "../billing/upgrade-dialog";
+import { PrepaidBillingDialog } from "../billing/prepaid-billing-dialog";
 import { DeleteRoomDialog } from "../rooms/delete-room-dialog";
 import { RoomLimitReachedError, useRoomsStore } from "../rooms/store";
 import type { Room } from "../rooms/types";
@@ -265,7 +265,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 				onDelete={handleDeleteRoom}
 			/>
 
-			<UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+			<PrepaidBillingDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
 		</div>
 	);
 }

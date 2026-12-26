@@ -43,65 +43,103 @@
 			}
 		]
 	},
-	"pricing": {
-		"title": "Simple, honest pricing",
-		"subtitle": "Start free with up to 10 rooms. Upgrade when you need more",
-		"buyError": "There was a problem starting checkout. Please try again",
-		"taxNote": "Prices don't include tax. Tax is calculated based on your location and added at checkout",
-		"tiers": {
-			"free": {
-				"name": "Free",
-				"description": "No sign-up needed",
-				"price": "$0",
-				"period": "forever",
-				"features": ["Up to 10 rooms", "All core features", "No card required"],
-				"cta": "Start free"
+	"prepaidBilling": {
+		"title": "Free for up to {limit} rooms",
+		"subtitle": "Need more rooms? Prepay for 3 or 12 months of Plus",
+		"free": "Free",
+		"freePeriod": "No time limit",
+		"freeTry": "Try sample data without signing up.",
+		"roomCap": "Up to {limit} rooms",
+		"freeFeatures": {
+			"rooms": "See who’s paid rent each month",
+			"tenants": "Assign tenants to rooms",
+			"charges": "Calculate flat or metered charges"
+		},
+		"startFree": "Start free",
+		"plus": "Plus",
+		"unlimited": "Unlimited rooms and properties",
+		"everythingFree": "Everything in Free",
+		"futureAccess": "All future advanced features included",
+		"term": {
+			"quarterly": "3 months",
+			"yearly": "12 months"
+		},
+		"monthlyRate": "~{amount}/mo",
+		"yearSavings": "Save {amount}",
+		"choose": {
+			"quarterly": "Choose 3 months",
+			"yearly": "Choose 12 months"
+		},
+		"noAuto": "Pay once upfront. No automatic renewal",
+		"currentPlan": "Current plan",
+		"usage": "{count} of {limit} rooms",
+		"usageUnlimited": "{count} rooms, with no limit",
+		"paidThrough": "Plus active through",
+		"overLimit": "Your rooms stay safe. You can still read and edit records, but rooms past the first 10 need Plus for new rent records",
+		"openOrder": "You have an order to pay: {amount}",
+		"plan": {
+			"resume": "Resume payment",
+			"renew": "Renew",
+			"upgrade": "Upgrade"
+		},
+		"settings": {
+			"title": "Plan",
+			"description": "Your plan and room limit",
+			"signedOutPrompt": "Sign in to track your rooms",
+			"signIn": "Sign In"
+		},
+		"faqTitle": "Payment questions",
+		"faqSubtitle": "How paying for Plus works, start to finish",
+		"faq": {
+			"transfer": {
+				"question": "How do I pay for Plus?",
+				"answer": "Choose 3 or 12 months, then scan the VietQR code with your banking app or transfer to the account shown. The amount and transfer memo are filled in for you. Keep the memo exactly as shown so we can match your payment"
 			},
-			"monthly": {
-				"name": "Monthly",
-				"description": "Flexible, cancel anytime",
-				"price": "$5",
-				"period": "/month",
-				"features": ["Unlimited rooms", "All core features", "Cancel anytime"],
-				"cta": "Get Unlimited"
+			"activation": {
+				"question": "When does Plus start?",
+				"answer": "Plus starts once your transfer arrives and is verified. That usually takes less than a minute. Open Settings to see when it's active"
 			},
-			"yearly": {
-				"name": "Yearly",
-				"description": "Only $4/month",
-				"price": "$48",
-				"period": "/year",
-				"badge": "Most popular",
-				"features": ["Unlimited rooms", "All core features", "Cancel anytime"],
-				"cta": "Get Unlimited"
+			"renewal": {
+				"question": "How do I renew?",
+				"answer": "Open Settings → Plan and choose Renew. You can pick 3 or 12 months each time. If Plus is still active, the new months are added after the time you've already paid for, so nothing you paid for is lost. If it has ended, they start from the day your payment arrives. There is no automatic renewal"
 			},
-			"lifetime": {
-				"name": "Lifetime",
-				"description": "For early adopters",
-				"price": "$79",
-				"period": "one-time",
-				"badge": "Best value",
-				"features": ["Unlimited rooms", "All core features", "Yours forever"],
-				"cta": "Get Unlimited"
+			"expiry": {
+				"question": "What happens when my Plus ends?",
+				"answer": "Your account returns to Free with up to 10 rooms. Your rooms, payment history and other records stay. You can still read and edit everything; rooms past the first 10 can't add new rent records until you upgrade again"
+			}
+		},
+		"checkout": {
+			"chooseTerm": "Choose how long you want Plus",
+			"transferTitle": "Scan with VietQR",
+			"transferIntro": "Scan the code or transfer below. This screen updates automatically when your payment arrives",
+			"preparingQr": "Preparing your QR…",
+			"updatingQr": "Updating QR…",
+			"choosePlanPrompt": "Choose 3 or 12 months to show a QR code",
+			"amount": "Amount",
+			"memo": "Transfer memo",
+			"bank": "Bank",
+			"accountNumber": "Account number",
+			"accountHolder": "Account holder",
+			"copy": "Copy {field}",
+			"copied": "Copied",
+			"confirmedTitle": "Payment confirmed",
+			"confirmedBody": "Your Plus access is active. You can close this window",
+			"close": "Close",
+			"qrAlt": "VietQR code for this order",
+			"changePlanHelp": "Changing the term replaces the QR, not the memo. Keep it exact so we can match your payment",
+			"cancelOrder": "Cancel payment",
+			"confirmedBodyWithDate": "Your Plus access is active through {date}. You can close this window",
+			"errors": {
+				"start": {
+					"title": "Couldn't start payment",
+					"description": "There was a problem starting payment. Please try again"
+				},
+				"cancel": {
+					"title": "Couldn't cancel payment",
+					"description": "There was a problem cancelling this order. Please try again"
+				}
 			}
 		}
-	},
-	"faq": {
-		"title": "Frequently asked questions",
-		"subtitle": "Everything you need to know about plans and billing",
-		"items": [
-			{
-				"question": "I'm on a paid plan. What happens if I buy Lifetime?",
-				"answer": "Your Lifetime plan activates immediately and takes over. If you're on a paid plan, your existing subscription is automatically canceled, so you won't be charged again. It's a single $79 payment with no recurring fees. Pay once, and it's yours permanently with unlimited rooms."
-			},
-			{
-				"question": "Can I switch between Monthly and Yearly, and am I charged the full new price right away?",
-				"answer": "Yes. Switch anytime from Manage billing in your settings. Moving from Monthly to Yearly is prorated: the remaining value of your current month is credited, so you only pay the difference instead of the full yearly price. Moving from Yearly to Monthly works in reverse: the remaining value of your yearly plan carries over as credit that's applied to your upcoming monthly invoices."
-			},
-			{
-				"question": "Can I cancel anytime, and what happens to my rooms?",
-				"answer": "Cancel anytime from Manage billing in your settings. You keep full access until the end of your paid period, and your rooms are never deleted. After the period lapses, your account returns to the free tier of 10 rooms. Existing rooms stay, but you can't create more rooms than the free limit, and rooms beyond the first 10 can't get new payment records."
-			}
-		]
 	},
 	"problems": {
 		"title": "We understand your challenges",
@@ -178,33 +216,6 @@
 					"description": "Failed to delete account. Please try again"
 				}
 			}
-		},
-		"billing": {
-			"upgradeTitle": "Upgrade for unlimited rooms",
-			"upgradeDescription": "You've reached the free plan's limit. Choose a plan to keep adding rooms and payment records",
-			"cancel": "Cancel",
-			"checkoutErrorTitle": "Checkout failed",
-			"checkoutErrorDescription": "There was a problem starting checkout. Please try again"
-		},
-		"settingsBilling": {
-			"title": "Plan",
-			"planDescription": "Your plan and room limit",
-			"currentPlan": "Current plan",
-			"planFree": "Free",
-			"planMonthly": "Monthly",
-			"planYearly": "Yearly",
-			"planLifetime": "Lifetime",
-			"roomUsage": "{count} of {limit} {limit, plural, =1 {room} other {rooms}} used",
-			"unlimitedRooms": "Unlimited rooms",
-			"manageSubscription": "Manage subscription",
-			"buyLifetime": "Buy lifetime",
-			"buyLifetimeDescription": "Buy lifetime once and stop your recurring plan",
-			"upgrade": "Upgrade",
-			"signedOutPrompt": "Sign in to track your rooms",
-			"signIn": "Sign In",
-			"portalErrorTitle": "Unable to open subscription",
-			"portalErrorDescription": "We couldn't open your subscription page. Please try again later",
-			"loading": "Loading…"
 		},
 		"overview": {
 			"listTitle": "Overview",
@@ -322,7 +333,7 @@
 			"unitLabel": "Unit",
 			"metered": "Track by meter readings",
 			"meteredInfoLabel": "Meter reading help",
-			"meteredTooltip": "Only for usage-based services. Each period, enter the previous and current readings and we'll work out the usage and charge for you. The previous reading fills in automatically from last time.",
+			"meteredTooltip": "Only for usage-based services. Each period, enter the previous and current readings and we'll work out the usage and charge for you. The previous reading fills in automatically from last time",
 			"errors": {
 				"create": {
 					"title": "Failed to add service",
@@ -412,7 +423,7 @@
 			},
 			"deleteDialog": {
 				"title": "Delete tenant?",
-				"message": "Delete <strong>{name}</strong>'s contact record? This cannot be undone.",
+				"message": "Delete <strong>{name}</strong>'s contact record? This cannot be undone",
 				"roomNote": "The room becomes available and payment records stay with the room",
 				"confirm": "Delete tenant",
 				"cancel": "Cancel"
@@ -519,15 +530,15 @@
 				},
 				"toggleStatus": {
 					"title": "Failed to update status",
-					"description": "There was a problem changing the payment status. Please try again."
+					"description": "There was a problem changing the payment status. Please try again"
 				}
 			},
 			"statusToggleInfoLabel": "Status toggle help",
-			"statusToggleTooltip": "Click a status badge to toggle between <pending>Pending</pending> and <paid>Paid</paid> without opening the edit dialog.",
+			"statusToggleTooltip": "Click a status badge to toggle between <pending>Pending</pending> and <paid>Paid</paid> without opening the edit dialog",
 			"payerSnapshotInfoLabel": "Payer snapshot help",
-			"payerSnapshotTooltip": "The payer is saved when the payment is created. Changing the tenant later won't change who paid for this record.",
+			"payerSnapshotTooltip": "The payer is saved when the payment is created. Changing the tenant later won't change who paid for this record",
 			"addButton": "Add payment record",
-			"lockedDescription": "Your free plan covers payment records for the first {limit} rooms. You can still edit a record or mark it paid, but you can't add one or change its period.",
+			"lockedDescription": "Your free plan covers payment records for the first {limit} rooms. You can still edit a record or mark it paid, but you can't add one or change its period",
 			"lockedTitle": "Payment records are locked",
 			"lockedUpgrade": "See plans",
 			"listTitle": "Payment Records",
