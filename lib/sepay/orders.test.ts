@@ -4,16 +4,21 @@ import {
 	cancelPendingOrder,
 	getOrCreatePendingOrder,
 	type OrderRow,
+	toPublicOrder,
 } from "./orders";
 import { PG_UNIQUE_VIOLATION } from "./types";
 
 const mocks = vi.hoisted(() => ({
 	generateOrderReference: vi.fn(),
+	buildVietQrUrl: vi.fn(),
+	getReceivingAccount: vi.fn(),
 }));
 
 vi.mock("@/lib/sepay/provider", () => ({
-	buildVietQrUrl: () => "https://vietqr.app/img?acc=0000000001",
+	buildVietQrUrl: (...args: unknown[]) => mocks.buildVietQrUrl(...args),
 	generateOrderReference: () => mocks.generateOrderReference(),
+	getReceivingAccount: (...args: unknown[]) =>
+		mocks.getReceivingAccount(...args),
 }));
 
 function makeOrder(overrides: Partial<OrderRow> = {}): OrderRow {
@@ -195,6 +200,39 @@ describe("getOrCreatePendingOrder", () => {
 
 		expect(order).toEqual(stale);
 		expect(state.orders).toEqual([stale]);
+	});
+});
+
+describe("toPublicOrder", () => {
+	const bankConfig = {
+		bankName: "VPB",
+		mainAccountNumber: "0000002313",
+		virtualAccount: "AGBSPX0CJ83EY8",
+		accountHolder: "LUMO",
+	};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mocks.getReceivingAccount.mockReturnValue("AGBSPX0CJ83EY8");
+		mocks.buildVietQrUrl.mockReturnValue(
+			"https://vietqr.app/img?acc=AGBSPX0CJ83EY8",
+		);
+	});
+
+	it("delegates the receiving account and QR URL to the provider", () => {
+		const order = toPublicOrder(makeOrder(), bankConfig);
+
+		expect(mocks.getReceivingAccount).toHaveBeenCalledWith(bankConfig);
+		expect(mocks.buildVietQrUrl).toHaveBeenCalledWith(
+			300_000,
+			"LUMOA1B2C3",
+			bankConfig,
+		);
+		expect(order).toMatchObject({
+			accountNumber: "AGBSPX0CJ83EY8",
+			qrUrl: "https://vietqr.app/img?acc=AGBSPX0CJ83EY8",
+			bankName: "VPB",
+		});
 	});
 });
 

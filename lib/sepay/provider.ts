@@ -2,7 +2,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export interface SepayBankConfig {
 	bankName: string;
-	accountNumber: string;
+	mainAccountNumber: string;
+	virtualAccount: string | null;
 	accountHolder: string | null;
 }
 
@@ -11,17 +12,23 @@ const REFERENCE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 export function getSepayBankConfig(): SepayBankConfig {
 	const bankName = process.env.SEPAY_BANK_NAME;
-	const accountNumber = process.env.SEPAY_BANK_ACCOUNT;
+	const mainAccountNumber = process.env.SEPAY_BANK_ACCOUNT;
+	const virtualAccount = process.env.SEPAY_VA_ACCOUNT?.trim() || null;
 
-	if (!bankName || !accountNumber) {
+	if (!bankName || !mainAccountNumber) {
 		throw new Error("SePay bank details are not configured");
 	}
 
 	return {
 		bankName,
-		accountNumber,
+		mainAccountNumber,
+		virtualAccount,
 		accountHolder: process.env.SEPAY_ACCOUNT_HOLDER ?? null,
 	};
+}
+
+export function getReceivingAccount(bankConfig: SepayBankConfig): string {
+	return bankConfig.virtualAccount ?? bankConfig.mainAccountNumber;
 }
 
 export function generateOrderReference() {
@@ -40,7 +47,7 @@ export function buildVietQrUrl(
 	bankConfig: SepayBankConfig,
 ) {
 	const url = new URL("https://vietqr.app/img");
-	url.searchParams.set("acc", bankConfig.accountNumber);
+	url.searchParams.set("acc", getReceivingAccount(bankConfig));
 	url.searchParams.set("bank", bankConfig.bankName);
 	url.searchParams.set("amount", String(amountVnd));
 	url.searchParams.set("des", memo);

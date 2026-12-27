@@ -7,6 +7,7 @@ import {
 import {
 	buildVietQrUrl,
 	generateOrderReference,
+	getReceivingAccount,
 	type SepayBankConfig,
 } from "@/lib/sepay/provider";
 import { type BillingOrder, PG_UNIQUE_VIOLATION } from "@/lib/sepay/types";
@@ -35,7 +36,7 @@ export function toPublicOrder(
 		amountVnd: order.amount_vnd,
 		qrUrl: buildVietQrUrl(order.amount_vnd, order.reference, bankConfig),
 		bankName: bankConfig.bankName,
-		accountNumber: bankConfig.accountNumber,
+		accountNumber: getReceivingAccount(bankConfig),
 		accountHolder: bankConfig.accountHolder,
 		memo: order.reference,
 		createdAt: order.created_at,

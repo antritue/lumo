@@ -5,7 +5,11 @@ export const sepayWebhookPayloadSchema = z.object({
 	gateway: z.string().optional(),
 	transactionDate: z.string().optional(),
 	accountNumber: z.string(),
-	subAccount: z.string().nullable().optional(),
+	subAccount: z
+		.string()
+		.nullable()
+		.optional()
+		.transform((value) => value || null),
 	code: z.string().nullable().optional(),
 	content: z.string().optional(),
 	transferType: z.string(),

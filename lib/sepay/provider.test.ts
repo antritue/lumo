@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	buildVietQrUrl,
 	generateOrderReference,
+	getReceivingAccount,
 	getSepayBankConfig,
 	verifySepayWebhookSignature,
 } from "./provider";
@@ -18,7 +19,8 @@ describe("SePay helpers", () => {
 		const url = new URL(
 			buildVietQrUrl(300_000, "LUMOA1B2C3", {
 				bankName: "VPB",
-				accountNumber: "0000000001",
+				mainAccountNumber: "0000000001",
+				virtualAccount: null,
 				accountHolder: "LUMO",
 			}),
 		);
@@ -38,6 +40,61 @@ describe("SePay helpers", () => {
 		expect(() => getSepayBankConfig()).toThrow(
 			"SePay bank details are not configured",
 		);
+	});
+
+	it("reads the optional virtual account from the environment", () => {
+		process.env.SEPAY_BANK_NAME = "VPB";
+		process.env.SEPAY_BANK_ACCOUNT = "0000002313";
+		process.env.SEPAY_VA_ACCOUNT = "AGBSPX0CJ83EY8";
+		delete process.env.SEPAY_ACCOUNT_HOLDER;
+
+		expect(getSepayBankConfig()).toEqual({
+			bankName: "VPB",
+			mainAccountNumber: "0000002313",
+			virtualAccount: "AGBSPX0CJ83EY8",
+			accountHolder: null,
+		});
+	});
+
+	it.each([undefined, "", "   "])(
+		"treats a missing or blank virtual account as unset (%p)",
+		(va) => {
+			process.env.SEPAY_BANK_NAME = "VPB";
+			process.env.SEPAY_BANK_ACCOUNT = "0000002313";
+			if (va === undefined) {
+				delete process.env.SEPAY_VA_ACCOUNT;
+			} else {
+				process.env.SEPAY_VA_ACCOUNT = va;
+			}
+
+			expect(getSepayBankConfig().virtualAccount).toBeNull();
+		},
+	);
+
+	it("uses the virtual account as the receiving account and QR acc when configured", () => {
+		const config = {
+			bankName: "VPB",
+			mainAccountNumber: "0000002313",
+			virtualAccount: "AGBSPX0CJ83EY8",
+			accountHolder: null,
+		};
+
+		expect(getReceivingAccount(config)).toBe("AGBSPX0CJ83EY8");
+		const url = new URL(buildVietQrUrl(300_000, "LUMOA1B2C3", config));
+		expect(url.searchParams.get("acc")).toBe("AGBSPX0CJ83EY8");
+	});
+
+	it("falls back to the bank account when no virtual account is configured", () => {
+		const config = {
+			bankName: "VPB",
+			mainAccountNumber: "0000000001",
+			virtualAccount: null,
+			accountHolder: null,
+		};
+
+		expect(getReceivingAccount(config)).toBe("0000000001");
+		const url = new URL(buildVietQrUrl(300_000, "LUMOA1B2C3", config));
+		expect(url.searchParams.get("acc")).toBe("0000000001");
 	});
 
 	it("generates a unique LUMO reference with six alphanumeric characters", () => {

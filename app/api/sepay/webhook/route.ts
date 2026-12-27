@@ -44,6 +44,7 @@ export async function handleSepayWebhook(request: NextRequest) {
 			bankReference: payload.referenceCode ?? null,
 			transferType: payload.transferType,
 			accountNumber: payload.accountNumber,
+			subAccount: payload.subAccount,
 			rawPayload: body,
 		});
 

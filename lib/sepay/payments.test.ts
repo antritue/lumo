@@ -1,15 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrderRow } from "./orders";
 import { processTransfer } from "./payments";
 import { PG_UNIQUE_VIOLATION } from "./types";
 
-vi.mock("@/lib/sepay/provider", () => ({
-	getSepayBankConfig: () => ({
+const mocks = vi.hoisted(() => ({
+	bankConfig: {
 		bankName: "VPB",
-		accountNumber: "0000000001",
+		mainAccountNumber: "0000000001",
+		virtualAccount: null as string | null,
 		accountHolder: "Preview",
-	}),
+	},
+}));
+
+vi.mock("@/lib/sepay/provider", () => ({
+	getSepayBankConfig: () => mocks.bankConfig,
 }));
 
 interface EventRow {
@@ -146,11 +151,16 @@ const transfer = (overrides: Record<string, unknown> = {}) => ({
 	bankReference: "FT2612345678",
 	transferType: "in",
 	accountNumber: "0000000001",
+	subAccount: null,
 	rawPayload: { id: 92704 },
 	...overrides,
 });
 
 describe("processTransfer", () => {
+	beforeEach(() => {
+		mocks.bankConfig.virtualAccount = null;
+	});
+
 	it("activates an exact pending payment once and records the verdict", async () => {
 		const { admin, state } = createFakeAdmin(makePendingOrder());
 
@@ -274,6 +284,71 @@ describe("processTransfer", () => {
 		expect(state.rpcCalls).toHaveLength(1);
 		expect(state.lastEvent?.outcome).toBe("second_payment");
 		expect(state.order.paid_transaction_id).toBe("92704");
+	});
+
+	it("accepts a transfer to the configured virtual account", async () => {
+		mocks.bankConfig.virtualAccount = "AGBSPX0CJ83EY8";
+		const { admin, state } = createFakeAdmin(makePendingOrder());
+
+		const outcome = await processTransfer(
+			admin,
+			transfer({ subAccount: "AGBSPX0CJ83EY8" }),
+		);
+
+		expect(outcome).toBe("paid");
+		expect(state.order.status).toBe("paid");
+		expect(state.lastEvent).toMatchObject({
+			order_id: "order-1",
+			outcome: "paid",
+		});
+	});
+
+	it("accepts a direct main-account transfer with no virtual account on the transfer", async () => {
+		mocks.bankConfig.virtualAccount = "AGBSPX0CJ83EY8";
+		const { admin, state } = createFakeAdmin(makePendingOrder());
+
+		const outcome = await processTransfer(
+			admin,
+			transfer({ subAccount: null }),
+		);
+
+		expect(outcome).toBe("paid");
+		expect(state.order.status).toBe("paid");
+	});
+
+	it("rejects a transfer to a different virtual account without touching the order", async () => {
+		mocks.bankConfig.virtualAccount = "AGBSPX0CJ83EY8";
+		const { admin, state } = createFakeAdmin(makePendingOrder());
+
+		const outcome = await processTransfer(
+			admin,
+			transfer({ subAccount: "OTHERVIRTUAL99" }),
+		);
+
+		expect(outcome).toBe("unmatched");
+		expect(state.rpcCalls).toHaveLength(0);
+		expect(state.order.status).toBe("pending");
+		expect(state.lastEvent).toMatchObject({
+			order_id: null,
+			outcome: "unmatched",
+		});
+	});
+
+	it("rejects a transfer with a virtual account when none is configured", async () => {
+		const { admin, state } = createFakeAdmin(makePendingOrder());
+
+		const outcome = await processTransfer(
+			admin,
+			transfer({ subAccount: "AGBSPX0CJ83EY8" }),
+		);
+
+		expect(outcome).toBe("unmatched");
+		expect(state.rpcCalls).toHaveLength(0);
+		expect(state.order.status).toBe("pending");
+		expect(state.lastEvent).toMatchObject({
+			order_id: null,
+			outcome: "unmatched",
+		});
 	});
 
 	it("handles a concurrent activation race as a single paid order", async () => {

@@ -85,8 +85,30 @@ describe("POST /api/sepay/webhook", () => {
 				bankReference: "FT2612345678",
 				transferType: "in",
 				accountNumber: "0000000001",
+				subAccount: null,
 				rawPayload: payload,
 			}),
+		);
+	});
+
+	it("passes the virtual account from the payload to the transfer processor", async () => {
+		await handleSepayWebhook(
+			createRequest({ ...payload, subAccount: "AGBSPX0CJ83EY8" }),
+		);
+
+		expect(mockProcessTransfer).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ subAccount: "AGBSPX0CJ83EY8" }),
+		);
+	});
+
+	it("passes a null virtual account when the payload omits it", async () => {
+		const { subAccount: _omitted, ...withoutSubAccount } = payload;
+		await handleSepayWebhook(createRequest(withoutSubAccount));
+
+		expect(mockProcessTransfer).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ subAccount: null }),
 		);
 	});
 
