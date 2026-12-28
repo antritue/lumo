@@ -198,11 +198,13 @@
 			"properties": "Properties",
 			"propertiesShort": "Properties",
 			"tenants": "Tenants",
-			"feedback": "Feedback",
 			"settings": "Settings"
 		},
 		"settings": {
 			"title": "Settings",
+			"feedbackTitle": "Feedback",
+			"feedbackDescription": "Report a bug, suggest a feature, or share your thoughts",
+			"feedbackButton": "Send feedback",
 			"deleteAccountTitle": "Delete Account",
 			"deleteAccountDescription": "Permanently delete your account and all associated data. This action cannot be undone",
 			"deleteAccountButton": "Delete Account",

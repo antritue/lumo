@@ -37,29 +37,29 @@ export function PaymentConfirmedDialog({
 					event.preventDefault();
 					dialogRef.current?.focus();
 				}}
-				className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto focus:outline-none gap-0 p-0 sm:max-w-[28rem]"
+				className="max-h-[calc(100dvh-2rem)] overflow-y-auto focus:outline-none"
 			>
-				<div className="flex flex-col px-6 pt-9 pb-7 sm:px-8 sm:pt-10 sm:pb-8">
-					<DialogHeader className="space-y-0 text-center">
-						<div className="flex items-center justify-center gap-3">
-							<span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-								<CircleCheck className="size-5" aria-hidden="true" />
-							</span>
-							<DialogTitle className="text-2xl leading-snug tracking-tight">
-								{t("confirmedTitle")}
-							</DialogTitle>
-						</div>
-						<DialogDescription className="mt-3 text-left text-[15px] leading-relaxed text-pretty">
-							{paidThrough
-								? t("confirmedBodyWithDate", { date: date(paidThrough) })
-								: t("confirmedBody")}
-						</DialogDescription>
-					</DialogHeader>
+				<DialogHeader>
+					<div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+						<CircleCheck className="h-6 w-6 text-primary" aria-hidden="true" />
+					</div>
+					<DialogTitle className="text-center">
+						{t("confirmedTitle")}
+					</DialogTitle>
+					<DialogDescription className="sr-only">
+						{t("confirmedTitle")}
+					</DialogDescription>
+				</DialogHeader>
+				<p className="text-center text-sm text-muted-foreground leading-relaxed">
+					{paidThrough
+						? t("confirmedBodyWithDate", { date: date(paidThrough) })
+						: t("confirmedBody")}
+				</p>
+				<div className="flex justify-center pt-2">
 					<Button
 						type="button"
-						size="lg"
 						onClick={() => onOpenChange(false)}
-						className="mt-7 w-full"
+						className="w-full"
 					>
 						{t("close")}
 					</Button>

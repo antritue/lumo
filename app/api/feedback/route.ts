@@ -25,12 +25,20 @@ export async function submitFeedback(request: NextRequest) {
 			other: "Other",
 		};
 
-		await resend.emails.send({
+		const { error } = await resend.emails.send({
 			from: "Resend <feedback@resend.dev>",
 			to: process.env.OWNER_EMAIL ?? "",
 			subject: `New Feedback: ${typeLabels[type]}`,
 			text: `New Feedback from ${name} (${email})\nType: ${typeLabels[type]}\nMessage: ${message}`,
 		});
+
+		if (error) {
+			console.error("Feedback API Error:", error);
+			return NextResponse.json(
+				{ error: "Internal Server Error" },
+				{ status: 500 },
+			);
+		}
 
 		return NextResponse.json({ message: "Feedback sent!" }, { status: 201 });
 	} catch (err) {

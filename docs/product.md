@@ -122,8 +122,7 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 ### Settings & Feedback
 
-- **Settings** — Billing card (current plan, room usage, paid-through date, Upgrade / Renew / Resume payment) and account deletion with FK-safe data cleanup.
-- **Feedback** — Feedback page (bug / feature / other) sent via email (Resend).
+- **Settings** — Billing card (current plan, room usage, paid-through date, Upgrade / Renew / Resume payment), Feedback card (opens a feedback dialog for bug / feature / other, sent via email through Resend), and account deletion with FK-safe data cleanup.
 
 ### Cross-Cutting
 

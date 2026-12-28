@@ -198,11 +198,13 @@
 			"properties": "Nhà cho thuê",
 			"propertiesShort": "Nhà",
 			"tenants": "Người thuê",
-			"feedback": "Phản hồi",
 			"settings": "Cài đặt"
 		},
 		"settings": {
 			"title": "Cài đặt",
+			"feedbackTitle": "Phản hồi",
+			"feedbackDescription": "Báo lỗi, đề xuất tính năng hoặc chia sẻ ý kiến của bạn",
+			"feedbackButton": "Gửi phản hồi",
 			"deleteAccountTitle": "Xóa tài khoản",
 			"deleteAccountDescription": "Xóa vĩnh viễn tài khoản và tất cả dữ liệu liên quan. Hành động này không thể hoàn tác",
 			"deleteAccountButton": "Xóa tài khoản",
