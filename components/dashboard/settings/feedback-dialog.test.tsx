@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { renderWithProviders } from "@/test/render";
-import FeedbackPage from "./page";
+import { FeedbackDialog } from "./feedback-dialog";
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
-describe("FeedbackPage", () => {
+describe("FeedbackDialog", () => {
 	beforeEach(() => {
 		useAuthStore.setState({ user: null, loading: false });
 		vi.clearAllMocks();
@@ -27,7 +27,7 @@ describe("FeedbackPage", () => {
 			} as User,
 		});
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		expect(screen.getByDisplayValue("John Doe")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("john@example.com")).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("FeedbackPage", () => {
 	it("blocks an invalid email before submitting", async () => {
 		const user = userEvent.setup();
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		await user.type(screen.getByLabelText(/name/i), "John");
 		await user.type(screen.getByLabelText(/email/i), "not-an-email");
@@ -53,7 +53,7 @@ describe("FeedbackPage", () => {
 		const user = userEvent.setup();
 		mockFetch.mockResolvedValue({ ok: false });
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		await user.type(screen.getByLabelText(/name/i), "John");
 		await user.type(screen.getByLabelText(/email/i), "john@test.com");
@@ -67,11 +67,11 @@ describe("FeedbackPage", () => {
 		});
 	});
 
-	it("shows thank-you dialog and hides error dialog on successful submission", async () => {
+	it("shows the thank-you state in place of the form on successful submission", async () => {
 		const user = userEvent.setup();
 		mockFetch.mockResolvedValue({ ok: true });
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		await user.type(screen.getByLabelText(/name/i), "John");
 		await user.type(screen.getByLabelText(/email/i), "john@test.com");
@@ -83,13 +83,14 @@ describe("FeedbackPage", () => {
 				screen.getByRole("heading", { name: /thank you/i }),
 			).toBeInTheDocument();
 		});
+		expect(screen.queryByLabelText(/message/i)).not.toBeInTheDocument();
 	});
 
 	it("calls fetch with correct payload on submit", async () => {
 		const user = userEvent.setup();
 		mockFetch.mockResolvedValue({ ok: true });
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		await user.type(screen.getByLabelText(/name/i), "Jane");
 		await user.type(screen.getByLabelText(/email/i), "jane@test.com");
@@ -119,7 +120,7 @@ describe("FeedbackPage", () => {
 		const user = userEvent.setup();
 		mockFetch.mockResolvedValue({ ok: true });
 
-		renderWithProviders(<FeedbackPage />);
+		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
 
 		await user.type(screen.getByLabelText(/name/i), "John");
 		await user.type(screen.getByLabelText(/email/i), "john@test.com");
@@ -137,6 +138,22 @@ describe("FeedbackPage", () => {
 		expect(
 			screen.queryByRole("heading", { name: /thank you/i }),
 		).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/message/i)).toHaveValue("");
+	});
+
+	it("resets the form when the dialog is closed", async () => {
+		const user = userEvent.setup();
+		const onOpenChange = vi.fn();
+
+		renderWithProviders(<FeedbackDialog open onOpenChange={onOpenChange} />);
+
+		await user.type(screen.getByLabelText(/name/i), "John");
+		await user.type(screen.getByLabelText(/message/i), "Draft");
+
+		await user.keyboard("{Escape}");
+
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+		expect(screen.getByLabelText(/name/i)).toHaveValue("");
 		expect(screen.getByLabelText(/message/i)).toHaveValue("");
 	});
 });

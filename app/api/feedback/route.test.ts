@@ -92,6 +92,23 @@ describe("POST /api/feedback", () => {
 		expect(mockSend).not.toHaveBeenCalled();
 	});
 
+	it("should return 500 when Resend returns an error", async () => {
+		const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		mockSend.mockResolvedValue({
+			data: null,
+			error: { name: "validation_error", message: "Invalid to address" },
+		});
+
+		const req = createRequest(validFeedback);
+		const res = await submitFeedback(req);
+		const data = await res.json();
+
+		expect(res.status).toBe(500);
+		expect(data.error).toBe("Internal Server Error");
+		expect(consoleSpy).toHaveBeenCalled();
+		consoleSpy.mockRestore();
+	});
+
 	it("should return 500 when Resend throws", async () => {
 		mockSend.mockRejectedValue(new Error("Resend failure"));
 

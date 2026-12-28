@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { SettingsBillingCard } from "@/components/dashboard/settings/billing-card";
 import { DeleteAccountDialog } from "@/components/dashboard/settings/delete-account-dialog";
+import { SettingsFeedbackCard } from "@/components/dashboard/settings/feedback-card";
 import { useSettingsStore } from "@/components/dashboard/settings/store";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,8 @@ export default function SettingsPage() {
 
 			<div className="mt-6 space-y-6">
 				<SettingsBillingCard />
+
+				<SettingsFeedbackCard />
 
 				<section>
 					<Card className="border-destructive/20">

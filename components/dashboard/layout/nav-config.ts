@@ -1,10 +1,4 @@
-import {
-	Home,
-	LayoutDashboard,
-	MessageSquare,
-	Settings,
-	Users,
-} from "lucide-react";
+import { Home, LayoutDashboard, Settings, Users } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 export type NavItem = {
@@ -35,12 +29,6 @@ export const navItems: NavItem[] = [
 		icon: Users,
 		labelKey: "tenants",
 		activeMatch: ["/dashboard/tenants"],
-	},
-	{
-		href: "/dashboard/feedback",
-		icon: MessageSquare,
-		labelKey: "feedback",
-		activeMatch: ["/dashboard/feedback"],
 	},
 	{
 		href: "/dashboard/settings",
