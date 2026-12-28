@@ -45,7 +45,8 @@ const order: BillingOrder = {
 
 const bankConfig = {
 	bankName: "VPB",
-	accountNumber: "0000000001",
+	mainAccountNumber: "0000000001",
+	virtualAccount: null,
 	accountHolder: "Preview",
 };
 

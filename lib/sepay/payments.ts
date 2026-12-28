@@ -15,6 +15,7 @@ interface TransferInput {
 	bankReference: string | null;
 	transferType: string;
 	accountNumber: string | null;
+	subAccount: string | null;
 	rawPayload: unknown;
 }
 
@@ -165,7 +166,11 @@ export async function processTransfer(
 	if (
 		input.transferType !== "in" ||
 		!input.reference ||
-		input.accountNumber !== bankConfig.accountNumber
+		input.accountNumber !== bankConfig.mainAccountNumber ||
+		// A missing subAccount is a direct main-account transfer; otherwise
+		// the transfer's subAccount must match the configured virtual account.
+		(input.subAccount !== null &&
+			input.subAccount !== bankConfig.virtualAccount)
 	) {
 		return recordPaymentEvent(admin, input, null, "unmatched");
 	}

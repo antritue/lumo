@@ -96,6 +96,7 @@ We use a multi-project setup to balance development speed with production data s
     SEPAY_WEBHOOK_SECRET=your_test_webhook_secret
     SEPAY_BANK_NAME=your_bank_short_name
     SEPAY_BANK_ACCOUNT=your_receiving_account
+    SEPAY_VA_ACCOUNT=optional_virtual_account
     SEPAY_ACCOUNT_HOLDER=optional_display_name
     ```
 
@@ -110,7 +111,7 @@ We use a multi-project setup to balance development speed with production data s
 
     The URL **must include `/api/sepay/webhook`** — otherwise events hit the root route.
 
-    **Production webhooks:** endpoint at `https://www.lumo.homes/api/sepay/webhook` in Live mode, with production env vars on the host (`SEPAY_WEBHOOK_SECRET`, `SEPAY_BANK_NAME`, `SEPAY_BANK_ACCOUNT`). Full checklist in [the payments guide](./sepay-payments.md).
+    **Production webhooks:** endpoint at `https://www.lumo.homes/api/sepay/webhook` in Live mode, with production env vars on the host (`SEPAY_WEBHOOK_SECRET`, `SEPAY_BANK_NAME`, `SEPAY_BANK_ACCOUNT`, and `SEPAY_VA_ACCOUNT` when the live bank link uses a virtual account). Full checklist in [the payments guide](./sepay-payments.md).
 
 3.  **Run Development Server**
 

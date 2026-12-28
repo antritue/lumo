@@ -61,7 +61,8 @@ describe("GET /api/billing/status", () => {
 		mockToPublicOrder.mockReturnValue(order);
 		mockGetSepayBankConfig.mockReturnValue({
 			bankName: "VPB",
-			accountNumber: "0000000001",
+			mainAccountNumber: "0000000001",
+			virtualAccount: null,
 			accountHolder: "Preview",
 		});
 		mockGetUserEntitlement.mockResolvedValue(null);
@@ -139,7 +140,8 @@ describe("GET /api/billing/status", () => {
 			expect.objectContaining({ reference: "LUMOA1B2C3" }),
 			{
 				bankName: "VPB",
-				accountNumber: "0000000001",
+				mainAccountNumber: "0000000001",
+				virtualAccount: null,
 				accountHolder: "Preview",
 			},
 		);

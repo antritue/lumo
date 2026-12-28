@@ -720,6 +720,7 @@ components:
           type: string
         accountNumber:
           type: string
+          description: "Account number the customer pays: the configured virtual account when set, otherwise the bank account."
         accountHolder:
           type: ["string", "null"]
         memo:

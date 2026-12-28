@@ -52,9 +52,9 @@ sequenceDiagram
 
 - The pricing page's Choose buttons link to Settings; the checkout dialog opens straight on the VietQR screen, resuming an existing pending order or starting one for the 3-month plan.
 - Choosing another term in the plan selector re-terms the pending order in place and keeps the same `LUMO` + six alphanumeric reference, so the memo stays valid. Lumo builds the VietQR image URL on the server from the order amount and reference; it does not draw a QR image.
-- The webhook verifies the raw-body HMAC-SHA256 signature and timestamp, then matches the payment code and exact amount. The first valid transfer runs `activate_paid_order` in one database operation: the order moves `pending → paid` and Plus's end date is extended. A renewal before expiry adds 3 or 12 calendar months after the current end date; an expired plan starts from payment time.
+- The webhook verifies the raw-body HMAC-SHA256 signature and timestamp, then matches the payment code and exact amount. When `SEPAY_VA_ACCOUNT` is set, the QR and displayed account number use the virtual account and the webhook accepts only that `subAccount` (an empty `subAccount`, a direct main-account transfer, is still accepted). When `SEPAY_VA_ACCOUNT` is unset, any transfer that carries a `subAccount` is stored as `unmatched` for manual review. The first valid transfer runs `activate_paid_order` in one database operation: the order moves `pending → paid` and Plus's end date is extended. A renewal before expiry adds 3 or 12 calendar months after the current end date; an expired plan starts from payment time.
 - While signed in with a pending order, the dashboard's `PaymentWatcher` listens to Supabase Realtime for updates to that order. When the webhook marks it paid, the checkout dialog closes and the **Payment confirmed** dialog shows the new paid-through date.
-- An already paid order is never extended twice. A same-transaction replay returns the stored verdict. A different transfer for the same paid order is stored as `second_payment` for manual review; a wrong amount is `wrong_amount`; a payment for a cancelled order is `cancelled_order` with the order linked for manual follow-up; an unknown code, wrong account or outgoing transfer is `unmatched`.
+- An already paid order is never extended twice. A same-transaction replay returns the stored verdict. A different transfer for the same paid order is stored as `second_payment` for manual review; a wrong amount is `wrong_amount`; a payment for a cancelled order is `cancelled_order` with the order linked for manual follow-up; an unknown code, wrong account or virtual account, or outgoing transfer is `unmatched`.
 - The customer can choose **Cancel payment** on the QR screen (`DELETE /api/billing/checkout`) to cancel the pending order.
 
 ## Configuration
@@ -64,11 +64,12 @@ Copy `.env.example` and fill these server-side variables:
 ```bash
 SEPAY_WEBHOOK_SECRET=                 # webhook HMAC-SHA256 secret
 SEPAY_BANK_NAME=                      # bank short name / alias / code / BIN for VietQR
-SEPAY_BANK_ACCOUNT=                   # receiving account number (or VA where the bank requires it)
+SEPAY_BANK_ACCOUNT=                   # account SePay reports in the webhook (main/parent account)
+SEPAY_VA_ACCOUNT=                     # optional: virtual account customers pay (defaults to SEPAY_BANK_ACCOUNT)
 SEPAY_ACCOUNT_HOLDER=                 # optional text shown in the payment dialog
 ```
 
-`SEPAY_BANK_NAME` and `SEPAY_BANK_ACCOUNT` are required to build the QR URL. The webhook secret, bank account and webhook are separate between Test mode and production; never mix them. No SePay API key or API host setting is needed while confirmation is webhook-only.
+`SEPAY_BANK_NAME` and `SEPAY_BANK_ACCOUNT` are required to build the QR URL. When the bank link reports incoming transfers under a virtual account (SePay sends the parent account in `accountNumber` and the virtual account in `subAccount`, as with VPBank personal accounts), set `SEPAY_VA_ACCOUNT`: customers pay and see only that VA, while `SEPAY_BANK_ACCOUNT` stays server-side for webhook validation and a transfer to a different VA is stored as `unmatched`. With `SEPAY_VA_ACCOUNT` unset, a transfer carrying any `subAccount` is also stored as `unmatched`, since a direct main-account transfer reports an empty `subAccount`. Leave `SEPAY_VA_ACCOUNT` unset only for main-account-only links. The webhook secret, bank account, virtual account and webhook are separate between Test mode and production; never mix them. No SePay API key or API host setting is needed while confirmation is webhook-only.
 
 ## Test mode with the SePay CLI
 
@@ -88,7 +89,7 @@ The VietQR image URL comes from `https://vietqr.app/img` and follows the bank's 
 
 ## Production go-live
 
-1. Use the production HMAC secret, bank name and bank account from Live mode.
+1. Use the production HMAC secret, bank name, bank account and, when the Live bank link uses a virtual account, the virtual account number from Live mode (`SEPAY_VA_ACCOUNT`).
 2. Create the Live webhook at `https://www.lumo.homes/api/sepay/webhook` with `payment_in` and HMAC-SHA256. Do not use Test mode credentials.
 3. Confirm `LUMO` + six alphanumeric recognition is configured in Live mode as well.
 4. Make one small real transfer before opening checkout to customers, then confirm the order and Plus end date.
