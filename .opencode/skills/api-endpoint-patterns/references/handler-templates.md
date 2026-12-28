@@ -9,6 +9,7 @@ Load this file when implementing a new API endpoint and you need the full handle
 ```typescript
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
@@ -17,16 +18,16 @@ import { <feature>Schema } from "@/lib/validations/<feature>";
 export async function list<Feature>() {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const userId = await getAuthUserId(supabase);
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { data, error } = await supabase
       .from(DATABASE_TABLES.<FEATURE>)
       .select("*")
-      .eq("user_id", user.id);
+      .eq("user_id", userId);
 
     if (error) throw error;
 
@@ -44,9 +45,9 @@ export async function list<Feature>() {
 export async function create<Feature>(request: NextRequest) {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const userId = await getAuthUserId(supabase);
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -64,7 +65,7 @@ export async function create<Feature>(request: NextRequest) {
 
     const { data, error } = await supabase
       .from(DATABASE_TABLES.<FEATURE>)
-      .insert([{ user_id: user.id, /* snake_case fields */ }])
+      .insert([{ user_id: userId, /* snake_case fields */ }])
       .select()
       .single();
 
@@ -92,9 +93,9 @@ export async function update<Feature>(
 ) {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const userId = await getAuthUserId(supabase);
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -120,7 +121,7 @@ export async function update<Feature>(
       .from(DATABASE_TABLES.<FEATURE>)
       .update(updateData)
       .eq("id", id)
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .select()
       .single();
 
@@ -148,9 +149,9 @@ export async function delete<Feature>(
 ) {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const userId = await getAuthUserId(supabase);
 
-    if (authError || !user) {
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -160,7 +161,7 @@ export async function delete<Feature>(
       .from(DATABASE_TABLES.<FEATURE>)
       .delete({ count: "exact" })
       .eq("id", id)
-      .eq("user_id", user.id);
+      .eq("user_id", userId);
 
     if (error) throw error;
 

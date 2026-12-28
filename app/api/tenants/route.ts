@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
@@ -9,12 +10,9 @@ export async function listTenants() {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -22,7 +20,7 @@ export async function listTenants() {
 		const { data, error } = await supabase
 			.from(DATABASE_TABLES.TENANTS)
 			.select("*")
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		if (error) {
 			throw error;
@@ -42,12 +40,9 @@ export async function createTenant(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -68,7 +63,7 @@ export async function createTenant(request: NextRequest) {
 				.from(DATABASE_TABLES.ROOMS)
 				.select("id")
 				.eq("id", roomId)
-				.eq("user_id", user.id)
+				.eq("user_id", userId)
 				.single();
 
 			if (roomError || !room) {
@@ -80,7 +75,7 @@ export async function createTenant(request: NextRequest) {
 			.from(DATABASE_TABLES.TENANTS)
 			.insert([
 				{
-					user_id: user.id,
+					user_id: userId,
 					room_id: roomId ?? null,
 					full_name: fullName,
 					phone: phone ?? null,

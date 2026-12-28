@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BillingOrder } from "@/lib/sepay/types";
 import { cancelCheckout, createCheckout } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockGetOrCreatePendingOrder = vi.fn();
 const mockCancelPendingOrder = vi.fn();
 const mockToPublicOrder = vi.fn();
@@ -12,7 +12,7 @@ const mockCreateAdmin = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: { getUser: mockGetUser },
+		auth: { getClaims: mockGetClaims },
 	})),
 }));
 
@@ -53,8 +53,8 @@ const bankConfig = {
 beforeEach(() => {
 	vi.clearAllMocks();
 	mockCreateAdmin.mockReturnValue({});
-	mockGetUser.mockResolvedValue({
-		data: { user: { id: "test-user-id" } },
+	mockGetClaims.mockResolvedValue({
+		data: { claims: { sub: "test-user-id" } },
 		error: null,
 	});
 });
@@ -98,7 +98,7 @@ describe("POST /api/billing/checkout", () => {
 	});
 
 	it("returns 401 when not authenticated", async () => {
-		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+		mockGetClaims.mockResolvedValue({ data: null, error: null });
 
 		const res = await createCheckout(createRequest({ plan: "quarterly" }));
 
@@ -156,7 +156,7 @@ describe("DELETE /api/billing/checkout", () => {
 	});
 
 	it("returns 401 when not authenticated", async () => {
-		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+		mockGetClaims.mockResolvedValue({ data: null, error: null });
 
 		const res = await cancelCheckout();
 

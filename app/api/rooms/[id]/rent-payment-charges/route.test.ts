@@ -7,7 +7,7 @@ const USER_ID = "bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb";
 const PAYMENT_1_ID = "cccccccc-cccc-4ccc-accc-cccccccccccc";
 const PAYMENT_2_ID = "dddddddd-dddd-4ddd-bddd-dddddddddddd";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockPaymentsSelect = vi.fn();
 const mockPaymentsEq = vi.fn();
 const mockPaymentsEq2 = vi.fn();
@@ -17,7 +17,7 @@ const mockFrom = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: { getUser: mockGetUser },
+		auth: { getClaims: mockGetClaims },
 		from: mockFrom,
 	})),
 }));
@@ -41,14 +41,14 @@ describe("GET /api/rooms/:id/rent-payment-charges", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

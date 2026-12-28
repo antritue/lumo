@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
@@ -9,12 +10,9 @@ export async function GET(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -42,15 +40,15 @@ export async function GET(request: NextRequest) {
 			supabase
 				.from(DATABASE_TABLES.PROPERTIES)
 				.select("id, name")
-				.eq("user_id", user.id),
+				.eq("user_id", userId),
 			supabase
 				.from(DATABASE_TABLES.ROOMS)
 				.select("id, property_id, name, monthly_rent")
-				.eq("user_id", user.id),
+				.eq("user_id", userId),
 			supabase
 				.from(DATABASE_TABLES.RENT_PAYMENTS)
 				.select("id, room_id, period, rent_amount, status")
-				.eq("user_id", user.id)
+				.eq("user_id", userId)
 				.eq("period", period),
 		]);
 

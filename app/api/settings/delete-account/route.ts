@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -7,11 +8,9 @@ export async function DELETE() {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
-		if (authError || !user) {
+		const userId = await getAuthUserId(supabase);
+
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -30,7 +29,7 @@ export async function DELETE() {
 			const { error } = await supabase
 				.from(table)
 				.delete()
-				.eq("user_id", user.id);
+				.eq("user_id", userId);
 
 			if (error) {
 				throw error;
@@ -38,9 +37,8 @@ export async function DELETE() {
 		}
 
 		const adminClient = createSupabaseAdminClient();
-		const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(
-			user.id,
-		);
+		const { error: deleteUserError } =
+			await adminClient.auth.admin.deleteUser(userId);
 
 		if (deleteUserError) {
 			throw deleteUserError;

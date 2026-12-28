@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getRoomLimit, getUserEntitlement, isPaid } from "@/lib/entitlement";
 import { getPendingOrder, toPublicOrder } from "@/lib/sepay/orders";
@@ -10,12 +11,9 @@ export async function getBillingStatus() {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -23,9 +21,9 @@ export async function getBillingStatus() {
 			supabase
 				.from(DATABASE_TABLES.ROOMS)
 				.select("id", { count: "exact", head: true })
-				.eq("user_id", user.id),
-			getPendingOrder(supabase, user.id),
-			getUserEntitlement(user.id, supabase),
+				.eq("user_id", userId),
+			getPendingOrder(supabase, userId),
+			getUserEntitlement(userId, supabase),
 		]);
 
 		const { count, error: countError } = roomCountResult;

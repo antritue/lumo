@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockEq = vi.fn();
 const mockFrom = vi.fn();
 const mockAdminDeleteUser = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: { getUser: mockGetUser },
+		auth: { getClaims: mockGetClaims },
 		from: mockFrom,
 	})),
 }));
@@ -27,7 +27,7 @@ describe("DELETE /api/settings/delete-account", () => {
 	});
 
 	it("returns 401 when user is not authenticated", async () => {
-		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+		mockGetClaims.mockResolvedValue({ data: null, error: null });
 
 		const res = await DELETE();
 
@@ -35,8 +35,8 @@ describe("DELETE /api/settings/delete-account", () => {
 	});
 
 	it("returns 500 when data deletion fails", async () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 			error: null,
 		});
 		mockEq.mockResolvedValue({ error: new Error("DB error") });
@@ -47,8 +47,8 @@ describe("DELETE /api/settings/delete-account", () => {
 	});
 
 	it("returns 204 and deletes auth user on success", async () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 			error: null,
 		});
 		mockAdminDeleteUser.mockResolvedValue({ error: null });

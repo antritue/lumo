@@ -4,7 +4,7 @@ import type { TenantInput } from "@/lib/validations/tenant";
 import { deleteTenant, updateTenant } from "./route";
 
 // Mock the server client
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockFrom = vi.fn();
 
 // Delete chain: delete -> eq -> eq
@@ -26,7 +26,7 @@ const mockRoomSingle = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: mockFrom,
 	})),
@@ -63,14 +63,14 @@ const createParams = (id: string) => ({
 });
 
 const mockAuthenticatedUser = () => {
-	mockGetUser.mockResolvedValue({
-		data: { user: { id: "test-user-id" } },
+	mockGetClaims.mockResolvedValue({
+		data: { claims: { sub: "test-user-id" } },
 	});
 };
 
 const mockUnauthenticated = () => {
-	mockGetUser.mockResolvedValue({
-		data: { user: null },
+	mockGetClaims.mockResolvedValue({
+		data: null,
 	});
 };
 

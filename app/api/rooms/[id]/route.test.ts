@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteRoom, getRoom, updateRoom } from "./route";
 
 // Mock the server client
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockDelete = vi.fn();
 const mockUpdate = vi.fn();
 const mockSelect = vi.fn();
@@ -21,7 +21,7 @@ vi.mock("@/lib/entitlement", () => ({
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: vi.fn(() => ({
 			delete: mockDelete,
@@ -53,14 +53,14 @@ describe("GET /api/rooms/:id", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 
@@ -188,14 +188,14 @@ describe("DELETE /api/rooms/:id", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 
@@ -279,14 +279,14 @@ describe("PATCH /api/rooms/:id", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

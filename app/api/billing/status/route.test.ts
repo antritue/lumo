@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BillingOrder, BillingStatus } from "@/lib/sepay/types";
 import { GET, getBillingStatus } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockFrom = vi.fn();
 const mockCountEq = vi.fn();
 const mockGetUserEntitlement = vi.fn();
@@ -14,7 +14,7 @@ const mockGetSepayBankConfig = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: { getUser: mockGetUser },
+		auth: { getClaims: mockGetClaims },
 		from: mockFrom,
 	})),
 }));
@@ -53,8 +53,8 @@ describe("GET /api/billing/status", () => {
 			select: vi.fn().mockReturnValue({ eq: mockCountEq }),
 		});
 		mockCountEq.mockResolvedValue({ count: 0, error: null });
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 			error: null,
 		});
 		mockGetPendingOrder.mockResolvedValue(null);
@@ -148,12 +148,21 @@ describe("GET /api/billing/status", () => {
 		expect(data.pendingOrder).toEqual(order);
 	});
 
-	it("returns 401 when not authenticated", async () => {
-		mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+	it.each<[string, { data: unknown; error: unknown }]>([
+		["not authenticated", { data: null, error: null }],
+		[
+			"token verification fails",
+			{ data: null, error: { message: "Invalid JWT signature" } },
+		],
+		["verified claims have no user id", { data: { claims: {} }, error: null }],
+	])("returns 401 when %s", async (_case, claimsResult) => {
+		mockGetClaims.mockResolvedValue(claimsResult);
 
 		const res = await getBillingStatus();
 
 		expect(res.status).toBe(401);
+		expect(await res.json()).toEqual({ error: "Unauthorized" });
+		expect(mockFrom).not.toHaveBeenCalled();
 	});
 
 	it("returns 500 when the room count query fails", async () => {

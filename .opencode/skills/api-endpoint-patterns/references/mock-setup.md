@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { <Feature>Input } from "@/lib/validations/<feature>";
 import { create<Feature>, list<Feature> } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockInsert = vi.fn();
 const mockSelect = vi.fn();
 const mockSingle = vi.fn();
@@ -21,7 +21,7 @@ const mockDelete = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
   createSupabaseServerClient: vi.fn(() => ({
-    auth: { getUser: mockGetUser },
+    auth: { getClaims: mockGetClaims },
     from: vi.fn(() => ({
       insert: mockInsert,
       select: mockSelect,
@@ -31,6 +31,8 @@ vi.mock("@/lib/supabase-server", () => ({
   })),
 }));
 ```
+
+Route handlers resolve auth with `getAuthUserId(supabase)` from `@/lib/auth`, which calls `supabase.auth.getClaims()`. Keep the helper real in tests — it is not mocked — and mock `auth.getClaims` on the server client as shown above.
 
 ## Chain mocking patterns
 
@@ -56,14 +58,16 @@ const createParams = (id: string) => ({
 });
 
 const mockAuthenticatedUser = () => {
-  mockGetUser.mockResolvedValue({
-    data: { user: { id: "test-user-id" } },
+  mockGetClaims.mockResolvedValue({
+    data: { claims: { sub: "test-user-id" } },
+    error: null,
   });
 };
 
 const mockUnauthenticated = () => {
-  mockGetUser.mockResolvedValue({
-    data: { user: null },
+  mockGetClaims.mockResolvedValue({
+    data: null,
+    error: null,
   });
 };
 ```

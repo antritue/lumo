@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { mapToCamelCase } from "@/lib/utils";
@@ -12,12 +13,9 @@ export async function deleteProperty(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -27,7 +25,7 @@ export async function deleteProperty(
 			.from(DATABASE_TABLES.PROPERTIES)
 			.delete({ count: "exact" })
 			.eq("id", id)
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		if (error) {
 			throw error;
@@ -57,12 +55,9 @@ export async function updateProperty(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -83,7 +78,7 @@ export async function updateProperty(
 			.from(DATABASE_TABLES.PROPERTIES)
 			.update({ name })
 			.eq("id", id)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.select()
 			.single();
 
