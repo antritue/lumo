@@ -5,7 +5,7 @@ import { deleteRoomServiceOverride } from "./route";
 const ROOM_ID = "room-id";
 const USER_ID = "user-id";
 const SVC_1_ID = "svc-id-1";
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockDelete = vi.fn();
 const mockEq1 = vi.fn();
 const mockEq2 = vi.fn();
@@ -13,7 +13,7 @@ const mockEq2 = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: vi.fn(() => ({
 			delete: mockDelete,
@@ -40,14 +40,14 @@ describe("DELETE /api/rooms/[id]/service-overrides/[serviceId]", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

@@ -9,7 +9,7 @@ const USER_ID = "bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb";
 const SVC_1_ID = "cccccccc-cccc-4ccc-accc-cccccccccccc";
 const SVC_2_ID = "dddddddd-dddd-4ddd-bddd-dddddddddddd";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockSelect = vi.fn();
 const mockInsert = vi.fn();
 const mockOrder = vi.fn();
@@ -19,7 +19,7 @@ const mockEq2 = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: vi.fn(() => ({
 			select: mockSelect,
@@ -41,14 +41,14 @@ describe("GET /api/properties/[id]/services", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 
@@ -171,14 +171,14 @@ describe("POST /api/properties/[id]/services", () => {
 	};
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

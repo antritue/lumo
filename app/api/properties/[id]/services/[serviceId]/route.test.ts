@@ -6,7 +6,7 @@ import { deletePropertyService, updatePropertyService } from "./route";
 const PROP_ID = "prop-id";
 const USER_ID = "user-id";
 const SVC_1_ID = "svc-id-1";
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockDelete = vi.fn();
 const mockUpdate = vi.fn();
 const mockSelect = vi.fn();
@@ -16,7 +16,7 @@ const mockEq = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: vi.fn(() => ({
 			delete: mockDelete,
@@ -44,14 +44,14 @@ describe("DELETE /api/properties/[id]/services/[serviceId]", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 
@@ -149,14 +149,14 @@ describe("PATCH /api/properties/[id]/services/[serviceId]", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: USER_ID } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: USER_ID } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

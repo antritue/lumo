@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { roomServiceOverrideSchema } from "@/lib/validations/room-service";
@@ -11,12 +12,9 @@ export async function listRoomServiceOverrides(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -48,12 +46,9 @@ export async function upsertRoomServiceOverride(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -74,7 +69,7 @@ export async function upsertRoomServiceOverride(
 		const row: Record<string, unknown> = {
 			room_id: roomId,
 			service_id: serviceId,
-			user_id: user.id,
+			user_id: userId,
 			is_enabled: isEnabled,
 		};
 		if (customFlatAmount !== undefined)

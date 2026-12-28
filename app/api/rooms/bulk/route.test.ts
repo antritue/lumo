@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRooms } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockFrom = vi.fn();
 
 // Property chain: select -> eq -> eq -> single
@@ -25,7 +25,7 @@ const mockInsertSelect = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: mockFrom,
 	})),
@@ -72,14 +72,14 @@ describe("POST /api/rooms/bulk", () => {
 	};
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 

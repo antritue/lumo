@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getUserEntitlement, isRoomPaymentLocked } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -10,12 +11,9 @@ export async function createRentPayment(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -37,9 +35,9 @@ export async function createRentPayment(request: NextRequest) {
 				.from(DATABASE_TABLES.ROOMS)
 				.select("id")
 				.eq("id", roomId)
-				.eq("user_id", user.id)
+				.eq("user_id", userId)
 				.single(),
-			getUserEntitlement(user.id, supabase),
+			getUserEntitlement(userId, supabase),
 		]);
 		const { data: room, error: roomError } = roomResult;
 
@@ -47,7 +45,7 @@ export async function createRentPayment(request: NextRequest) {
 			return NextResponse.json({ error: "Room not found" }, { status: 404 });
 		}
 
-		if (await isRoomPaymentLocked(entitlement, user.id, roomId, supabase)) {
+		if (await isRoomPaymentLocked(entitlement, userId, roomId, supabase)) {
 			return NextResponse.json(
 				{ error: "PAYMENT_RECORD_LOCKED" },
 				{ status: 403 },
@@ -59,7 +57,7 @@ export async function createRentPayment(request: NextRequest) {
 			.insert([
 				{
 					room_id: roomId,
-					user_id: user.id,
+					user_id: userId,
 					period,
 					rent_amount: rentAmount,
 					status,
@@ -94,12 +92,9 @@ export async function listRentPayments(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -117,7 +112,7 @@ export async function listRentPayments(request: NextRequest) {
 			.from(DATABASE_TABLES.ROOMS)
 			.select("id")
 			.eq("id", roomId)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.single();
 
 		if (roomError || !room) {

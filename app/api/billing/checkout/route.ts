@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import {
 	cancelPendingOrder,
 	getOrCreatePendingOrder,
@@ -14,12 +15,9 @@ export async function createCheckout(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -38,7 +36,7 @@ export async function createCheckout(request: NextRequest) {
 		const admin = createSupabaseAdminClient();
 		const order = await getOrCreatePendingOrder(
 			admin,
-			user.id,
+			userId,
 			validation.data.plan,
 		);
 
@@ -59,17 +57,14 @@ export async function cancelCheckout() {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
 		const admin = createSupabaseAdminClient();
-		const cancelled = await cancelPendingOrder(admin, user.id);
+		const cancelled = await cancelPendingOrder(admin, userId);
 
 		return NextResponse.json({ cancelled }, { status: 200 });
 	} catch (err) {

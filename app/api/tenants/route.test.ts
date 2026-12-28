@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TenantInput } from "@/lib/validations/tenant";
 import { createTenant, listTenants } from "./route";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockFrom = vi.fn();
 
 // List chain: select -> eq
@@ -24,7 +24,7 @@ const mockInsertSingle = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: mockFrom,
 	})),
@@ -51,14 +51,14 @@ beforeEach(() => {
 });
 
 const mockAuthenticatedUser = () => {
-	mockGetUser.mockResolvedValue({
-		data: { user: { id: "test-user-id" } },
+	mockGetClaims.mockResolvedValue({
+		data: { claims: { sub: "test-user-id" } },
 	});
 };
 
 const mockUnauthenticated = () => {
-	mockGetUser.mockResolvedValue({
-		data: { user: null },
+	mockGetClaims.mockResolvedValue({
+		data: null,
 	});
 };
 

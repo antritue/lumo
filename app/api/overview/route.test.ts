@@ -5,7 +5,7 @@ import { GET } from "./route";
 const USER_ID = "bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb";
 const PERIOD = "2026-08";
 
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockFrom = vi.fn();
 const mockPropertiesSelect = vi.fn();
 const mockPropertiesEq = vi.fn();
@@ -19,7 +19,7 @@ const mockChargesIn = vi.fn();
 
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
-		auth: { getUser: mockGetUser },
+		auth: { getClaims: mockGetClaims },
 		from: mockFrom,
 	})),
 }));
@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 const mockAuthenticatedUser = () => {
-	mockGetUser.mockResolvedValue({ data: { user: { id: USER_ID } } });
+	mockGetClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } } });
 };
 
 const createRequest = (query = "") =>
@@ -52,7 +52,7 @@ const createRequest = (query = "") =>
 
 describe("GET /api/overview", () => {
 	it("returns 401 when unauthenticated", async () => {
-		mockGetUser.mockResolvedValue({ data: { user: null } });
+		mockGetClaims.mockResolvedValue({ data: null });
 
 		const res = await GET(createRequest(`?period=${PERIOD}`));
 

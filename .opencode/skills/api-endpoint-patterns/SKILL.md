@@ -96,10 +96,23 @@ app/api/<feature>/
 Key structure per handler:
 
 1. Create Supabase server client
-2. Check auth (`supabase.auth.getUser()`)
+2. Check auth with `getAuthUserId(supabase)` from `@/lib/auth`
 3. Validate input with Zod (POST/PATCH)
 4. Execute Supabase query
 5. Return typed response with correct status code
+
+```typescript
+import { getAuthUserId } from "@/lib/auth";
+
+const supabase = await createSupabaseServerClient();
+const userId = await getAuthUserId(supabase);
+
+if (!userId) {
+  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+}
+```
+
+`getAuthUserId` wraps `supabase.auth.getClaims()`, which verifies asymmetrically signed JWTs locally against the cached JWKS. Do not use `supabase.auth.getUser()` in route handlers — it makes a network round trip to Supabase Auth on every request.
 
 ## Response Status Codes
 
@@ -109,7 +122,7 @@ Key structure per handler:
 | 201  | Successful POST                                             |
 | 204  | Successful DELETE (no body)                                 |
 | 400  | Zod validation failure — `z.treeifyError(validation.error)` |
-| 401  | `authError \|\| !user`                                      |
+| 401  | `getAuthUserId(supabase)` returns `null`                    |
 | 404  | Row not found (`count === 0` or `PGRST116`)                 |
 | 409  | Unique constraint violation (error code `23505`)            |
 | 500  | Caught exception — generic message                          |
@@ -124,7 +137,8 @@ Key structure per handler:
 
 ## Common mistakes
 
-- **Forgetting `.eq("user_id", user.id)`** on queries — RLS alone isn't sufficient
+- **Using `supabase.auth.getUser()`** in route handlers — it adds a Supabase Auth round trip on every request; use `getAuthUserId(supabase)` (wraps `getClaims()`) instead
+- **Forgetting `.eq("user_id", userId)`** on queries — RLS alone isn't sufficient
 - **Forgetting `.select().single()`** after `.insert()` / `.update()`
 - **Missing `.partial()`** on update schema — PATCH should accept any subset of fields
 - **Not handling `PGRST116`** — return 404 when `.single()` finds no matching row

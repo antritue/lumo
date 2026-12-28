@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getUserEntitlement, isRoomPaymentLocked } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -13,12 +14,9 @@ export async function getRoom(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -29,9 +27,9 @@ export async function getRoom(
 				.from(DATABASE_TABLES.ROOMS)
 				.select("*")
 				.eq("id", id)
-				.eq("user_id", user.id)
+				.eq("user_id", userId)
 				.single(),
-			getUserEntitlement(user.id, supabase),
+			getUserEntitlement(userId, supabase),
 		]);
 		const { data, error } = roomResult;
 
@@ -44,7 +42,7 @@ export async function getRoom(
 
 		const paymentLocked = await isRoomPaymentLocked(
 			entitlement,
-			user.id,
+			userId,
 			data.id,
 			supabase,
 		);
@@ -67,12 +65,9 @@ export async function deleteRoom(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -82,7 +77,7 @@ export async function deleteRoom(
 			.from(DATABASE_TABLES.ROOMS)
 			.delete({ count: "exact" })
 			.eq("id", id)
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		if (error) {
 			throw error;
@@ -109,12 +104,9 @@ export async function updateRoom(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -143,7 +135,7 @@ export async function updateRoom(
 			.from(DATABASE_TABLES.ROOMS)
 			.update(updateData)
 			.eq("id", id)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.select()
 			.single();
 

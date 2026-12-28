@@ -4,7 +4,7 @@ import type { PropertyInput } from "@/lib/validations/property";
 import { deleteProperty, updateProperty } from "./route";
 
 // Mock the server client
-const mockGetUser = vi.fn();
+const mockGetClaims = vi.fn();
 const mockDelete = vi.fn();
 const mockUpdate = vi.fn();
 const mockSelect = vi.fn();
@@ -15,7 +15,7 @@ const mockEq2 = vi.fn();
 vi.mock("@/lib/supabase-server", () => ({
 	createSupabaseServerClient: vi.fn(() => ({
 		auth: {
-			getUser: mockGetUser,
+			getClaims: mockGetClaims,
 		},
 		from: vi.fn(() => ({
 			delete: mockDelete,
@@ -43,14 +43,14 @@ describe("DELETE /api/properties/:id", () => {
 	});
 
 	const mockAuthenticatedUser = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: { id: "test-user-id" } },
+		mockGetClaims.mockResolvedValue({
+			data: { claims: { sub: "test-user-id" } },
 		});
 	};
 
 	const mockUnauthenticated = () => {
-		mockGetUser.mockResolvedValue({
-			data: { user: null },
+		mockGetClaims.mockResolvedValue({
+			data: null,
 		});
 	};
 
@@ -136,14 +136,14 @@ describe("DELETE /api/properties/:id", () => {
 		});
 
 		const mockAuthenticatedUser = () => {
-			mockGetUser.mockResolvedValue({
-				data: { user: { id: "test-user-id" } },
+			mockGetClaims.mockResolvedValue({
+				data: { claims: { sub: "test-user-id" } },
 			});
 		};
 
 		const mockUnauthenticated = () => {
-			mockGetUser.mockResolvedValue({
-				data: { user: null },
+			mockGetClaims.mockResolvedValue({
+				data: null,
 			});
 		};
 

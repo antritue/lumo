@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getUserEntitlement, isRoomPaymentLocked } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -13,12 +14,9 @@ export async function updateRentPayment(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -47,9 +45,9 @@ export async function updateRentPayment(
 					.from(DATABASE_TABLES.RENT_PAYMENTS)
 					.select("room_id, period")
 					.eq("id", id)
-					.eq("user_id", user.id)
+					.eq("user_id", userId)
 					.single(),
-				getUserEntitlement(user.id, supabase),
+				getUserEntitlement(userId, supabase),
 			]);
 			const { data: existing, error: existingError } = existingResult;
 
@@ -67,7 +65,7 @@ export async function updateRentPayment(
 				existing.period !== period &&
 				(await isRoomPaymentLocked(
 					entitlement,
-					user.id,
+					userId,
 					existing.room_id,
 					supabase,
 				))
@@ -88,7 +86,7 @@ export async function updateRentPayment(
 			.from(DATABASE_TABLES.RENT_PAYMENTS)
 			.update(updateData)
 			.eq("id", id)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.select()
 			.single();
 
@@ -119,12 +117,9 @@ export async function deleteRentPayment(
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -134,7 +129,7 @@ export async function deleteRentPayment(
 			.from(DATABASE_TABLES.RENT_PAYMENTS)
 			.delete({ count: "exact" })
 			.eq("id", id)
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		if (error) {
 			throw error;

@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getRoomLimit, getUserEntitlement } from "@/lib/entitlement";
 import { getNextRoomNumber } from "@/lib/rooms";
@@ -11,12 +12,9 @@ export async function createRooms(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -36,7 +34,7 @@ export async function createRooms(request: NextRequest) {
 			.from(DATABASE_TABLES.PROPERTIES)
 			.select("id")
 			.eq("id", propertyId)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.single();
 
 		if (propertyError || !property) {
@@ -46,13 +44,13 @@ export async function createRooms(request: NextRequest) {
 			);
 		}
 
-		const entitlement = await getUserEntitlement(user.id, supabase);
+		const entitlement = await getUserEntitlement(userId, supabase);
 		const roomLimit = getRoomLimit(entitlement);
 
 		const { data: existingRooms, error: existingError } = await supabase
 			.from(DATABASE_TABLES.ROOMS)
 			.select("name, property_id")
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		if (existingError) {
 			throw existingError;
@@ -76,7 +74,7 @@ export async function createRooms(request: NextRequest) {
 		const rooms = Array.from({ length: count }, (_, index) => ({
 			name: String(start + index),
 			property_id: propertyId,
-			user_id: user.id,
+			user_id: userId,
 			monthly_rent: monthlyRent ?? null,
 		}));
 

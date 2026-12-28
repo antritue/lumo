@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getAuthUserId } from "@/lib/auth";
 import { DATABASE_TABLES } from "@/lib/constants";
 import { getRoomLimit, getUserEntitlement } from "@/lib/entitlement";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -10,12 +11,9 @@ export async function listRooms(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -25,7 +23,7 @@ export async function listRooms(request: NextRequest) {
 		const query = supabase
 			.from(DATABASE_TABLES.ROOMS)
 			.select("*")
-			.eq("user_id", user.id);
+			.eq("user_id", userId);
 
 		const { data, error } = propertyId
 			? await query.eq("property_id", propertyId)
@@ -49,12 +47,9 @@ export async function createRoom(request: NextRequest) {
 	try {
 		const supabase = await createSupabaseServerClient();
 
-		const {
-			data: { user },
-			error: authError,
-		} = await supabase.auth.getUser();
+		const userId = await getAuthUserId(supabase);
 
-		if (authError || !user) {
+		if (!userId) {
 			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 		}
 
@@ -74,7 +69,7 @@ export async function createRoom(request: NextRequest) {
 			.from(DATABASE_TABLES.PROPERTIES)
 			.select("id")
 			.eq("id", propertyId)
-			.eq("user_id", user.id)
+			.eq("user_id", userId)
 			.single();
 
 		if (propertyError || !property) {
@@ -84,14 +79,14 @@ export async function createRoom(request: NextRequest) {
 			);
 		}
 
-		const entitlement = await getUserEntitlement(user.id, supabase);
+		const entitlement = await getUserEntitlement(userId, supabase);
 		const roomLimit = getRoomLimit(entitlement);
 
 		if (roomLimit !== null) {
 			const { count, error: countError } = await supabase
 				.from(DATABASE_TABLES.ROOMS)
 				.select("id", { count: "exact", head: true })
-				.eq("user_id", user.id);
+				.eq("user_id", userId);
 
 			if (countError) {
 				throw countError;
@@ -111,7 +106,7 @@ export async function createRoom(request: NextRequest) {
 				{
 					name,
 					property_id: propertyId,
-					user_id: user.id,
+					user_id: userId,
 					monthly_rent: monthlyRent ?? null,
 					notes: notes ?? null,
 				},
