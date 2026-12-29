@@ -70,7 +70,8 @@ Ensure these vary between your environment:
 - **Production (Vercel)**: Uses your production project keys.
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+SUPABASE_SECRET_KEY=...
 ```
 
 ---
@@ -103,10 +104,10 @@ Users can delete their account from the Settings page (`/dashboard/settings`). T
 
 1. **Client**: User opens the settings page, clicks "Delete Account", types "DELETE" to confirm.
 2. **Store**: `useSettingsStore.deleteAccount()` sends `DELETE /api/settings/delete-account`.
-3. **API Route**: Uses the **server client** (anon key) to delete all user data from every table in FK-safe order. Then uses the **admin client** (`lib/supabase-admin.ts`, service_role key) to call `auth.admin.deleteUser()` — the only way to remove a user from `auth.users`; the user's `orders` cascade with it, while `payment_events` are kept as provider evidence with `order_id` set to null.
+3. **API Route**: Uses the **server client** (publishable key) to delete all user data from every table in FK-safe order. Then uses the **admin client** (`lib/supabase-admin.ts`, secret key → `service_role` role) to call `auth.admin.deleteUser()` — the only way to remove a user from `auth.users`; the user's `orders` cascade with it, while `payment_events` are kept as provider evidence with `order_id` set to null.
 4. **Post-deletion**: Client calls `supabase.auth.signOut()` and redirects to `/`.
 
-The `SUPABASE_SERVICE_ROLE_KEY` env var is required for the admin client. It's a server-side-only key from the Supabase Dashboard → Project Settings → API.
+The `SUPABASE_SECRET_KEY` env var is required for the admin client. It's a server-side-only `sb_secret_...` key from the Supabase Dashboard → Project Settings → API Keys (it replaces the legacy `service_role` key).
 
 ## Structure
 
