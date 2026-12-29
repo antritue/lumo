@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
@@ -71,7 +71,7 @@ describe("DeleteTenantDialog", () => {
 		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 	});
 
-	it("shows an error when the delete fails", async () => {
+	it("shows the error as a sibling dialog and closes it", async () => {
 		const user = userEvent.setup();
 		const onConfirm = vi.fn().mockRejectedValue(new Error("failed"));
 
@@ -84,12 +84,30 @@ describe("DeleteTenantDialog", () => {
 			/>,
 		);
 
-		await user.click(screen.getByRole("button", { name: "Delete tenant" }));
-
-		await waitFor(() =>
-			expect(
-				screen.getByRole("heading", { name: "Failed to delete tenant" }),
-			).toBeInTheDocument(),
+		const parentDialog = screen.getByRole("dialog", { name: "Delete tenant?" });
+		await user.click(
+			within(parentDialog).getByRole("button", { name: "Delete tenant" }),
 		);
+
+		const errorDialog = await screen.findByRole("dialog", {
+			name: "Failed to delete tenant",
+		});
+		expect(errorDialog).not.toBe(parentDialog);
+		expect(
+			within(parentDialog).queryByRole("heading", {
+				name: "Failed to delete tenant",
+			}),
+		).not.toBeInTheDocument();
+
+		await user.click(
+			within(errorDialog).getByRole("button", { name: "Close" }),
+		);
+
+		await waitFor(() => {
+			expect(
+				screen.queryByRole("dialog", { name: "Failed to delete tenant" }),
+			).not.toBeInTheDocument();
+		});
+		expect(parentDialog).toBeInTheDocument();
 	});
 });

@@ -1,14 +1,14 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { DialogActions } from "@/components/shared/dialog-actions";
+import { DialogFormField } from "@/components/shared/dialog-form-field";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import { Button } from "@/components/ui/button";
+import { useDialogSubmission } from "@/components/shared/use-dialog-submission";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
@@ -31,15 +31,17 @@ export function UpsertPropertyDialog({
 	onSave,
 }: UpsertPropertyDialogProps) {
 	const t = useTranslations("app.properties");
+	const sharedT = useTranslations("app.shared.dialog");
 	const [propertyName, setPropertyName] = useState("");
-
 	const [errorOpen, setErrorOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
-	const [isSubmitting, setIsSubmitting] = useState(false);
+	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
+		open,
+		onOpenChange,
+	);
 
 	useEffect(() => {
 		if (open) {
-			setIsSubmitting(false);
 			setErrorOpen(false);
 			setErrorMessage("");
 		}
@@ -55,88 +57,69 @@ export function UpsertPropertyDialog({
 		const trimmedName = propertyName.trim();
 		if (!trimmedName) return;
 
-		setIsSubmitting(true);
-
-		try {
-			const id = mode === "edit" && property ? property.id : null;
-			await onSave(id, trimmedName);
-			onOpenChange(false);
-		} catch {
-			setErrorMessage(
-				mode === "add"
-					? t("errors.create.description")
-					: t("errors.update.description"),
-			);
-			setErrorOpen(true);
-			setIsSubmitting(false);
-		}
+		await execute(
+			async () => {
+				const id = mode === "edit" && property ? property.id : null;
+				await onSave(id, trimmedName);
+			},
+			{
+				onError: () => {
+					setErrorMessage(
+						mode === "add"
+							? t("errors.create.description")
+							: t("errors.update.description"),
+					);
+					setErrorOpen(true);
+				},
+			},
+		);
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-					<DialogDescription className="sr-only">{title}</DialogDescription>
-				</DialogHeader>
+		<>
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogContent aria-busy={isSubmitting || undefined}>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+					</DialogHeader>
 
-				{isSubmitting ? (
-					<div className="flex items-center justify-center py-8">
-						<Loader2
-							className="h-6 w-6 animate-spin text-muted-foreground"
-							data-testid="property-upsert-loader"
-						/>
-					</div>
-				) : (
 					<form onSubmit={handleSubmit} className="space-y-4">
-						<div className="space-y-2">
-							<label htmlFor="propertyName" className="text-sm font-medium">
-								{t("name")}
-							</label>
+						<DialogFormField id="propertyName" label={t("name")}>
 							<Input
 								id="propertyName"
 								type="text"
 								value={propertyName}
 								onChange={(e) => setPropertyName(e.target.value)}
 								placeholder={t("inputPlaceholder")}
-								className="text-base h-12 mt-2"
-								autoFocus
+								disabled={isSubmitting}
+								className="text-base h-12"
 							/>
-						</div>
+						</DialogFormField>
 
-						<div className="flex gap-3">
-							<Button
-								type="submit"
-								size="lg"
-								className="flex-1"
-								disabled={!propertyName.trim()}
-							>
-								{mode === "edit" ? t("saveButton") : t("addButton")}
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								size="lg"
-								className="flex-1"
-								onClick={() => onOpenChange(false)}
-							>
-								{t("cancel")}
-							</Button>
-						</div>
+						<DialogActions
+							primaryLabel={mode === "edit" ? t("saveButton") : t("addButton")}
+							pendingLabel={
+								mode === "edit" ? sharedT("saving") : sharedT("adding")
+							}
+							cancelLabel={t("cancel")}
+							isSubmitting={isSubmitting}
+							primaryDisabled={!propertyName.trim()}
+							onCancel={() => handleOpenChange(false)}
+						/>
 					</form>
-				)}
+				</DialogContent>
+			</Dialog>
 
-				<ErrorDialog
-					open={errorOpen}
-					onOpenChange={setErrorOpen}
-					title={
-						mode === "add" ? t("errors.create.title") : t("errors.update.title")
-					}
-					description={errorMessage}
-				/>
-			</DialogContent>
-		</Dialog>
+			<ErrorDialog
+				open={errorOpen}
+				onOpenChange={setErrorOpen}
+				title={
+					mode === "add" ? t("errors.create.title") : t("errors.update.title")
+				}
+				description={errorMessage}
+			/>
+		</>
 	);
 }

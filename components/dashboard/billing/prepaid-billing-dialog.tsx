@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,7 +35,6 @@ export function PrepaidBillingDialog({
 		cancelOrder,
 		dismissError,
 	} = usePrepaidCheckout(open);
-	const dialogRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		if (open && confirmation) {
@@ -57,15 +56,7 @@ export function PrepaidBillingDialog({
 	return (
 		<>
 			<Dialog open={open && !confirmation} onOpenChange={onOpenChange}>
-				<DialogContent
-					ref={dialogRef}
-					tabIndex={-1}
-					onOpenAutoFocus={(event) => {
-						event.preventDefault();
-						dialogRef.current?.focus();
-					}}
-					className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto focus:outline-none gap-5 p-5 sm:max-w-[44rem] sm:p-6"
-				>
+				<DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto gap-5 p-5 sm:max-w-176 sm:p-6">
 					<DialogHeader className="pr-8">
 						<DialogTitle>{checkoutT("transferTitle")}</DialogTitle>
 						<DialogDescription className="text-balance">

@@ -75,7 +75,23 @@ The list component manages all CRUD dialog state (isAdding, editingItem, deletin
 
 For tabs, search, paging, or filtered-empty states, split into `-toolbar`, `-list-table`, `-list-pagination`, and `-filter-empty`; put filtering/sorting in a tested `select-visible-<feature>s.ts`.
 
-**Load `references/page-and-dialog-templates.md` for ItemList, detail panel, upsert dialog, delete dialog, and error dialog templates.**
+**Load `references/page-and-dialog-templates.md` for ItemList and detail panel templates.**
+
+## Dialogs
+
+Reuse the existing dialog CSS and shared primitives before writing a new dialog:
+
+- `DialogContent`/`DialogHeader` shell (`components/ui/dialog.tsx`): keep the centered `DialogHeader` base and existing widths/heights. Do not add `px-10` or left-align form titles.
+- `DialogFormField` (`components/shared/dialog-form-field.tsx`): single-control field with label + optional suffix + `mt-2` control gap + error/ARIA wiring. Preserve each form's existing outer spacing and field sizing. Error element defaults to `${id}-error`; override `errorId` only for legacy ids.
+- `DialogFormGroup` (`components/shared/dialog-form-group.tsx`): grouped controls (radio/checkbox groups) with `fieldset` + `legend`, matching label typography, and optional `role="radiogroup"` + `aria-labelledby`.
+- `DialogActions` (`components/shared/dialog-actions.tsx`): `flex gap-3`, `size="lg"`, `flex-1` primary + outline Cancel with shared spinner/pending label/`aria-busy`. Primary is a submit button by default or a button action for confirmations.
+- `ConfirmDialog` (`components/shared/confirm-dialog.tsx`): confirmations/destructive dialogs with centered inline icon + title, message, optional warning/children, `DialogActions`, submission guard, and sibling `ErrorDialog`.
+- `OutcomeDialogContent` (`components/shared/outcome-dialog.tsx`): centered outcome body with 48px badge and one full-width action, reusable inside a dialog with an in-shell success state. `OutcomeDialog` wraps it standalone; `ErrorDialog` (`components/shared/error-dialog.tsx`) builds a localized error outcome on it.
+- `useDialogSubmission` (`components/shared/use-dialog-submission.ts`): `useDialogSubmission(open, onOpenChange, { onClose })` owns pending state, guarded `handleOpenChange`, and `execute` (success close by default, `onError`, guaranteed reset). While submitting, keep content visible, disable fields/buttons, show an inline spinner + pending label, set `aria-busy`, and block Escape/overlay/X/Cancel dismissal. Do not swap the body for a centered loader.
+- Render `ErrorDialog` as a sibling of the parent dialog, never nested inside `DialogContent`.
+- Localize every default, pending label, and confirmation instruction in `messages/en.json` and `messages/vi.json`.
+
+**Load `references/dialog-patterns.md` for the full dialog contract (types, icons, widths, fields, pending behavior, and accessibility).**
 
 ## Item component
 
@@ -108,6 +124,10 @@ Use `Card`, `CardHeader`, `CardContent` from `@/components/ui/card`. For collaps
 - **Using the full store object** as a selector instead of individual values → re-renders
 - **Missing `e.stopPropagation()`** on edit/delete buttons inside clickable cards
 - **Not resetting form state** on dialog open → stale data from previous edit
+- **Left-aligning dialog titles** — center every title, including confirmation titles with an inline icon
+- **Redesigning dialog CSS** — keep the existing shell/header/field/action classes instead of inventing new padding, widths, or alignments
+- **Swapping dialog content for a centered loader** while submitting → keep content visible with inline button pending state
+- **Nesting `ErrorDialog`** inside `DialogContent` instead of rendering it as a sibling
 - **Not importing `useTranslations` correctly** — use `useTranslations("app.<feature>")`
 - **Forgetting the Vietnamese translation** in `messages/vi.json`
 

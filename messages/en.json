@@ -112,8 +112,8 @@
 			"chooseTerm": "Choose how long you want Plus",
 			"transferTitle": "Scan with VietQR",
 			"transferIntro": "Scan the code or transfer below. This screen updates automatically when your payment arrives",
-			"preparingQr": "Preparing your QR…",
-			"updatingQr": "Updating QR…",
+			"preparingQr": "Preparing your QR...",
+			"updatingQr": "Updating QR...",
 			"choosePlanPrompt": "Choose 3 or 12 months to show a QR code",
 			"amount": "Amount",
 			"memo": "Transfer memo",
@@ -186,6 +186,16 @@
 				"title": "Failed to load data",
 				"description": "There was a problem loading the information. Please try again",
 				"retry": "Try again"
+			},
+			"dialog": {
+				"close": "Close",
+				"closeDialog": "Close dialog",
+				"errorTitle": "Something went wrong",
+				"errorDescription": "An unexpected error occurred. Please try again later",
+				"adding": "Adding...",
+				"saving": "Saving...",
+				"deleting": "Deleting...",
+				"deactivating": "Deactivating..."
 			}
 		},
 		"authBanner": {
@@ -209,6 +219,7 @@
 			"deleteAccountDescription": "Permanently delete your account and all associated data. This action cannot be undone",
 			"deleteAccountButton": "Delete Account",
 			"deleteAccountMessage": "This will permanently delete your account and all associated data, including properties, rooms, services, tenants, and payment records. This action cannot be undone",
+			"deleteAccountConfirmFieldLabel": "Confirm deletion",
 			"deleteAccountConfirmLabel": "Type DELETE to confirm",
 			"deleteAccountConfirm": "Delete Account",
 			"cancel": "Cancel",
@@ -255,9 +266,9 @@
 			"messagePlaceholder": "Describe your feedback...",
 			"submit": "Send feedback",
 			"submitting": "Sending...",
+			"cancel": "Cancel",
 			"thankYouTitle": "Thank you!",
 			"thankYouMessage": "Thanks for taking the time to share your feedback. We appreciate it!",
-			"sendAnother": "Send another feedback",
 			"errorTitle": "Failed to send feedback",
 			"errorDescription": "Something went wrong. Please try again"
 		},
@@ -363,6 +374,7 @@
 			"listTitle": "Tenants",
 			"addButton": "Add tenant",
 			"editTitle": "Edit tenant",
+			"saveButton": "Save",
 			"edit": "Edit",
 			"deactivate": "Deactivate",
 			"delete": "Delete",

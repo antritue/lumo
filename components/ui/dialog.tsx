@@ -10,6 +10,7 @@ import {
 	Title,
 } from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
 	type ComponentPropsWithoutRef,
 	type ComponentRef,
@@ -39,25 +40,40 @@ DialogOverlay.displayName = Overlay.displayName;
 const DialogContent = forwardRef<
 	ComponentRef<typeof Content>,
 	ComponentPropsWithoutRef<typeof Content>
->(({ className, children, ...props }, ref) => (
-	<DialogPortal>
-		<DialogOverlay />
-		<Content
-			ref={ref}
-			className={cn(
-				"fixed left-[50%] top-[50%] z-50 grid w-full max-w-md translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-border bg-card p-6 shadow-soft-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
-				className,
-			)}
-			{...props}
-		>
-			{children}
-			<Close className="absolute right-4 top-4 rounded-full p-1 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none cursor-pointer">
-				<X className="h-4 w-4" />
-				<span className="sr-only">Close</span>
-			</Close>
-		</Content>
-	</DialogPortal>
-));
+>(({ className, children, onOpenAutoFocus, ...props }, ref) => {
+	const t = useTranslations("app.shared.dialog");
+
+	return (
+		<DialogPortal>
+			<DialogOverlay />
+			<Content
+				ref={ref}
+				tabIndex={-1}
+				onOpenAutoFocus={(event) => {
+					onOpenAutoFocus?.(event);
+					if (
+						!event.defaultPrevented &&
+						event.currentTarget instanceof HTMLElement
+					) {
+						event.preventDefault();
+						event.currentTarget.focus();
+					}
+				}}
+				className={cn(
+					"fixed left-1/2 top-1/2 z-50 grid w-full max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border bg-card p-6 shadow-soft-lg duration-200 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
+					className,
+				)}
+				{...props}
+			>
+				{children}
+				<Close className="absolute right-4 top-4 rounded-full p-1 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none cursor-pointer">
+					<X className="h-4 w-4" />
+					<span className="sr-only">{t("closeDialog")}</span>
+				</Close>
+			</Content>
+		</DialogPortal>
+	);
+});
 DialogContent.displayName = Content.displayName;
 
 const DialogHeader = ({

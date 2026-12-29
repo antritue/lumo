@@ -84,8 +84,9 @@ describe("DeletePropertyServiceDialog", () => {
 			expect(mockOnDelete).toHaveBeenCalledWith("svc-1");
 		});
 
-		it("shows loading state while deleting", async () => {
+		it("shows pending state while deleting and keeps the dialog content", async () => {
 			const user = userEvent.setup();
+			mockOnDelete.mockReturnValueOnce(new Promise(() => {}));
 			renderWithProviders(
 				<DeletePropertyServiceDialog
 					service={mockService}
@@ -95,16 +96,20 @@ describe("DeletePropertyServiceDialog", () => {
 				/>,
 			);
 
-			const deleteButton = screen.getByRole("button", {
+			const dialog = screen.getByRole("dialog");
+			const deleteButton = within(dialog).getByRole("button", {
 				name: /delete service/i,
 			});
 			await user.click(deleteButton);
 
-			expect(screen.getByTestId("service-delete-loader")).toBeInTheDocument();
-			expect(screen.queryByText(/remove it from/i)).not.toBeInTheDocument();
+			expect(dialog).toHaveAttribute("aria-busy", "true");
 			expect(
-				screen.queryByRole("button", { name: /cancel/i }),
-			).not.toBeInTheDocument();
+				within(dialog).getByRole("button", { name: /deleting/i }),
+			).toBeDisabled();
+			expect(within(dialog).getByText(/remove it from/i)).toBeInTheDocument();
+			expect(
+				within(dialog).getByRole("button", { name: /cancel/i }),
+			).toBeDisabled();
 		});
 
 		it("shows error dialog on delete failure", async () => {

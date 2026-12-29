@@ -16,6 +16,7 @@ interface MonthPickerProps {
 	value?: string; // YYYY-MM
 	onChange: (value: string) => void;
 	className?: string;
+	disabled?: boolean;
 	disabledMonths?: string[];
 	helperText?: string;
 }
@@ -25,6 +26,7 @@ export function MonthPicker({
 	value,
 	onChange,
 	className,
+	disabled = false,
 	disabledMonths = [],
 	helperText,
 }: MonthPickerProps) {
@@ -68,18 +70,25 @@ export function MonthPicker({
 	};
 
 	const displayValue = value ? formatPeriod(value) : "";
+	const popoverOpen = isOpen && !disabled;
 
 	return (
 		<div className="space-y-1.5">
-			<Popover open={isOpen} onOpenChange={setIsOpen}>
+			<Popover
+				open={popoverOpen}
+				onOpenChange={(nextOpen) => {
+					if (!disabled) setIsOpen(nextOpen);
+				}}
+			>
 				<PopoverTrigger asChild>
 					<Button
 						id={id}
 						variant="outline"
 						role="combobox"
-						aria-expanded={isOpen}
+						aria-expanded={popoverOpen}
+						disabled={disabled}
 						className={cn(
-							"w-full justify-between h-12 px-4 rounded-xl font-normal text-base border-border bg-background hover:bg-background/80 active:scale-[0.98] transition-all",
+							"w-full justify-between h-12 px-4 rounded-xl font-normal text-base border-border bg-background hover:bg-background/80 active:scale-98 transition-all",
 							!value && "text-muted-foreground",
 							className,
 						)}

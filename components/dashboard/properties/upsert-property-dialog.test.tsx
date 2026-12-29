@@ -97,7 +97,7 @@ describe("UpsertPropertyDialog", () => {
 			expect(mockOnSave).toHaveBeenCalledWith(null, "New Villa");
 		});
 
-		it("shows loader during submission", async () => {
+		it("shows pending state and blocks dismissal during submission", async () => {
 			const user = userEvent.setup();
 			mockOnSave.mockImplementation(() => new Promise(() => {}));
 
@@ -120,7 +120,17 @@ describe("UpsertPropertyDialog", () => {
 				within(dialog).getByRole("button", { name: /add property/i }),
 			);
 
-			expect(screen.getByTestId("property-upsert-loader")).toBeInTheDocument();
+			expect(dialog).toHaveAttribute("aria-busy", "true");
+			expect(
+				within(dialog).getByRole("button", { name: /adding/i }),
+			).toBeDisabled();
+			expect(input).toBeDisabled();
+			expect(
+				within(dialog).getByRole("button", { name: /cancel/i }),
+			).toBeDisabled();
+
+			await user.keyboard("{Escape}");
+			expect(mockOnOpenChange).not.toHaveBeenCalledWith(false);
 		});
 
 		it("shows error dialog on failure", async () => {

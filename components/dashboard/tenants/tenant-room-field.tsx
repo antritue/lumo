@@ -19,6 +19,7 @@ interface TenantRoomFieldProps {
 	value: string;
 	onChange: (roomId: string) => void;
 	currentRoomId?: string | null;
+	disabled?: boolean;
 }
 
 export function TenantRoomField({
@@ -26,6 +27,7 @@ export function TenantRoomField({
 	value,
 	onChange,
 	currentRoomId,
+	disabled = false,
 }: TenantRoomFieldProps) {
 	const t = useTranslations("app.tenants");
 
@@ -68,7 +70,8 @@ export function TenantRoomField({
 				id="tenantRoom"
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
-				className="flex h-12 w-full rounded-xl border border-border bg-background px-3 text-base ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				disabled={disabled}
+				className="flex h-12 w-full rounded-xl border border-border bg-background px-3 text-base ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50"
 			>
 				<option value="">{t("form.roomPlaceholder")}</option>
 				{roomGroups.map((group) => (

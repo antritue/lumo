@@ -1,15 +1,15 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
 import { AmountInput } from "@/components/shared/amount-input";
+import { DialogActions } from "@/components/shared/dialog-actions";
+import { DialogFormField } from "@/components/shared/dialog-form-field";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import { Button } from "@/components/ui/button";
+import { useDialogSubmission } from "@/components/shared/use-dialog-submission";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
@@ -45,6 +45,7 @@ export function UpsertRoomDialog({
 	onSaveBulk,
 }: UpsertRoomDialogProps) {
 	const t = useTranslations("app.rooms");
+	const sharedT = useTranslations("app.shared.dialog");
 
 	const [roomName, setRoomName] = useState("");
 	const [monthlyRent, setMonthlyRent] = useState("");
@@ -54,11 +55,13 @@ export function UpsertRoomDialog({
 
 	const [errorOpen, setErrorOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
-	const [isSubmitting, setIsSubmitting] = useState(false);
+	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
+		open,
+		onOpenChange,
+	);
 
 	useEffect(() => {
 		if (open) {
-			setIsSubmitting(false);
 			setErrorOpen(false);
 			setErrorMessage("");
 			setIsBulk(false);
@@ -88,39 +91,37 @@ export function UpsertRoomDialog({
 
 		if (isBulkMode) {
 			if (bulkRoomCount === null || !onSaveBulk) return;
+			const saveBulk = onSaveBulk;
 
-			setIsSubmitting(true);
-
-			try {
-				await onSaveBulk(bulkRoomCount, rentValue);
-				onOpenChange(false);
-			} catch {
-				setErrorMessage(t("errors.bulkCreate.description"));
-				setErrorOpen(true);
-				setIsSubmitting(false);
-			}
+			await execute(() => saveBulk(bulkRoomCount, rentValue), {
+				onError: () => {
+					setErrorMessage(t("errors.bulkCreate.description"));
+					setErrorOpen(true);
+				},
+			});
 			return;
 		}
 
 		const trimmedName = roomName.trim();
 		if (!trimmedName) return;
 
-		setIsSubmitting(true);
-
-		try {
-			const id = mode === "edit" && room ? room.id : null;
-			const notesValue = notes.trim() || null;
-			await onSave(id, trimmedName, rentValue, notesValue);
-			onOpenChange(false);
-		} catch {
-			setErrorMessage(
-				mode === "add"
-					? t("errors.create.description")
-					: t("errors.update.description"),
-			);
-			setErrorOpen(true);
-			setIsSubmitting(false);
-		}
+		await execute(
+			async () => {
+				const id = mode === "edit" && room ? room.id : null;
+				const notesValue = notes.trim() || null;
+				await onSave(id, trimmedName, rentValue, notesValue);
+			},
+			{
+				onError: () => {
+					setErrorMessage(
+						mode === "add"
+							? t("errors.create.description")
+							: t("errors.update.description"),
+					);
+					setErrorOpen(true);
+				},
+			},
+		);
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
@@ -147,25 +148,18 @@ export function UpsertRoomDialog({
 		: !!roomName.trim();
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-					<DialogDescription className="sr-only">{title}</DialogDescription>
-				</DialogHeader>
+		<>
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogContent aria-busy={isSubmitting || undefined}>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+					</DialogHeader>
 
-				{isSubmitting ? (
-					<div className="flex items-center justify-center py-8">
-						<Loader2
-							className="h-6 w-6 animate-spin text-muted-foreground"
-							data-testid="room-upsert-loader"
-						/>
-					</div>
-				) : (
 					<form onSubmit={handleSubmit} className="space-y-6">
 						{mode === "add" && (
 							<RoomModeSwitch
 								bulk={isBulk}
+								disabled={isSubmitting}
 								onBulkChange={(next) => {
 									setIsBulk(next);
 									setErrorOpen(false);
@@ -175,10 +169,7 @@ export function UpsertRoomDialog({
 
 						<div className="space-y-4">
 							{isBulkMode ? (
-								<div className="space-y-2">
-									<label htmlFor="roomCount" className="text-sm font-medium">
-										{t("bulkCountLabel")}
-									</label>
+								<DialogFormField id="roomCount" label={t("bulkCountLabel")}>
 									<Input
 										id="roomCount"
 										type="text"
@@ -187,8 +178,9 @@ export function UpsertRoomDialog({
 										onChange={(e) =>
 											setBulkCount(e.target.value.replace(/\D/g, ""))
 										}
+										disabled={isSubmitting}
 										placeholder={t("bulkCountPlaceholder")}
-										className="text-base h-12 mt-2"
+										className="text-base h-12"
 										aria-describedby="roomCountHelper"
 									/>
 									<p
@@ -203,95 +195,81 @@ export function UpsertRoomDialog({
 												})
 											: t("bulkMaxHint", { max: MAX_BULK_ROOM_COUNT })}
 									</p>
-								</div>
+								</DialogFormField>
 							) : (
-								<div className="space-y-2">
-									<label htmlFor="roomName" className="text-sm font-medium">
-										{t("name")}
-									</label>
+								<DialogFormField id="roomName" label={t("name")}>
 									<Input
 										id="roomName"
 										type="text"
 										value={roomName}
 										onChange={(e) => setRoomName(e.target.value)}
+										disabled={isSubmitting}
 										placeholder={t("inputPlaceholder")}
-										className="text-base h-12 mt-2"
-										autoFocus
+										className="text-base h-12"
 										required
 									/>
-								</div>
+								</DialogFormField>
 							)}
 						</div>
 
 						<div className="space-y-4">
-							<div className="space-y-2">
-								<label htmlFor="monthlyRent" className="text-sm font-medium">
-									{t("rentPlaceholder")}
-									<span className="text-muted-foreground font-normal ml-1">
-										({t("optional")})
-									</span>
-								</label>
+							<DialogFormField
+								id="monthlyRent"
+								label={t("rentPlaceholder")}
+								optionalLabel={t("optional")}
+							>
 								<div className="relative">
 									<AmountInput
 										id="monthlyRent"
 										value={monthlyRent}
 										onChange={setMonthlyRent}
-										className="text-base h-12 pr-16 mt-2"
+										disabled={isSubmitting}
+										className="text-base h-12 pr-16"
 									/>
 									<span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
 										{CURRENCY_CODE}
 									</span>
 								</div>
-							</div>
+							</DialogFormField>
 
 							{!isBulkMode && (
-								<div className="space-y-2">
-									<label htmlFor="notes" className="text-sm font-medium">
-										{t("details.notes")}
-										<span className="text-muted-foreground font-normal ml-1">
-											({t("optional")})
-										</span>
-									</label>
+								<DialogFormField
+									id="notes"
+									label={t("details.notes")}
+									optionalLabel={t("optional")}
+								>
 									<Textarea
 										id="notes"
 										value={notes}
 										onChange={(e) => setNotes(e.target.value)}
-										className="text-base min-h-25 resize-none mt-2"
+										disabled={isSubmitting}
+										className="text-base min-h-25 resize-none"
 										rows={4}
 									/>
-								</div>
+								</DialogFormField>
 							)}
 						</div>
 
-						<div className="flex gap-3">
-							<Button
-								type="submit"
-								size="lg"
-								className="flex-1"
-								disabled={!canSubmit}
-							>
-								{submitLabel}
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								size="lg"
-								className="flex-1"
-								onClick={() => onOpenChange(false)}
-							>
-								{t("cancel")}
-							</Button>
-						</div>
+						<DialogActions
+							primaryLabel={submitLabel}
+							pendingLabel={
+								mode === "edit" ? sharedT("saving") : sharedT("adding")
+							}
+							cancelLabel={t("cancel")}
+							isSubmitting={isSubmitting}
+							primaryDisabled={!canSubmit}
+							onCancel={() => handleOpenChange(false)}
+						/>
 					</form>
-				)}
+				</DialogContent>
+			</Dialog>
 
-				<ErrorDialog
-					open={errorOpen}
-					onOpenChange={setErrorOpen}
-					title={errorTitle}
-					description={errorMessage}
-				/>
-			</DialogContent>
-		</Dialog>
+			<ErrorDialog
+				open={errorOpen}
+				onOpenChange={setErrorOpen}
+				title={errorTitle}
+				description={errorMessage}
+			/>
+		</>
 	);
 }

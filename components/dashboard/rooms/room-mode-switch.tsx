@@ -5,10 +5,15 @@ import { useTranslations } from "next-intl";
 
 interface RoomModeSwitchProps {
 	bulk: boolean;
+	disabled?: boolean;
 	onBulkChange: (bulk: boolean) => void;
 }
 
-export function RoomModeSwitch({ bulk, onBulkChange }: RoomModeSwitchProps) {
+export function RoomModeSwitch({
+	bulk,
+	disabled = false,
+	onBulkChange,
+}: RoomModeSwitchProps) {
 	const t = useTranslations("app.rooms");
 
 	return (
@@ -17,8 +22,9 @@ export function RoomModeSwitch({ bulk, onBulkChange }: RoomModeSwitchProps) {
 			role="switch"
 			aria-checked={bulk}
 			aria-label={t("bulkToggle")}
+			disabled={disabled}
 			onClick={() => onBulkChange(!bulk)}
-			className="relative grid w-full cursor-pointer grid-cols-2 rounded-xl border border-border/70 bg-secondary p-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+			className="relative grid w-full cursor-pointer grid-cols-2 rounded-xl border border-border/70 bg-secondary p-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
 		>
 			<span
 				aria-hidden="true"

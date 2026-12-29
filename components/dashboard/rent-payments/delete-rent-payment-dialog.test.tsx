@@ -87,8 +87,9 @@ describe("DeleteRentPaymentDialog", () => {
 			expect(mockOnConfirm).toHaveBeenCalledWith("payment-1");
 		});
 
-		it("shows loading state while deleting", async () => {
+		it("shows pending state while deleting and blocks dismissal", async () => {
 			const user = userEvent.setup();
+			mockOnConfirm.mockReturnValueOnce(new Promise(() => {}));
 			renderWithProviders(
 				<DeleteRentPaymentDialog
 					payment={mockPayment}
@@ -98,18 +99,25 @@ describe("DeleteRentPaymentDialog", () => {
 				/>,
 			);
 
-			const deleteButton = screen.getByRole("button", {
+			const dialog = screen.getByRole("dialog");
+			const deleteButton = within(dialog).getByRole("button", {
 				name: /delete record/i,
 			});
 			await user.click(deleteButton);
 
-			expect(screen.getByTestId("payment-delete-loader")).toBeInTheDocument();
+			expect(dialog).toHaveAttribute("aria-busy", "true");
 			expect(
-				screen.queryByText(/permanently delete this payment record/i),
-			).not.toBeInTheDocument();
+				within(dialog).getByRole("button", { name: /deleting/i }),
+			).toBeDisabled();
 			expect(
-				screen.queryByRole("button", { name: /cancel/i }),
-			).not.toBeInTheDocument();
+				within(dialog).getByText(/permanently delete this payment record/i),
+			).toBeInTheDocument();
+			expect(
+				within(dialog).getByRole("button", { name: /cancel/i }),
+			).toBeDisabled();
+
+			await user.keyboard("{Escape}");
+			expect(mockOnOpenChange).not.toHaveBeenCalled();
 		});
 
 		it("shows error dialog on delete failure", async () => {

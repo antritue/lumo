@@ -7,6 +7,7 @@ import { MonthPicker } from "./month-picker";
 
 interface PeriodFieldProps {
 	period: string;
+	disabled?: boolean;
 	disabledMonths: string[];
 	isInvalid: boolean;
 	isFixed: boolean;
@@ -15,6 +16,7 @@ interface PeriodFieldProps {
 
 export function PeriodField({
 	period,
+	disabled = false,
 	disabledMonths,
 	isInvalid,
 	isFixed,
@@ -32,8 +34,11 @@ export function PeriodField({
 					id="period"
 					value={period}
 					onChange={onChange}
+					disabled={disabled}
 					disabledMonths={disabledMonths}
-					helperText={isInvalid ? t("form.errors.monthOccupied") : undefined}
+					helperText={
+						isInvalid && !disabled ? t("form.errors.monthOccupied") : undefined
+					}
 					className="mt-2"
 				/>
 			</div>

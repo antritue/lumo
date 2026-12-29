@@ -112,8 +112,8 @@
 			"chooseTerm": "Chọn thời hạn bạn muốn dùng Plus",
 			"transferTitle": "Quét mã VietQR",
 			"transferIntro": "Quét mã hoặc chuyển khoản vào tài khoản bên dưới. Màn hình sẽ tự cập nhật khi tiền về",
-			"preparingQr": "Đang tạo mã QR…",
-			"updatingQr": "Đang cập nhật mã QR…",
+			"preparingQr": "Đang tạo mã QR...",
+			"updatingQr": "Đang cập nhật mã QR...",
 			"choosePlanPrompt": "Chọn 3 hoặc 12 tháng để hiện mã QR",
 			"amount": "Số tiền",
 			"memo": "Nội dung chuyển khoản",
@@ -186,6 +186,16 @@
 				"title": "Không thể tải dữ liệu",
 				"description": "Đã xảy ra lỗi khi tải thông tin. Vui lòng thử lại",
 				"retry": "Thử lại"
+			},
+			"dialog": {
+				"close": "Đóng",
+				"closeDialog": "Đóng hộp thoại",
+				"errorTitle": "Đã xảy ra lỗi",
+				"errorDescription": "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau",
+				"adding": "Đang thêm...",
+				"saving": "Đang lưu...",
+				"deleting": "Đang xóa...",
+				"deactivating": "Đang trả phòng..."
 			}
 		},
 		"authBanner": {
@@ -209,6 +219,7 @@
 			"deleteAccountDescription": "Xóa vĩnh viễn tài khoản và tất cả dữ liệu liên quan. Hành động này không thể hoàn tác",
 			"deleteAccountButton": "Xóa tài khoản",
 			"deleteAccountMessage": "Thao tác này sẽ xóa vĩnh viễn tài khoản của bạn và tất cả dữ liệu liên quan, bao gồm nhà cho thuê, phòng, dịch vụ, người thuê và lịch sử thanh toán. Hành động này không thể hoàn tác",
+			"deleteAccountConfirmFieldLabel": "Xác nhận xóa",
 			"deleteAccountConfirmLabel": "Nhập DELETE để xác nhận",
 			"deleteAccountConfirm": "Xóa tài khoản",
 			"cancel": "Hủy",
@@ -255,9 +266,9 @@
 			"messagePlaceholder": "Mô tả ý kiến của bạn...",
 			"submit": "Gửi phản hồi",
 			"submitting": "Đang gửi...",
+			"cancel": "Hủy",
 			"thankYouTitle": "Cảm ơn bạn!",
 			"thankYouMessage": "Cảm ơn bạn đã dành thời gian chia sẻ ý kiến. Chúng tôi rất trân trọng điều đó!",
-			"sendAnother": "Gửi phản hồi khác",
 			"errorTitle": "Gửi phản hồi thất bại",
 			"errorDescription": "Đã xảy ra lỗi. Vui lòng thử lại"
 		},
@@ -363,6 +374,7 @@
 			"listTitle": "Người thuê",
 			"addButton": "Thêm người thuê",
 			"editTitle": "Sửa thông tin người thuê",
+			"saveButton": "Lưu",
 			"edit": "Sửa",
 			"deactivate": "Trả phòng",
 			"delete": "Xóa",

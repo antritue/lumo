@@ -177,7 +177,7 @@ describe("UpsertRoomDialog", () => {
 			expect(mockOnSave).toHaveBeenCalledWith(null, "Room 103", null, null);
 		});
 
-		it("shows loader during submission", async () => {
+		it("shows pending state while submitting and disables controls", async () => {
 			const user = userEvent.setup();
 			mockOnSave.mockImplementation(() => new Promise(() => {}));
 
@@ -198,7 +198,14 @@ describe("UpsertRoomDialog", () => {
 				within(dialog).getByRole("button", { name: /add room/i }),
 			);
 
-			expect(screen.getByTestId("room-upsert-loader")).toBeInTheDocument();
+			expect(dialog).toHaveAttribute("aria-busy", "true");
+			expect(
+				within(dialog).getByRole("button", { name: /adding/i }),
+			).toBeDisabled();
+			expect(input).toBeDisabled();
+			expect(
+				within(dialog).getByRole("switch", { name: /create multiple rooms/i }),
+			).toBeDisabled();
 		});
 
 		it("shows error dialog on failure", async () => {

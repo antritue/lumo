@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { renderWithProviders } from "@/test/render";
@@ -8,6 +9,18 @@ import { FeedbackDialog } from "./feedback-dialog";
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
+
+function FeedbackHarness() {
+	const [open, setOpen] = useState(true);
+	return (
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				Open feedback
+			</button>
+			<FeedbackDialog open={open} onOpenChange={setOpen} />
+		</>
+	);
+}
 
 describe("FeedbackDialog", () => {
 	beforeEach(() => {
@@ -116,11 +129,11 @@ describe("FeedbackDialog", () => {
 		});
 	});
 
-	it("resets form when 'send another' is clicked", async () => {
+	it("dismisses the success state and resets the form when reopened", async () => {
 		const user = userEvent.setup();
 		mockFetch.mockResolvedValue({ ok: true });
 
-		renderWithProviders(<FeedbackDialog open onOpenChange={vi.fn()} />);
+		renderWithProviders(<FeedbackHarness />);
 
 		await user.type(screen.getByLabelText(/name/i), "John");
 		await user.type(screen.getByLabelText(/email/i), "john@test.com");
@@ -133,11 +146,15 @@ describe("FeedbackDialog", () => {
 			).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByRole("button", { name: /send another/i }));
-
+		const successDialog = screen.getByRole("dialog", { name: "Thank you!" });
+		await user.click(
+			within(successDialog).getByRole("button", { name: "Close" }),
+		);
 		expect(
 			screen.queryByRole("heading", { name: /thank you/i }),
 		).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Open feedback" }));
 		expect(screen.getByLabelText(/message/i)).toHaveValue("");
 	});
 
