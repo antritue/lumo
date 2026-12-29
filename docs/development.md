@@ -87,8 +87,8 @@ We use a multi-project setup to balance development speed with production data s
 
     ```
     NEXT_PUBLIC_SUPABASE_URL=your_project_url
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_anon_key
-    SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+    SUPABASE_SECRET_KEY=your_secret_key
     RESEND_API_KEY=your_resend_api_key
     OWNER_EMAIL=your_email@example.com
     CRON_SECRET=your_cron_secret

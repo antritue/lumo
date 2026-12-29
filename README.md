@@ -22,7 +22,7 @@ If you just want to get the app running locally:
 ### Prerequisites
 
 - Node.js 26.x and npm (matching `engines` in `package.json`)
-- A Supabase project (URL, publishable key, service role key) for auth and the database
+- A Supabase project (URL, publishable key, secret key) for auth and the database
 - SePay Test mode credentials (bank name, bank account, webhook secret) only if you want to test billing — see the [Payments Guide](./docs/sepay-payments.md)
 
 ### Setup

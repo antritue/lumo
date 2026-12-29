@@ -24,7 +24,7 @@ describe("subscribeToOrderUpdates", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY", "anon-key");
+		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
 	});
 
 	afterEach(() => {
@@ -44,7 +44,7 @@ describe("subscribeToOrderUpdates", () => {
 
 		expect(mocks.createBrowserClient).toHaveBeenCalledWith(
 			"https://example.supabase.co",
-			"anon-key",
+			"publishable-key",
 		);
 		expect(channel.on).toHaveBeenCalledWith(
 			"postgres_changes",
@@ -75,7 +75,7 @@ describe("subscribeToOrderUpdates", () => {
 
 	it("is a no-op when Supabase browser configuration is missing", () => {
 		vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY", "");
+		vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
 		const onChange = vi.fn();
 
 		const unsubscribe = subscribeToOrderUpdates("order-1", onChange);

@@ -1671,7 +1671,7 @@ paths:
   /api/settings/delete-account:
     delete:
       summary: Delete account
-      description: Permanently deletes the authenticated user's account and all associated data (properties, rooms, services, rent payments, etc.). Requires SUPABASE_SERVICE_ROLE_KEY on the server.
+      description: Permanently deletes the authenticated user's account and all associated data (properties, rooms, services, rent payments, etc.). Requires SUPABASE_SECRET_KEY on the server.
       operationId: deleteAccount
       tags:
         - Settings
