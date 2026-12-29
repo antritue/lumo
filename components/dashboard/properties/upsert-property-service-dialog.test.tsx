@@ -254,8 +254,8 @@ describe("UpsertPropertyServiceDialog", () => {
 			expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 		});
 
-		it("shows loading state while saving", async () => {
-			const onSave = vi.fn();
+		it("shows pending state while saving and disables controls", async () => {
+			const onSave = vi.fn(() => new Promise<void>(() => {}));
 			renderWithProviders(
 				<UpsertPropertyServiceDialog
 					mode="add"
@@ -276,10 +276,14 @@ describe("UpsertPropertyServiceDialog", () => {
 			await userEvent.setup().type(nameInput, "Test");
 			fireEvent.click(saveButton);
 
-			expect(screen.getByTestId("service-save-loader")).toBeInTheDocument();
+			expect(dialog).toHaveAttribute("aria-busy", "true");
 			expect(
-				screen.queryByRole("textbox", { name: /service name/i }),
-			).not.toBeInTheDocument();
+				within(dialog).getByRole("button", { name: /adding/i }),
+			).toBeDisabled();
+			expect(nameInput).toBeDisabled();
+			expect(
+				within(dialog).getByRole("button", { name: /cancel/i }),
+			).toBeDisabled();
 		});
 
 		it("shows error dialog on save failure and restores form", async () => {

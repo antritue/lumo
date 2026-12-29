@@ -78,9 +78,9 @@ describe("DeleteRoomDialog", () => {
 	});
 
 	describe("Interactions", () => {
-		it("deletes room on confirmation", async () => {
+		it("calls onDelete and shows pending state on confirmation", async () => {
 			const user = userEvent.setup();
-			const onDelete = vi.fn();
+			const onDelete = vi.fn().mockReturnValue(new Promise(() => {}));
 			renderWithProviders(
 				<DeleteRoomDialog
 					room={mockRoom}
@@ -91,9 +91,9 @@ describe("DeleteRoomDialog", () => {
 			);
 
 			await user.click(screen.getByRole("button", { name: /delete/i }));
-			expect(screen.getByTestId("room-delete-loader")).toBeInTheDocument();
 			expect(onDelete).toHaveBeenCalledWith("1");
-			expect(screen.getByTestId("room-delete-loader")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: /deleting/i })).toBeDisabled();
+			expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "true");
 		});
 
 		it("closes dialog on cancel", async () => {

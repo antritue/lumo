@@ -46,6 +46,16 @@ describe("DeleteAccountDialog", () => {
 		expect(getConfirmButton()).toBeEnabled();
 	});
 
+	it("accepts DELETE in any case with surrounding whitespace", async () => {
+		const user = userEvent.setup();
+		renderDialog();
+
+		const input = screen.getByTestId("delete-confirm-input");
+		await user.type(input, " delete ");
+
+		expect(getConfirmButton()).toBeEnabled();
+	});
+
 	it("calls onConfirm and closes the dialog", async () => {
 		const user = userEvent.setup();
 		renderDialog();
@@ -57,7 +67,7 @@ describe("DeleteAccountDialog", () => {
 		expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 	});
 
-	it("shows spinner while submitting, then closes on success", async () => {
+	it("shows pending state while submitting, then closes on success", async () => {
 		let resolveFetch!: () => void;
 		mockOnConfirm.mockReturnValueOnce(
 			new Promise<void>((resolve) => {
@@ -68,10 +78,17 @@ describe("DeleteAccountDialog", () => {
 		const user = userEvent.setup();
 		renderDialog();
 
-		await user.type(screen.getByTestId("delete-confirm-input"), "DELETE");
+		const input = screen.getByTestId("delete-confirm-input");
+		await user.type(input, "DELETE");
 		await user.click(getConfirmButton());
 
-		expect(screen.getByTestId("delete-account-loader")).toBeInTheDocument();
+		expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "true");
+		expect(
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: /deleting/i,
+			}),
+		).toBeDisabled();
+		expect(input).toBeDisabled();
 
 		resolveFetch();
 		await waitFor(() => {

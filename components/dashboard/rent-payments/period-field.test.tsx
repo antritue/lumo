@@ -41,6 +41,18 @@ describe("PeriodField", () => {
 			).toBeInTheDocument();
 		});
 
+		it("hides the occupied month error while disabled", () => {
+			renderField({
+				disabledMonths: ["2026-01"],
+				isInvalid: true,
+				disabled: true,
+			});
+
+			expect(
+				screen.queryByText(/already exists for this month/i),
+			).not.toBeInTheDocument();
+		});
+
 		it("displays a fixed period instead of a picker", () => {
 			renderField({ isFixed: true });
 

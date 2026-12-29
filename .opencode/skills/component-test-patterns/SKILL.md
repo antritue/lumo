@@ -193,12 +193,24 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 
 Save-button validation tests (disabled/enabled) belong in the dialog's own test file only — do not duplicate them in parent components.
 
+For pending states, resolve with a deferred or never-resolving promise and assert the shared pattern instead of old loader test ids:
+
+```typescript
+expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "true");
+expect(
+	within(dialog).getByRole("button", { name: /saving|adding/i }),
+).toBeDisabled();
+expect(within(dialog).getByLabelText(/name/i)).toBeDisabled();
+```
+
+On mutation failure, assert the error appears in a sibling `ErrorDialog` (`screen.findByRole("dialog", { name: ... })`) and that it is not nested inside the parent dialog.
+
 **Load `references/test-coverage-tables.md` for dialog display + interaction test cases.**
 **Load `references/test-templates.md` for full upsert/delete dialog template code.**
 
 ### Delete dialog
 
-Early return pattern: `if (!item) return null;`.
+Early return pattern: `if (!item) return null;`. Use `ConfirmDialog`; assert pending via `aria-busy` and disabled pending button, and scope "Cancel" to the dialog.
 
 **Load `references/test-templates.md` for delete dialog template code.**
 

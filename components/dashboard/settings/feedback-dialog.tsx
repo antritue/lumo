@@ -1,11 +1,14 @@
 "use client";
 
-import { CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { DialogActions } from "@/components/shared/dialog-actions";
+import { DialogFormField } from "@/components/shared/dialog-form-field";
+import { DialogFormGroup } from "@/components/shared/dialog-form-group";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import { Button } from "@/components/ui/button";
+import { OutcomeDialogContent } from "@/components/shared/outcome-dialog";
+import { useDialogSubmission } from "@/components/shared/use-dialog-submission";
 import {
 	Dialog,
 	DialogContent,
@@ -27,22 +30,15 @@ interface FeedbackDialogProps {
 
 export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 	const t = useTranslations("app.feedback");
+	const sharedT = useTranslations("app.shared.dialog");
 	const user = useAuthStore((state) => state.user);
 
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [type, setType] = useState<FeedbackType>("bug");
 	const [message, setMessage] = useState("");
-	const [submitting, setSubmitting] = useState(false);
 	const [submitted, setSubmitted] = useState(false);
 	const [errorOpen, setErrorOpen] = useState(false);
-
-	useEffect(() => {
-		if (user) {
-			setName(user.user_metadata?.full_name ?? "");
-			setEmail(user.email ?? "");
-		}
-	}, [user]);
 
 	const resetForm = () => {
 		setSubmitted(false);
@@ -53,40 +49,48 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 		setMessage("");
 	};
 
-	const handleOpenChange = (nextOpen: boolean) => {
-		if (!nextOpen && submitting) return;
-		if (!nextOpen) resetForm();
-		onOpenChange(nextOpen);
-	};
+	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
+		open,
+		onOpenChange,
+		{ onClose: resetForm },
+	);
+
+	useEffect(() => {
+		if (user) {
+			setName(user.user_metadata?.full_name ?? "");
+			setEmail(user.email ?? "");
+		}
+	}, [user]);
 
 	const trimmedEmail = email.trim();
 	const emailIsValid = trimmedEmail === "" || isValidEmail(trimmedEmail);
+	const emailErrorId = "feedback-email-error";
 
 	const handleSubmit = async (e: SubmitEvent) => {
 		e.preventDefault();
 		if (!name.trim() || !trimmedEmail || !emailIsValid || !message.trim())
 			return;
 
-		setSubmitting(true);
-		try {
-			const res = await fetch("/api/feedback", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name, email: trimmedEmail, type, message }),
-				credentials: "include",
-			});
+		await execute(
+			async () => {
+				const res = await fetch("/api/feedback", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ name, email: trimmedEmail, type, message }),
+					credentials: "include",
+				});
 
-			if (!res.ok) {
-				setErrorOpen(true);
-				return;
-			}
+				if (!res.ok) {
+					throw new Error("Failed to send feedback");
+				}
 
-			setSubmitted(true);
-		} catch {
-			setErrorOpen(true);
-		} finally {
-			setSubmitting(false);
-		}
+				setSubmitted(true);
+			},
+			{
+				closeOnSuccess: false,
+				onError: () => setErrorOpen(true),
+			},
+		);
 	};
 
 	return (
@@ -97,29 +101,16 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 						"max-h-[90dvh] overflow-y-auto",
 						submitted ? "sm:max-w-md" : "w-[calc(100%-2rem)] sm:max-w-lg",
 					)}
+					aria-busy={isSubmitting || undefined}
 				>
 					{submitted ? (
-						<>
-							<DialogHeader>
-								<div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-									<CheckCircle2 className="h-6 w-6 text-primary" />
-								</div>
-								<DialogTitle className="text-center">
-									{t("thankYouTitle")}
-								</DialogTitle>
-								<DialogDescription className="sr-only">
-									{t("thankYouTitle")}
-								</DialogDescription>
-							</DialogHeader>
-							<p className="text-center text-sm text-muted-foreground leading-relaxed">
-								{t("thankYouMessage")}
-							</p>
-							<div className="flex justify-center pt-2">
-								<Button onClick={resetForm} className="w-full" autoFocus>
-									{t("sendAnother")}
-								</Button>
-							</div>
-						</>
+						<OutcomeDialogContent
+							tone="success"
+							title={t("thankYouTitle")}
+							description={t("thankYouMessage")}
+							actionLabel={sharedT("close")}
+							onAction={() => handleOpenChange(false)}
+						/>
 					) : (
 						<>
 							<DialogHeader>
@@ -128,31 +119,24 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 							</DialogHeader>
 
 							<form onSubmit={handleSubmit} className="space-y-5">
-								<div className="space-y-2">
-									<label
-										htmlFor="feedback-name"
-										className="text-sm font-medium text-foreground"
-									>
-										{t("nameLabel")}
-									</label>
+								<DialogFormField id="feedback-name" label={t("nameLabel")}>
 									<Input
 										id="feedback-name"
 										autoComplete="name"
 										value={name}
 										onChange={(e) => setName(e.target.value)}
 										placeholder={t("namePlaceholder")}
-										disabled={submitting}
+										disabled={isSubmitting}
 										required
 									/>
-								</div>
+								</DialogFormField>
 
-								<div className="space-y-2">
-									<label
-										htmlFor="feedback-email"
-										className="text-sm font-medium text-foreground"
-									>
-										{t("emailLabel")}
-									</label>
+								<DialogFormField
+									id="feedback-email"
+									label={t("emailLabel")}
+									error={!emailIsValid ? t("emailInvalid") : undefined}
+									errorId={emailErrorId}
+								>
 									<Input
 										id="feedback-email"
 										type="email"
@@ -160,78 +144,61 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 										value={email}
 										onChange={(e) => setEmail(e.target.value)}
 										placeholder={t("emailPlaceholder")}
-										disabled={submitting}
+										disabled={isSubmitting}
 										required
 										aria-invalid={!emailIsValid}
-										aria-describedby={
-											emailIsValid ? undefined : "feedback-email-error"
-										}
+										aria-describedby={emailIsValid ? undefined : emailErrorId}
 									/>
-									{!emailIsValid && (
-										<p
-											id="feedback-email-error"
-											className="text-xs text-destructive"
+								</DialogFormField>
+
+								<DialogFormGroup
+									label={t("typeLabel")}
+									contentClassName="flex flex-wrap gap-x-4 gap-y-2"
+								>
+									{FEEDBACK_TYPES.map((feedbackType) => (
+										<label
+											key={feedbackType}
+											className="flex items-center gap-2 text-sm cursor-pointer"
 										>
-											{t("emailInvalid")}
-										</p>
-									)}
-								</div>
+											<input
+												type="radio"
+												name="feedback-type"
+												value={feedbackType}
+												checked={type === feedbackType}
+												onChange={() => setType(feedbackType)}
+												disabled={isSubmitting}
+												className="h-4 w-4 accent-primary"
+											/>
+											{t(
+												`type${feedbackType.charAt(0).toUpperCase() + feedbackType.slice(1)}`,
+											)}
+										</label>
+									))}
+								</DialogFormGroup>
 
-								<fieldset className="space-y-2">
-									<legend className="text-sm font-medium text-foreground">
-										{t("typeLabel")}
-									</legend>
-									<div className="flex flex-wrap gap-x-4 gap-y-2">
-										{FEEDBACK_TYPES.map((feedbackType) => (
-											<label
-												key={feedbackType}
-												className="flex items-center gap-2 text-sm cursor-pointer"
-											>
-												<input
-													type="radio"
-													name="feedback-type"
-													value={feedbackType}
-													checked={type === feedbackType}
-													onChange={() => setType(feedbackType)}
-													disabled={submitting}
-													className="h-4 w-4 accent-primary"
-												/>
-												{t(
-													`type${feedbackType.charAt(0).toUpperCase() + feedbackType.slice(1)}`,
-												)}
-											</label>
-										))}
-									</div>
-								</fieldset>
-
-								<div className="space-y-2">
-									<label
-										htmlFor="feedback-message"
-										className="text-sm font-medium text-foreground"
-									>
-										{t("messageLabel")}
-									</label>
+								<DialogFormField
+									id="feedback-message"
+									label={t("messageLabel")}
+								>
 									<Textarea
 										id="feedback-message"
 										value={message}
 										onChange={(e) => setMessage(e.target.value)}
 										placeholder={t("messagePlaceholder")}
-										disabled={submitting}
+										disabled={isSubmitting}
 										required
 										rows={5}
 									/>
-								</div>
+								</DialogFormField>
 
-								<Button
-									type="submit"
-									className="w-full"
-									disabled={submitting || !emailIsValid}
-								>
-									{submitting && (
-										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-									)}
-									{submitting ? t("submitting") : t("submit")}
-								</Button>
+								<DialogActions
+									primaryLabel={t("submit")}
+									pendingLabel={t("submitting")}
+									cancelLabel={t("cancel")}
+									isSubmitting={isSubmitting}
+									primaryDisabled={!emailIsValid}
+									onCancel={() => handleOpenChange(false)}
+								/>
 							</form>
 						</>
 					)}

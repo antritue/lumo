@@ -215,7 +215,11 @@ describe("UpsertRentPaymentDialog", () => {
 				await selectMonth(user, /mar/i);
 				await user.type(within(dialog).getByLabelText(/rent/i), "1500");
 				await user.click(within(dialog).getByLabelText(/paid/i));
-				await user.click(within(dialog).getByRole("button", { name: /save/i }));
+				const saveButton = within(dialog).getByRole("button", {
+					name: /save/i,
+				});
+				expect(saveButton).toHaveAttribute("type", "submit");
+				await user.click(saveButton);
 
 				expect(mockOnSave).toHaveBeenCalledWith(
 					null,
@@ -245,23 +249,23 @@ describe("UpsertRentPaymentDialog", () => {
 				expect(mockOnOpenChange).toHaveBeenCalledWith(false);
 			});
 
-			it("shows loading state while saving", async () => {
-				const onSave = vi.fn();
+			it("shows pending state while saving and disables controls", async () => {
+				const onSave = vi.fn(() => new Promise<string>(() => {}));
 				const dialog = renderDialog({ onSave });
-				const saveButton = within(dialog).getByRole("button", {
-					name: /save/i,
-				});
+				const rentInput = within(dialog).getByLabelText(/rent/i);
 
-				await userEvent
-					.setup()
-					.type(within(dialog).getByLabelText(/rent/i), "1200");
-				fireEvent.click(saveButton);
+				await userEvent.setup().type(rentInput, "1200");
+				fireEvent.click(within(dialog).getByRole("button", { name: /save/i }));
 
 				expect(onSave).toHaveBeenCalledWith(null, "2026-01", 1200, "pending");
+				expect(dialog).toHaveAttribute("aria-busy", "true");
 				expect(
-					screen.getByTestId("rent-payment-save-loader"),
-				).toBeInTheDocument();
-				expect(screen.queryByLabelText(/rent/i)).not.toBeInTheDocument();
+					within(dialog).getByRole("button", { name: /saving/i }),
+				).toBeDisabled();
+				expect(rentInput).toBeDisabled();
+				expect(
+					within(dialog).getByRole("button", { name: /cancel/i }),
+				).toBeDisabled();
 			});
 
 			it("shows error dialog on save failure and restores form", async () => {

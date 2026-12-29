@@ -18,6 +18,7 @@ interface MeterReadingInputProps {
 	label: string;
 	ariaLabel: string;
 	errorId: string;
+	disabled?: boolean;
 	isInvalid: boolean;
 	onChange: (field: ReadingField, value: string) => void;
 	onFocus: () => void;
@@ -30,6 +31,7 @@ function MeterReadingInput({
 	label,
 	ariaLabel,
 	errorId,
+	disabled = false,
 	isInvalid,
 	onChange,
 	onFocus,
@@ -50,6 +52,7 @@ function MeterReadingInput({
 				onChange={(event) =>
 					onChange(field, event.target.value.replace(/[^0-9.]/g, ""))
 				}
+				disabled={disabled}
 				onFocus={onFocus}
 				onBlur={onBlur}
 				className={cn(
@@ -66,12 +69,14 @@ function MeterReadingInput({
 
 interface ServiceChargeCardProps {
 	charge: ServiceCharge;
+	disabled?: boolean;
 	readingErrorKey: ReadingErrorKey | null;
 	onChange: (field: EditableField, value: string) => void;
 }
 
 export function ServiceChargeCard({
 	charge,
+	disabled = false,
 	readingErrorKey,
 	onChange,
 }: ServiceChargeCardProps) {
@@ -104,7 +109,7 @@ export function ServiceChargeCard({
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
-					<p className="text-sm font-medium leading-snug [overflow-wrap:anywhere]">
+					<p className="text-sm font-medium leading-snug wrap-anywhere">
 						{charge.serviceName}
 					</p>
 					{metaParts.length > 0 && (
@@ -132,6 +137,7 @@ export function ServiceChargeCard({
 								id={`charge-flat-${charge.serviceId}`}
 								value={charge.flatAmount?.toString() ?? ""}
 								onChange={(value) => onChange("flatAmount", value)}
+								disabled={disabled}
 								className="h-9 w-full pr-12 text-right"
 								aria-label={`${charge.serviceName} flat amount`}
 							/>
@@ -149,6 +155,7 @@ export function ServiceChargeCard({
 								label={t("previousReading")}
 								ariaLabel={`${charge.serviceName} previous reading`}
 								errorId={readingErrorId}
+								disabled={disabled}
 								isInvalid={isReadingInvalid}
 								onChange={onChange}
 								onFocus={() => setFocusedField("previousReading")}
@@ -163,6 +170,7 @@ export function ServiceChargeCard({
 								label={t("currentReading")}
 								ariaLabel={`${charge.serviceName} current reading`}
 								errorId={readingErrorId}
+								disabled={disabled}
 								isInvalid={isReadingInvalid}
 								onChange={onChange}
 								onFocus={() => setFocusedField("currentReading")}
@@ -194,6 +202,7 @@ export function ServiceChargeCard({
 							id={`charge-usage-${charge.serviceId}`}
 							value={charge.usage?.toString() ?? ""}
 							onChange={(value) => onChange("usage", value)}
+							disabled={disabled}
 							className="h-9 w-32 shrink-0 text-right tabular-nums"
 							aria-label={`${charge.serviceName} usage`}
 						/>

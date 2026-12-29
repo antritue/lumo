@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
 	type SubmitEvent,
@@ -11,12 +10,14 @@ import {
 	useState,
 } from "react";
 import { AmountInput } from "@/components/shared/amount-input";
+import { DialogActions } from "@/components/shared/dialog-actions";
+import { DialogFormField } from "@/components/shared/dialog-form-field";
+import { DialogFormGroup } from "@/components/shared/dialog-form-group";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import { Button } from "@/components/ui/button";
+import { useDialogSubmission } from "@/components/shared/use-dialog-submission";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
@@ -196,6 +197,7 @@ export function UpsertRentPaymentDialog({
 	serviceChargesByPeriod = EMPTY_CHARGES_BY_PERIOD,
 }: UpsertRentPaymentDialogProps) {
 	const t = useTranslations("app.rentPayments");
+	const sharedT = useTranslations("app.shared.dialog");
 
 	const currentMonth = new Date().toISOString().slice(0, 7);
 
@@ -214,7 +216,10 @@ export function UpsertRentPaymentDialog({
 	);
 	const [serviceCharges, setServiceCharges] = useState<ServiceCharge[]>([]);
 
-	const [isSubmitting, setIsSubmitting] = useState(false);
+	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
+		open,
+		onOpenChange,
+	);
 	const [errorOpen, setErrorOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
 	const autoFilledReadingsRef = useRef<AutoFilledReadings>(new Map());
@@ -242,7 +247,6 @@ export function UpsertRentPaymentDialog({
 
 		if (open) {
 			autoFilledReadingsRef.current.clear();
-			setIsSubmitting(false);
 			setErrorOpen(false);
 			setErrorMessage("");
 		}
@@ -340,70 +344,65 @@ export function UpsertRentPaymentDialog({
 
 		const id = mode === "edit" && payment ? payment.id : null;
 
-		setIsSubmitting(true);
-
-		try {
-			const paymentId = await onSave(id, period, parsedRentAmount, status);
-			if (onSaveServiceCharges) {
-				await onSaveServiceCharges(period, serviceCharges, paymentId);
-			}
-			onOpenChange(false);
-		} catch {
-			setErrorMessage(
-				mode === "add"
-					? t("errors.create.description")
-					: t("errors.update.description"),
-			);
-			setErrorOpen(true);
-			setIsSubmitting(false);
-		}
+		await execute(
+			async () => {
+				const paymentId = await onSave(id, period, parsedRentAmount, status);
+				if (onSaveServiceCharges) {
+					await onSaveServiceCharges(period, serviceCharges, paymentId);
+				}
+			},
+			{
+				onError: () => {
+					setErrorMessage(
+						mode === "add"
+							? t("errors.create.description")
+							: t("errors.update.description"),
+					);
+					setErrorOpen(true);
+				},
+			},
+		);
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[100vh] overflow-y-auto">
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-					<DialogDescription className="sr-only">{title}</DialogDescription>
-				</DialogHeader>
+		<>
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogContent
+					className="max-h-screen overflow-y-auto"
+					aria-busy={isSubmitting || undefined}
+				>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+					</DialogHeader>
 
-				{isSubmitting ? (
-					<div className="flex items-center justify-center py-8">
-						<Loader2
-							className="h-6 w-6 animate-spin text-muted-foreground"
-							data-testid="rent-payment-save-loader"
-						/>
-					</div>
-				) : (
 					<form onSubmit={handleSubmit} className="space-y-6">
 						<div className="space-y-4">
 							<PeriodField
 								period={period}
 								onChange={setPeriod}
+								disabled={isSubmitting}
 								disabledMonths={takenMonths}
 								isInvalid={isPeriodInvalid}
 								isFixed={isPeriodFixed}
 							/>
 
-							<div className="space-y-2">
-								<label htmlFor="amount" className="text-sm font-medium">
-									{t("rent")}
-								</label>
+							<DialogFormField id="amount" label={t("rent")}>
 								<div className="relative">
 									<AmountInput
 										id="amount"
 										value={rentAmount}
 										onChange={setRentAmount}
-										className="text-base h-12 pr-16 mt-2"
+										disabled={isSubmitting}
+										className="text-base h-12 pr-16"
 										required
 									/>
 									<span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
 										{CURRENCY_CODE}
 									</span>
 								</div>
-							</div>
+							</DialogFormField>
 
 							{serviceCharges.length > 0 && (
 								<div className="space-y-3">
@@ -425,6 +424,7 @@ export function UpsertRentPaymentDialog({
 											<ServiceChargeCard
 												key={charge.serviceId}
 												charge={charge}
+												disabled={isSubmitting}
 												readingErrorKey={getReadingError(charge)}
 												onChange={(field, value) =>
 													handleChargeChange(index, field, value)
@@ -462,73 +462,59 @@ export function UpsertRentPaymentDialog({
 								</div>
 							)}
 
-							<fieldset className="space-y-2">
-								<legend id="status-legend" className="text-sm font-medium">
-									{t("form.status")}
-								</legend>
-								<div
-									className="flex gap-4 mt-2"
-									role="radiogroup"
-									aria-labelledby="status-legend"
-								>
-									<label className="flex items-center gap-2 cursor-pointer">
-										<input
-											type="radio"
-											name="status"
-											value="pending"
-											checked={status === "pending"}
-											onChange={() => setStatus("pending")}
-											className="h-4 w-4"
-										/>
-										<span className="text-sm">{t("form.statusPending")}</span>
-									</label>
-									<label className="flex items-center gap-2 cursor-pointer">
-										<input
-											type="radio"
-											name="status"
-											value="paid"
-											checked={status === "paid"}
-											onChange={() => setStatus("paid")}
-											className="h-4 w-4"
-										/>
-										<span className="text-sm">{t("form.statusPaid")}</span>
-									</label>
-								</div>
-							</fieldset>
+							<DialogFormGroup
+								legendId="status-legend"
+								label={t("form.status")}
+								role="radiogroup"
+								contentClassName="flex gap-4 mt-2"
+							>
+								<label className="flex items-center gap-2 cursor-pointer">
+									<input
+										type="radio"
+										name="status"
+										value="pending"
+										checked={status === "pending"}
+										onChange={() => setStatus("pending")}
+										disabled={isSubmitting}
+										className="h-4 w-4"
+									/>
+									<span className="text-sm">{t("form.statusPending")}</span>
+								</label>
+								<label className="flex items-center gap-2 cursor-pointer">
+									<input
+										type="radio"
+										name="status"
+										value="paid"
+										checked={status === "paid"}
+										onChange={() => setStatus("paid")}
+										disabled={isSubmitting}
+										className="h-4 w-4"
+									/>
+									<span className="text-sm">{t("form.statusPaid")}</span>
+								</label>
+							</DialogFormGroup>
 						</div>
 
-						<div className="flex gap-3">
-							<Button
-								type="button"
-								size="lg"
-								className="flex-1"
-								disabled={!canSave}
-								onClick={handleSave}
-							>
-								{t("form.save")}
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								size="lg"
-								className="flex-1"
-								onClick={() => onOpenChange(false)}
-							>
-								{t("form.cancel")}
-							</Button>
-						</div>
+						<DialogActions
+							primaryLabel={t("form.save")}
+							pendingLabel={sharedT("saving")}
+							cancelLabel={t("form.cancel")}
+							isSubmitting={isSubmitting}
+							primaryDisabled={!canSave}
+							onCancel={() => handleOpenChange(false)}
+						/>
 					</form>
-				)}
+				</DialogContent>
+			</Dialog>
 
-				<ErrorDialog
-					open={errorOpen}
-					onOpenChange={setErrorOpen}
-					title={
-						mode === "add" ? t("errors.create.title") : t("errors.update.title")
-					}
-					description={errorMessage}
-				/>
-			</DialogContent>
-		</Dialog>
+			<ErrorDialog
+				open={errorOpen}
+				onOpenChange={setErrorOpen}
+				title={
+					mode === "add" ? t("errors.create.title") : t("errors.update.title")
+				}
+				description={errorMessage}
+			/>
+		</>
 	);
 }

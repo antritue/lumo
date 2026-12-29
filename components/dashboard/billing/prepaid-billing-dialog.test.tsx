@@ -111,7 +111,9 @@ describe("PrepaidBillingDialog", () => {
 
 			renderDialog();
 
-			expect(await screen.findByText("Preparing your QR…")).toBeInTheDocument();
+			expect(
+				await screen.findByText("Preparing your QR..."),
+			).toBeInTheDocument();
 			for (const button of screen.getAllByRole("button", { name: /months/i })) {
 				expect(button).toBeDisabled();
 			}
@@ -178,7 +180,7 @@ describe("PrepaidBillingDialog", () => {
 			await user.click(screen.getByRole("button", { name: /12 months/i }));
 
 			expect(startCheckout).toHaveBeenCalledWith("yearly");
-			expect(screen.getByText("Updating QR…")).toBeInTheDocument();
+			expect(screen.getByText("Updating QR...")).toBeInTheDocument();
 			expect(
 				screen.getByRole("button", { name: /12 months/i }),
 			).toHaveAttribute("aria-pressed", "true");
@@ -194,7 +196,7 @@ describe("PrepaidBillingDialog", () => {
 			expect(
 				await screen.findByRole("img", { name: /vietqr code for this order/i }),
 			).toHaveAttribute("src", yearlyOrder.qrUrl);
-			expect(screen.queryByText("Updating QR…")).not.toBeInTheDocument();
+			expect(screen.queryByText("Updating QR...")).not.toBeInTheDocument();
 			expect(screen.getByText("LUMOA1B2C3")).toBeInTheDocument();
 		});
 
@@ -331,7 +333,9 @@ describe("PrepaidBillingDialog", () => {
 			expect(
 				await screen.findByRole("heading", { name: "Couldn't start payment" }),
 			).toBeInTheDocument();
-			expect(screen.queryByText("Preparing your QR…")).not.toBeInTheDocument();
+			expect(
+				screen.queryByText("Preparing your QR..."),
+			).not.toBeInTheDocument();
 		});
 	});
 });

@@ -45,7 +45,7 @@ describe("TransferPanel", () => {
 				<TransferPanel phase={{ type: "preparing", plan: "quarterly" }} />,
 			);
 
-			const label = screen.getByText("Preparing your QR…");
+			const label = screen.getByText("Preparing your QR...");
 			expect(label.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
 			expect(screen.queryByRole("img")).not.toBeInTheDocument();
 			expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("TransferPanel", () => {
 			});
 			expect(image).toHaveClass("opacity-25");
 			expect(image.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
-			expect(screen.getByText("Updating QR…")).toBeInTheDocument();
+			expect(screen.getByText("Updating QR...")).toBeInTheDocument();
 			for (const button of screen.getAllByRole("button")) {
 				expect(button).toBeDisabled();
 			}
@@ -121,7 +121,7 @@ describe("TransferPanel", () => {
 				"false",
 			);
 			expect(screen.getByText("LUMOA1B2C3")).toBeInTheDocument();
-			expect(screen.queryByText("Updating QR…")).not.toBeInTheDocument();
+			expect(screen.queryByText("Updating QR...")).not.toBeInTheDocument();
 			for (const button of screen.getAllByRole("button")) {
 				expect(button).toBeEnabled();
 			}

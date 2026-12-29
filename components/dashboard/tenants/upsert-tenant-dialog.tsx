@@ -1,14 +1,14 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { DialogActions } from "@/components/shared/dialog-actions";
+import { DialogFormField } from "@/components/shared/dialog-form-field";
 import { ErrorDialog } from "@/components/shared/error-dialog";
-import { Button } from "@/components/ui/button";
+import { useDialogSubmission } from "@/components/shared/use-dialog-submission";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
@@ -39,18 +39,21 @@ export function UpsertTenantDialog({
 	room,
 }: UpsertTenantDialogProps) {
 	const t = useTranslations("app.tenants");
+	const sharedT = useTranslations("app.shared.dialog");
 
 	const [fullName, setFullName] = useState("");
 	const [roomId, setRoomId] = useState("");
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
 	const [notes, setNotes] = useState("");
-	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorKind, setErrorKind] = useState<ErrorKind>(null);
+	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
+		open,
+		onOpenChange,
+	);
 
 	useEffect(() => {
 		if (open) {
-			setIsSubmitting(false);
 			setErrorKind(null);
 		}
 		if (mode === "edit" && tenant) {
@@ -71,75 +74,66 @@ export function UpsertTenantDialog({
 	const trimmedEmail = email.trim();
 	const emailIsValid = trimmedEmail === "" || isValidEmail(trimmedEmail);
 	const canSubmit = fullName.trim().length > 0 && emailIsValid;
+	const emailErrorId = "tenantEmail-error";
 
 	const handleSubmit = async (event: SubmitEvent) => {
 		event.preventDefault();
 		const trimmedName = fullName.trim();
 		if (!trimmedName || !emailIsValid) return;
 
-		setIsSubmitting(true);
-
-		try {
-			await onSave({
-				fullName: trimmedName,
-				roomId: room.type === "fixed" ? room.room.id : roomId || null,
-				phone: phone.trim() || null,
-				email: trimmedEmail || null,
-				notes: notes.trim() || null,
-			});
-			onOpenChange(false);
-		} catch (error) {
-			setIsSubmitting(false);
-			setErrorKind(
-				error instanceof RoomOccupiedError
-					? "roomOccupied"
-					: mode === "edit"
-						? "update"
-						: "create",
-			);
-		}
+		await execute(
+			() =>
+				onSave({
+					fullName: trimmedName,
+					roomId: room.type === "fixed" ? room.room.id : roomId || null,
+					phone: phone.trim() || null,
+					email: trimmedEmail || null,
+					notes: notes.trim() || null,
+				}),
+			{
+				onError: (error) => {
+					setErrorKind(
+						error instanceof RoomOccupiedError
+							? "roomOccupied"
+							: mode === "edit"
+								? "update"
+								: "create",
+					);
+				},
+			},
+		);
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-					<DialogDescription className="sr-only">{title}</DialogDescription>
-				</DialogHeader>
+		<>
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogContent aria-busy={isSubmitting || undefined}>
+					<DialogHeader>
+						<DialogTitle>{title}</DialogTitle>
+					</DialogHeader>
 
-				{isSubmitting ? (
-					<div className="flex items-center justify-center py-8">
-						<Loader2
-							className="h-6 w-6 animate-spin text-muted-foreground"
-							data-testid="tenant-upsert-loader"
-						/>
-					</div>
-				) : (
 					<form onSubmit={handleSubmit} className="space-y-5">
-						<div className="space-y-2">
-							<label htmlFor="tenantName" className="text-sm font-medium">
-								{t("form.name")}
-							</label>
+						<DialogFormField id="tenantName" label={t("form.name")}>
 							<Input
 								id="tenantName"
 								type="text"
 								value={fullName}
 								onChange={(event) => setFullName(event.target.value)}
 								placeholder={t("form.namePlaceholder")}
+								disabled={isSubmitting}
 								className="text-base h-12"
-								autoFocus
 								required
 							/>
-						</div>
+						</DialogFormField>
 
 						<TenantRoomField
 							source={room}
 							value={roomId}
 							onChange={setRoomId}
 							currentRoomId={tenant?.roomId}
+							disabled={isSubmitting}
 						/>
 
 						<div className="flex items-center gap-3 pt-1">
@@ -149,103 +143,89 @@ export function UpsertTenantDialog({
 							<div className="h-px flex-1 bg-border" />
 						</div>
 
-						<div className="space-y-2">
-							<label htmlFor="tenantPhone" className="text-sm font-medium">
-								{t("form.phone")}
-								<span className="ml-1 font-normal text-muted-foreground">
-									({t("form.optional")})
-								</span>
-							</label>
+						<DialogFormField
+							id="tenantPhone"
+							label={t("form.phone")}
+							optionalLabel={t("form.optional")}
+						>
 							<Input
 								id="tenantPhone"
 								type="tel"
 								value={phone}
 								onChange={(event) => setPhone(event.target.value)}
 								placeholder={t("form.phonePlaceholder")}
+								disabled={isSubmitting}
 								className="text-base h-12"
 							/>
-						</div>
+						</DialogFormField>
 
-						<div className="space-y-2">
-							<label htmlFor="tenantEmail" className="text-sm font-medium">
-								{t("form.email")}
-								<span className="ml-1 font-normal text-muted-foreground">
-									({t("form.optional")})
-								</span>
-							</label>
+						<DialogFormField
+							id="tenantEmail"
+							label={t("form.email")}
+							optionalLabel={t("form.optional")}
+							error={!emailIsValid ? t("form.emailInvalid") : undefined}
+							errorId={emailErrorId}
+						>
 							<Input
 								id="tenantEmail"
 								type="email"
 								value={email}
 								onChange={(event) => setEmail(event.target.value)}
 								placeholder={t("form.emailPlaceholder")}
+								disabled={isSubmitting}
 								aria-invalid={!emailIsValid}
+								aria-describedby={emailIsValid ? undefined : emailErrorId}
 								className="text-base h-12"
 							/>
-							{!emailIsValid && (
-								<p className="text-xs text-destructive">
-									{t("form.emailInvalid")}
-								</p>
-							)}
-						</div>
+						</DialogFormField>
 
-						<div className="space-y-2">
-							<label htmlFor="tenantNotes" className="text-sm font-medium">
-								{t("form.notes")}
-								<span className="ml-1 font-normal text-muted-foreground">
-									({t("form.optional")})
-								</span>
-							</label>
+						<DialogFormField
+							id="tenantNotes"
+							label={t("form.notes")}
+							optionalLabel={t("form.optional")}
+						>
 							<Textarea
 								id="tenantNotes"
 								value={notes}
 								onChange={(event) => setNotes(event.target.value)}
+								disabled={isSubmitting}
 								className="text-base min-h-20 resize-none"
 								rows={3}
 							/>
-						</div>
+						</DialogFormField>
 
-						<div className="flex gap-3">
-							<Button
-								type="submit"
-								size="lg"
-								className="flex-1"
-								disabled={!canSubmit}
-							>
-								{title}
-							</Button>
-							<Button
-								type="button"
-								variant="outline"
-								size="lg"
-								className="flex-1"
-								onClick={() => onOpenChange(false)}
-							>
-								{t("form.cancel")}
-							</Button>
-						</div>
+						<DialogActions
+							primaryLabel={mode === "edit" ? t("saveButton") : t("addButton")}
+							pendingLabel={
+								mode === "edit" ? sharedT("saving") : sharedT("adding")
+							}
+							cancelLabel={t("form.cancel")}
+							isSubmitting={isSubmitting}
+							primaryDisabled={!canSubmit}
+							onCancel={() => handleOpenChange(false)}
+						/>
 					</form>
-				)}
+				</DialogContent>
+			</Dialog>
 
-				<ErrorDialog
-					open={errorKind !== null}
-					onOpenChange={(nextOpen) => !nextOpen && setErrorKind(null)}
-					title={
-						errorKind === "roomOccupied"
-							? t("errors.roomOccupied.title")
-							: errorKind === "update"
-								? t("errors.update.title")
-								: t("errors.create.title")
-					}
-					description={
-						errorKind === "roomOccupied"
-							? t("errors.roomOccupied.description")
-							: errorKind === "update"
-								? t("errors.update.description")
-								: t("errors.create.description")
-					}
-				/>
-			</DialogContent>
-		</Dialog>
+			<ErrorDialog
+				open={errorKind !== null}
+				onOpenChange={(nextOpen) => !nextOpen && setErrorKind(null)}
+				title={
+					errorKind === "roomOccupied"
+						? t("errors.roomOccupied.title")
+						: errorKind === "update"
+							? t("errors.update.title")
+							: t("errors.create.title")
+				}
+				description={
+					errorKind === "roomOccupied"
+						? t("errors.roomOccupied.description")
+						: errorKind === "update"
+							? t("errors.update.description")
+							: t("errors.create.description")
+				}
+			/>
+		</>
 	);
 }

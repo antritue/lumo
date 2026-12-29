@@ -161,10 +161,12 @@ interface UpsertDialogProps {
 Key patterns:
 
 - `useEffect` resets form when `open` changes — pre-fills from `item` (edit) or clears (add)
-- Submitting state replaces form content with `<Loader2>` spinner
+- Use `useDialogSubmission(open, onOpenChange, { onClose })`: pass `handleOpenChange` to `Dialog` and Cancel, and run the mutation through `execute` so success closes and `isSubmitting` always resets
+- Single-control fields use `DialogFormField` (label, optional suffix, `mt-2` gap, error/ARIA with `${id}-error`); grouped controls use `DialogFormGroup` (`fieldset`/`legend`); preserve the existing outer spacing and field sizing
+- Actions use `DialogActions` (`flex gap-3`, `size="lg"`, `flex-1` primary submit + outline Cancel)
+- While submitting, keep content visible, disable controls, show the inline spinner + pending label, set `aria-busy`, and block dismissal
 - Title: `const title = mode === "edit" ? t("editTitle") : t("addButton")`
-- Submit calls `onOpenChange(false)` on success, `<ErrorDialog>` on failure
-- Buttons: two `flex-1` (primary + outline)
+- Pass `onError` to `execute` to open `<ErrorDialog>` as a sibling on failure, never inside `DialogContent`
 
 ### Delete dialog
 
@@ -179,9 +181,14 @@ interface DeleteDialogProps {
 
 Early return: `if (!item) return null;`
 
+Use `ConfirmDialog` for the shell, inline icon + title, message, split actions, pending guard, and sibling `ErrorDialog`.
+
 ### Error dialog (shared)
 
 ```typescript
-// components/shared/error-dialog.tsx
+// components/shared/error-dialog.tsx (built on OutcomeDialog)
 // Props: { open, onOpenChange, title?, description? }
+// Render as a sibling inside a fragment, never nested in DialogContent.
 ```
+
+**Load `references/dialog-patterns.md` for the complete dialog contract (types, header alignment, widths, icons, fields, pending behavior, and accessibility).**
