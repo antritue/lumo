@@ -1,12 +1,31 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
-import { apiRequest } from "@/lib/api/http";
+import { apiRequest, HttpError } from "@/lib/api/http";
 import {
 	isScopedRequestLoading,
 	type ScopedRequest,
 } from "@/lib/store/request-state";
 import type { PropertyService } from "./types";
+
+export class DuplicatePropertyServiceError extends Error {
+	constructor() {
+		super("A service with this name already exists");
+		this.name = "DuplicatePropertyServiceError";
+	}
+}
+
+function hasDuplicateServiceName(
+	services: PropertyService[] | undefined,
+	serviceName: string | undefined,
+	excludeServiceId?: string,
+): boolean {
+	if (serviceName === undefined) return false;
+	return (services ?? []).some(
+		(service) =>
+			service.id !== excludeServiceId && service.serviceName === serviceName,
+	);
+}
 
 interface PropertyServicesState {
 	propertyServicesByPropertyId: Record<string, PropertyService[]>;
@@ -95,6 +114,15 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 				const user = useAuthStore.getState().user;
 
 				if (!user) {
+					if (
+						hasDuplicateServiceName(
+							get().propertyServicesByPropertyId[propertyId],
+							data.serviceName,
+						)
+					) {
+						throw new DuplicatePropertyServiceError();
+					}
+
 					const newService: PropertyService = {
 						id: crypto.randomUUID(),
 						propertyId,
@@ -140,6 +168,9 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 						},
 					}));
 				} catch (error) {
+					if (error instanceof HttpError && error.status === 409) {
+						throw new DuplicatePropertyServiceError();
+					}
 					console.error("Failed to add property service:", error);
 					throw error;
 				}
@@ -149,6 +180,16 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 				const user = useAuthStore.getState().user;
 
 				if (!user) {
+					if (
+						hasDuplicateServiceName(
+							get().propertyServicesByPropertyId[propertyId],
+							data.serviceName,
+							serviceId,
+						)
+					) {
+						throw new DuplicatePropertyServiceError();
+					}
+
 					set((state) => ({
 						propertyServicesByPropertyId: {
 							...state.propertyServicesByPropertyId,
@@ -189,6 +230,9 @@ export const usePropertyServicesStore = create<PropertyServicesState>()(
 						},
 					}));
 				} catch (error) {
+					if (error instanceof HttpError && error.status === 409) {
+						throw new DuplicatePropertyServiceError();
+					}
 					console.error("Failed to update property service:", error);
 					throw error;
 				}

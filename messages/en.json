@@ -359,6 +359,10 @@
 				"delete": {
 					"title": "Failed to delete service",
 					"description": "There was a problem deleting this service. Please try again"
+				},
+				"duplicate": {
+					"title": "Service already exists",
+					"description": "A service with this name already exists for this property. Choose a different name"
 				}
 			}
 		},

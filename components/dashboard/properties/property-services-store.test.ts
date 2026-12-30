@@ -1,7 +1,10 @@
 import type { User } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/components/dashboard/auth/store";
-import { usePropertyServicesStore } from "./property-services-store";
+import {
+	DuplicatePropertyServiceError,
+	usePropertyServicesStore,
+} from "./property-services-store";
 import type { PropertyService } from "./types";
 
 Object.defineProperty(global, "crypto", {
@@ -284,6 +287,46 @@ describe("PropertyServicesStore", () => {
 			expect(mockFetch).not.toHaveBeenCalled();
 		});
 
+		it("maps a 409 to DuplicatePropertyServiceError when authenticated", async () => {
+			authenticate();
+
+			mockFetch.mockResolvedValueOnce({ ok: false, status: 409 });
+
+			await expect(
+				usePropertyServicesStore.getState().addPropertyService("prop-1", {
+					serviceName: "WiFi",
+					unitLabel: null,
+					pricingType: "flat",
+					flatAmount: null,
+					unitPrice: null,
+				}),
+			).rejects.toBeInstanceOf(DuplicatePropertyServiceError);
+		});
+
+		it("throws DuplicatePropertyServiceError locally when name already exists", async () => {
+			usePropertyServicesStore.setState({
+				propertyServicesByPropertyId: {
+					"prop-1": [
+						mockPropertyService({
+							id: "existing",
+							serviceName: "WiFi",
+						}),
+					],
+				},
+			});
+
+			await expect(
+				usePropertyServicesStore.getState().addPropertyService("prop-1", {
+					serviceName: "WiFi",
+					unitLabel: null,
+					pricingType: "flat",
+					flatAmount: null,
+					unitPrice: null,
+				}),
+			).rejects.toBeInstanceOf(DuplicatePropertyServiceError);
+			expect(mockFetch).not.toHaveBeenCalled();
+		});
+
 		it("handles API error gracefully", async () => {
 			authenticate();
 
@@ -387,6 +430,20 @@ describe("PropertyServicesStore", () => {
 					credentials: "include",
 				}),
 			);
+		});
+
+		it("maps a 409 to DuplicatePropertyServiceError when authenticated", async () => {
+			authenticate();
+
+			mockFetch.mockResolvedValueOnce({ ok: false, status: 409 });
+
+			await expect(
+				usePropertyServicesStore
+					.getState()
+					.updatePropertyService("prop-1", "1", {
+						serviceName: "WiFi",
+					}),
+			).rejects.toBeInstanceOf(DuplicatePropertyServiceError);
 		});
 
 		it("handles API error gracefully", async () => {

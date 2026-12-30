@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
+import { DuplicatePropertyServiceError } from "./property-services-store";
 import { UpsertPropertyServiceDialog } from "./upsert-property-service-dialog";
 
 describe("UpsertPropertyServiceDialog", () => {
@@ -313,6 +314,38 @@ describe("UpsertPropertyServiceDialog", () => {
 			).toBeInTheDocument();
 			expect(
 				screen.getByRole("textbox", { name: /service name/i, hidden: true }),
+			).toBeInTheDocument();
+		});
+
+		it("shows duplicate service error when name already exists", async () => {
+			const onSave = vi
+				.fn()
+				.mockRejectedValue(new DuplicatePropertyServiceError());
+			renderWithProviders(
+				<UpsertPropertyServiceDialog
+					mode="add"
+					open={true}
+					onOpenChange={vi.fn()}
+					onSave={onSave}
+				/>,
+			);
+
+			const dialog = screen.getByRole("dialog");
+			const nameInput = within(dialog).getByRole("textbox", {
+				name: /service name/i,
+			});
+			const saveButton = within(dialog).getByRole("button", {
+				name: /add service/i,
+			});
+
+			await userEvent.setup().type(nameInput, "WiFi");
+			fireEvent.click(saveButton);
+
+			expect(
+				await screen.findByText("Service already exists"),
+			).toBeInTheDocument();
+			expect(
+				screen.getByText(/a service with this name already exists/i),
 			).toBeInTheDocument();
 		});
 
