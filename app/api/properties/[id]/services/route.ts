@@ -99,6 +99,12 @@ export async function createPropertyService(
 			.single();
 
 		if (error) {
+			if (error.code === "23505") {
+				return NextResponse.json(
+					{ error: "A service with this name already exists" },
+					{ status: 409 },
+				);
+			}
 			throw error;
 		}
 

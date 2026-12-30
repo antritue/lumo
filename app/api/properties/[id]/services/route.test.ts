@@ -287,6 +287,26 @@ describe("POST /api/properties/[id]/services", () => {
 		expect(data.error).toBeDefined();
 	});
 
+	it("should return 409 when a service with the same name already exists", async () => {
+		mockAuthenticatedUser();
+		const mockSingle = vi.fn();
+		mockSelect.mockReturnValue({ single: mockSingle });
+		mockSingle.mockResolvedValueOnce({
+			data: null,
+			error: { code: "23505", message: "duplicate key value" },
+		});
+
+		const req = createRequest({
+			serviceName: "WiFi",
+			pricingType: "flat",
+		});
+		const res = await createPropertyService(req, createParams(PROP_ID));
+		const data = await res.json();
+
+		expect(res.status).toBe(409);
+		expect(data.error).toBe("A service with this name already exists");
+	});
+
 	it("should return 500 when database error occurs", async () => {
 		mockAuthenticatedUser();
 		const mockSingle = vi.fn();

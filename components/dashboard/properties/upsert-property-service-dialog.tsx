@@ -22,6 +22,9 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { CURRENCY_CODE } from "@/lib/constants";
+import { DuplicatePropertyServiceError } from "./property-services-store";
+
+type ErrorType = "create" | "update" | "duplicate" | null;
 
 interface UpsertPropertyServiceDialogProps {
 	mode: "add" | "edit";
@@ -63,8 +66,7 @@ export function UpsertPropertyServiceDialog({
 	const [amount, setAmount] = useState("");
 	const [isMetered, setIsMetered] = useState(false);
 
-	const [errorOpen, setErrorOpen] = useState(false);
-	const [errorMessage, setErrorMessage] = useState("");
+	const [errorType, setErrorType] = useState<ErrorType>(null);
 	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
 		open,
 		onOpenChange,
@@ -72,8 +74,7 @@ export function UpsertPropertyServiceDialog({
 
 	useEffect(() => {
 		if (open) {
-			setErrorOpen(false);
-			setErrorMessage("");
+			setErrorType(null);
 		}
 		if (service) {
 			setServiceName(service.serviceName);
@@ -114,19 +115,21 @@ export function UpsertPropertyServiceDialog({
 				);
 			},
 			{
-				onError: () => {
-					setErrorMessage(
-						mode === "add"
-							? t("errors.create.description")
-							: t("errors.update.description"),
+				onError: (error) => {
+					setErrorType(
+						error instanceof DuplicatePropertyServiceError
+							? "duplicate"
+							: mode === "add"
+								? "create"
+								: "update",
 					);
-					setErrorOpen(true);
 				},
 			},
 		);
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
+	const errorKey = errorType ?? "create";
 
 	return (
 		<>
@@ -283,12 +286,10 @@ export function UpsertPropertyServiceDialog({
 			</Dialog>
 
 			<ErrorDialog
-				open={errorOpen}
-				onOpenChange={setErrorOpen}
-				title={
-					mode === "add" ? t("errors.create.title") : t("errors.update.title")
-				}
-				description={errorMessage}
+				open={errorType !== null}
+				onOpenChange={(nextOpen) => !nextOpen && setErrorType(null)}
+				title={t(`errors.${errorKey}.title`)}
+				description={t(`errors.${errorKey}.description`)}
 			/>
 		</>
 	);

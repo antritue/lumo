@@ -273,6 +273,24 @@ describe("PATCH /api/properties/[id]/services/[serviceId]", () => {
 		expect(data.error).toBe("Property service not found");
 	});
 
+	it("should return 409 when renaming to an existing service name", async () => {
+		mockAuthenticatedUser();
+		mockSingle.mockResolvedValue({
+			data: null,
+			error: { code: "23505", message: "duplicate key value" },
+		});
+
+		const req = createRequest({ serviceName: "Water" });
+		const res = await updatePropertyService(
+			req,
+			createParams(PROP_ID, SVC_1_ID),
+		);
+		const data = await res.json();
+
+		expect(res.status).toBe(409);
+		expect(data.error).toBe("A service with this name already exists");
+	});
+
 	it("should return 500 when database error occurs", async () => {
 		mockAuthenticatedUser();
 		mockSingle.mockResolvedValue({

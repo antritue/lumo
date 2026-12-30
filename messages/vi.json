@@ -359,6 +359,10 @@
 				"delete": {
 					"title": "Xóa dịch vụ thất bại",
 					"description": "Có lỗi xảy ra khi xóa dịch vụ. Vui lòng thử lại"
+				},
+				"duplicate": {
+					"title": "Dịch vụ đã tồn tại",
+					"description": "Đã có dịch vụ cùng tên trong nhà này. Hãy chọn tên khác"
 				}
 			}
 		},

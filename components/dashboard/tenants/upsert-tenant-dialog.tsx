@@ -28,7 +28,7 @@ interface UpsertTenantDialogProps {
 	room: TenantRoomSource;
 }
 
-type ErrorKind = "create" | "update" | "roomOccupied" | null;
+type ErrorType = "create" | "update" | "roomOccupied" | null;
 
 export function UpsertTenantDialog({
 	mode,
@@ -46,7 +46,7 @@ export function UpsertTenantDialog({
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
 	const [notes, setNotes] = useState("");
-	const [errorKind, setErrorKind] = useState<ErrorKind>(null);
+	const [errorType, setErrorType] = useState<ErrorType>(null);
 	const { isSubmitting, execute, handleOpenChange } = useDialogSubmission(
 		open,
 		onOpenChange,
@@ -54,7 +54,7 @@ export function UpsertTenantDialog({
 
 	useEffect(() => {
 		if (open) {
-			setErrorKind(null);
+			setErrorType(null);
 		}
 		if (mode === "edit" && tenant) {
 			setFullName(tenant.fullName);
@@ -92,7 +92,7 @@ export function UpsertTenantDialog({
 				}),
 			{
 				onError: (error) => {
-					setErrorKind(
+					setErrorType(
 						error instanceof RoomOccupiedError
 							? "roomOccupied"
 							: mode === "edit"
@@ -105,6 +105,7 @@ export function UpsertTenantDialog({
 	};
 
 	const title = mode === "edit" ? t("editTitle") : t("addButton");
+	const errorKey = errorType ?? "create";
 
 	return (
 		<>
@@ -209,22 +210,10 @@ export function UpsertTenantDialog({
 			</Dialog>
 
 			<ErrorDialog
-				open={errorKind !== null}
-				onOpenChange={(nextOpen) => !nextOpen && setErrorKind(null)}
-				title={
-					errorKind === "roomOccupied"
-						? t("errors.roomOccupied.title")
-						: errorKind === "update"
-							? t("errors.update.title")
-							: t("errors.create.title")
-				}
-				description={
-					errorKind === "roomOccupied"
-						? t("errors.roomOccupied.description")
-						: errorKind === "update"
-							? t("errors.update.description")
-							: t("errors.create.description")
-				}
+				open={errorType !== null}
+				onOpenChange={(nextOpen) => !nextOpen && setErrorType(null)}
+				title={t(`errors.${errorKey}.title`)}
+				description={t(`errors.${errorKey}.description`)}
 			/>
 		</>
 	);

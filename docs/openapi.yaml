@@ -1773,6 +1773,14 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Property service with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: A service with this name already exists
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -1827,6 +1835,14 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Property service not found
+        "409":
+          description: Property service with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: A service with this name already exists
         "500":
           $ref: "#/components/responses/InternalServerError"
 
