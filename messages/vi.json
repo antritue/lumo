@@ -201,7 +201,59 @@
 		"authBanner": {
 			"title": "Bạn chưa đăng nhập",
 			"message": "Đây là dữ liệu demo để bạn trải nghiệm. Dữ liệu thay đổi sẽ được reset khi tải lại trang. Đăng nhập để lưu lại dữ liệu",
-			"close": "Đóng"
+			"close": "Đóng",
+			"tour": "Xem hướng dẫn"
+		},
+		"tour": {
+			"sectionOf": "Phần {currentSection}/{totalSections}",
+			"sectionProgress": "Phần {currentSection}/{totalSections}, bước {currentStep}/{totalStepsInSection}",
+			"skip": "Bỏ qua",
+			"back": "Quay lại",
+			"next": "Tiếp theo",
+			"signIn": "Đăng nhập",
+			"steps": {
+				"overview": {
+					"title": "Ai đã đóng tiền tháng này?",
+					"body": "Đây là dữ liệu mẫu để bạn trải nghiệm. Nhìn qua là biết ai đã đóng, ai chưa, và ai chưa có ghi nhận"
+				},
+				"overviewStatus": {
+					"title": "Đã đóng hay chờ đóng? Bấm để đổi",
+					"body": "Nhãn trạng thái cũng là nút bấm. Bấm vào để đổi một phòng giữa Chờ đóng và Đã đóng ngay tại đây"
+				},
+				"overviewNav": {
+					"title": "Nhà cho thuê nằm ở mục Nhà cho thuê",
+					"body": "Tiếp theo, cùng xem cách một nhà được thiết lập. Bấm Nhà cho thuê trên thanh menu, hoặc bấm Tiếp theo"
+				},
+				"propertyTabs": {
+					"title": "Mỗi tab là một nhà",
+					"body": "Mỗi tab là một nhà cho thuê khác nhau. Bấm vào tab để xem phòng và dịch vụ của nhà đó"
+				},
+				"propertyServices": {
+					"title": "Phí dịch vụ được đặt một lần cho cả nhà",
+					"body": "Giá như Điện 3.500₫/kWh hay WiFi 150.000₫/tháng được đặt tại đây, dùng cho mọi phòng trong nhà"
+				},
+				"propertyRoom": {
+					"title": "Danh sách phòng của nhà này",
+					"body": "Đây là danh sách phòng. Bấm P.103 để xem chi tiết, hoặc bấm Tiếp theo"
+				},
+				"room": {
+					"title": "Mỗi phòng đều kế thừa danh sách đó",
+					"body": "Một phòng có thể tắt dịch vụ hoặc tự đặt giá riêng. Ban đầu phòng dùng chung danh sách của nhà"
+				},
+				"roomPayment": {
+					"title": "Thêm khoản thanh toán tháng này",
+					"body": "Bấm nút + để thêm khoản thanh toán cho P.103, hoặc bấm Tiếp theo"
+				},
+				"payment": {
+					"title": "Nhập số liệu tháng này",
+					"body": "Tiền phòng, phí dịch vụ và chỉ số cũ đã điền sẵn. Nhập chỉ số mới: thử Điện 400, Nước 60 và Giữ xe 1, rồi bấm Lưu"
+				},
+				"done": {
+					"title": "Vậy là đủ một tháng trong Lumo",
+					"body": "P.103 đã có khoản thanh toán tháng này, được tính trong phần tổng quan và hiện trên dòng của phòng. Đăng nhập để thêm phòng của riêng bạn",
+					"bodyWithoutPayment": "Khi bạn thêm khoản thanh toán cho P.103, nó sẽ hiện ở đây trong phần tổng quan và trên dòng của phòng. Đăng nhập để thêm phòng của riêng bạn"
+				}
+			}
 		},
 		"sidebar": {
 			"overview": "Tổng quan",

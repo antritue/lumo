@@ -1,5 +1,10 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
+import { DEMO_ROOM_IDS } from "@/lib/constants";
 import { renderWithProviders } from "@/test/render";
 import { RoomStatusRow } from "./room-status-row";
 import type { OverviewRoom } from "./types";
@@ -139,5 +144,60 @@ describe("RoomStatusRow", () => {
 			"href",
 			"/dashboard/rooms/room-1?from=overview",
 		);
+	});
+
+	describe("tour anchors", () => {
+		beforeEach(() => {
+			useTourStore.getState().clearStore();
+		});
+
+		it("highlights the pending badge on Room 102 during the status step", () => {
+			useTourStore.setState({
+				status: "active",
+				stepIndex: getTourStepIndex("overviewStatus"),
+			});
+
+			renderWithProviders(
+				<RoomStatusRow
+					room={mockOverviewRoom({
+						id: DEMO_ROOM_IDS.room102,
+						payment: {
+							id: "pay-1",
+							roomId: DEMO_ROOM_IDS.room102,
+							period: "2026-08",
+							rentAmount: 3_200_000,
+							status: "pending",
+							payerTenantId: null,
+							payerName: null,
+						},
+					})}
+					isVacant={false}
+				/>,
+			);
+
+			const highlight = document.querySelector(
+				'[data-tour-highlight="overview-status"]',
+			);
+			expect(highlight).toBeInTheDocument();
+		});
+
+		it("highlights the Room 103 row on the final step", () => {
+			useTourStore.setState({
+				status: "active",
+				stepIndex: getTourStepIndex("done"),
+			});
+
+			renderWithProviders(
+				<RoomStatusRow
+					room={mockOverviewRoom({ id: DEMO_ROOM_IDS.room103 })}
+					isVacant={false}
+				/>,
+			);
+
+			const highlight = document.querySelector(
+				'[data-tour-highlight="overview-room-103"]',
+			);
+			expect(highlight).toBeInTheDocument();
+		});
 	});
 });

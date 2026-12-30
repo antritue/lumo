@@ -9,6 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Property } from "./types";
@@ -39,6 +40,7 @@ export function PropertyTabBar({
 	onAdd,
 }: PropertyTabBarProps) {
 	const t = useTranslations("app.properties");
+	const tourAnchor = useTourAnchor<HTMLDivElement>("property-tabs");
 	const [tabOverflow, setTabOverflow] = useState({
 		canScrollLeft: false,
 		canScrollRight: false,
@@ -123,7 +125,7 @@ export function PropertyTabBar({
 	};
 
 	return (
-		<div className="flex items-center gap-1.5 sm:gap-2">
+		<div {...tourAnchor.props("flex items-center gap-1.5 sm:gap-2 rounded-xl")}>
 			{searchOpen ? (
 				<div className="relative w-36 shrink-0 sm:w-56">
 					<Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

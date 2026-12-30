@@ -15,7 +15,8 @@ import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store
 import { useRoomServicesStore } from "@/components/dashboard/rooms/room-services-store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
-import { getCurrentPeriod, seedDemoStoresIfEmpty } from "@/lib/demo-seed";
+import { seedDemoStores } from "@/lib/demo-seed";
+import { getCurrentPeriod } from "@/lib/utils";
 import { renderWithProviders } from "@/test/render";
 import OverviewPage from "./page";
 
@@ -267,7 +268,7 @@ describe("OverviewPage", () => {
 		});
 
 		it("fetches real data when user logs in on the page", async () => {
-			seedDemoStoresIfEmpty("en");
+			seedDemoStores("en");
 			renderWithProviders(<OverviewPage />);
 			await waitFor(() => {
 				expect(screen.getByText("Room 101")).toBeInTheDocument();

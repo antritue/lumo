@@ -16,7 +16,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatCurrency, formatPeriod } from "@/lib/utils";
+import { formatCurrency, formatMonthYear } from "@/lib/utils";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import type { PaymentRecord, ServiceCharge } from "./types";
 
@@ -90,7 +90,7 @@ export function RentPaymentsList({
 										)}
 									</span>
 									<p className="truncate text-sm font-medium text-foreground">
-										{formatPeriod(payment.period)}
+										{formatMonthYear(payment.period)}
 									</p>
 								</button>
 							) : (
@@ -99,7 +99,7 @@ export function RentPaymentsList({
 										<Receipt className="h-4 w-4 text-muted-foreground" />
 									</span>
 									<p className="truncate text-sm font-medium text-foreground">
-										{formatPeriod(payment.period)}
+										{formatMonthYear(payment.period)}
 									</p>
 								</div>
 							)}

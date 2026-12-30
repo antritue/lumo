@@ -1,5 +1,6 @@
 import { Home, LayoutDashboard, Settings, Users } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
+import type { TourAnchorId } from "@/components/dashboard/tour/store";
 
 export type NavItem = {
 	href: string;
@@ -8,6 +9,7 @@ export type NavItem = {
 	/** Shorter label for the mobile bottom bar; falls back to labelKey. */
 	shortLabelKey?: string;
 	activeMatch?: string[];
+	tourAnchor?: TourAnchorId;
 };
 
 export const navItems: NavItem[] = [
@@ -23,6 +25,7 @@ export const navItems: NavItem[] = [
 		labelKey: "properties",
 		shortLabelKey: "propertiesShort",
 		activeMatch: ["/dashboard/properties", "/dashboard/rooms"],
+		tourAnchor: "nav-properties",
 	},
 	{
 		href: "/dashboard/tenants",

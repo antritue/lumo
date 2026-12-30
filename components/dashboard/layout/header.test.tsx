@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { AppHeader } from "./header";
@@ -15,7 +16,10 @@ vi.mock("next/navigation", () => ({
 
 // Mock useAuth
 const mockUseAuth = vi.fn();
-vi.mock("@/components/dashboard/auth", () => ({
+vi.mock("@/lib/supabase", () => ({
+	supabase: {},
+}));
+vi.mock("@/components/dashboard/auth/use-auth", () => ({
 	useAuth: () => mockUseAuth(),
 }));
 
@@ -65,5 +69,24 @@ describe("AppHeader", () => {
 		expect(
 			screen.getByRole("button", { name: /open menu/i }),
 		).toBeInTheDocument();
+	});
+
+	it("shows an error dialog when sign-in fails", async () => {
+		const user = userEvent.setup();
+		const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		mockUseAuth.mockReturnValue({
+			user: null,
+			loading: false,
+			signInWithGoogle: vi.fn().mockRejectedValue(new Error("auth failed")),
+			signOut: vi.fn(),
+		});
+
+		renderWithProviders(<AppHeader />);
+		await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+		expect(
+			screen.getByRole("heading", { name: /auth failed/i }),
+		).toBeInTheDocument();
+		consoleSpy.mockRestore();
 	});
 });

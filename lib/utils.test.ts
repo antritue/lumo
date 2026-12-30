@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
 	formatAmountInputDisplay,
 	formatCurrency,
-	formatPeriod,
+	formatMonthYear,
 	formatServicePrice,
+	formatYearMonth,
+	getCurrentPeriod,
 	isValidEmail,
 	parseAmountInputValue,
 } from "./utils";
@@ -15,10 +17,26 @@ describe("formatCurrency", () => {
 	});
 });
 
-describe("formatPeriod", () => {
+describe("formatMonthYear", () => {
 	it("renders a YYYY-MM period as MM-YYYY", () => {
-		expect(formatPeriod("2026-01")).toBe("01-2026");
-		expect(formatPeriod("2025-12")).toBe("12-2025");
+		expect(formatMonthYear("2026-01")).toBe("01-2026");
+		expect(formatMonthYear("2025-12")).toBe("12-2025");
+	});
+});
+
+describe("formatYearMonth", () => {
+	it("builds a zero-padded YYYY-MM period", () => {
+		expect(formatYearMonth(2026, 1)).toBe("2026-01");
+		expect(formatYearMonth(2025, 12)).toBe("2025-12");
+	});
+});
+
+describe("getCurrentPeriod", () => {
+	it("returns the current YYYY-MM period", () => {
+		const now = new Date();
+		expect(getCurrentPeriod()).toBe(
+			formatYearMonth(now.getFullYear(), now.getMonth() + 1),
+		);
 	});
 });
 

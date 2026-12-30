@@ -13,9 +13,12 @@ vi.mock("./sidebar", () => ({
 vi.mock("./mobile-nav", () => ({
 	MobileNav: () => <nav data-testid="mobile-nav">MobileNav</nav>,
 }));
+vi.mock("../tour/tour-card", () => ({
+	TourCard: () => <div data-testid="tour-card">TourCard</div>,
+}));
 
 describe("AppShell", () => {
-	it("renders header, sidebar, mobile nav and children", () => {
+	it("renders header, sidebar, mobile nav, tour card and children", () => {
 		renderWithProviders(
 			<AppShell>
 				<div data-testid="child-content">Content</div>
@@ -25,6 +28,7 @@ describe("AppShell", () => {
 		expect(screen.getByTestId("app-header")).toBeInTheDocument();
 		expect(screen.getByTestId("app-sidebar")).toBeInTheDocument();
 		expect(screen.getByTestId("mobile-nav")).toBeInTheDocument();
+		expect(screen.getByTestId("tour-card")).toBeInTheDocument();
 		expect(screen.getByTestId("child-content")).toBeInTheDocument();
 	});
 });

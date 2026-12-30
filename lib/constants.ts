@@ -13,6 +13,15 @@ export const DATABASE_TABLES = {
 
 export const FREE_ROOM_LIMIT = 10;
 
+/** Room ids of the guest demo seed. */
+export const DEMO_ROOM_IDS = {
+	room101: "demo-room-101",
+	room102: "demo-room-102",
+	room103: "demo-room-103",
+	room201: "demo-room-201",
+	room202: "demo-room-202",
+} as const;
+
 export const PREPAID_PLANS = {
 	quarterly: { amountVnd: 300_000, months: 3 },
 	yearly: { amountVnd: 1_000_000, months: 12 },

@@ -201,7 +201,59 @@
 		"authBanner": {
 			"title": "You're not signed in",
 			"message": "You're viewing mock data. Feel free to explore, but nothing will be saved. Sign in to keep your real data",
-			"close": "Dismiss"
+			"close": "Dismiss",
+			"tour": "Take the tour"
+		},
+		"tour": {
+			"sectionOf": "Section {currentSection} of {totalSections}",
+			"sectionProgress": "Section {currentSection} of {totalSections}, step {currentStep} of {totalStepsInSection}",
+			"skip": "Skip tour",
+			"back": "Back",
+			"next": "Next",
+			"signIn": "Sign in",
+			"steps": {
+				"overview": {
+					"title": "Who has paid this month?",
+					"body": "This is sample data to explore. At a glance: who has paid, who hasn't, and who has no record yet"
+				},
+				"overviewStatus": {
+					"title": "Paid or pending? Tap to switch",
+					"body": "Status badges are buttons too. Click one to switch a room between Pending and Paid right on this page"
+				},
+				"overviewNav": {
+					"title": "Where properties live",
+					"body": "Next, let's look at how a property is set up. Click Properties in the menu, or just press Next"
+				},
+				"propertyTabs": {
+					"title": "One tab per property",
+					"body": "Each tab is a different property. Click a tab to see its rooms and services"
+				},
+				"propertyServices": {
+					"title": "Services are set once per property",
+					"body": "Prices like Electricity 3,500₫/kWh and WiFi 150,000₫/month are set here, for every room in the property"
+				},
+				"propertyRoom": {
+					"title": "Rooms in this property",
+					"body": "This is the room list. Click Room 103 to open its details, or press Next"
+				},
+				"room": {
+					"title": "Every room inherits that list",
+					"body": "A room can switch a service off or set its own price. It starts from the property's list"
+				},
+				"roomPayment": {
+					"title": "Add this month's payment",
+					"body": "Click the + button to add a payment record for Room 103, or press Next"
+				},
+				"payment": {
+					"title": "Fill in this month's usage",
+					"body": "Rent, fees, and previous readings are already filled in. Enter the new readings: try 400 for Electricity, 60 for Water, and 1 for Parking, then press Save"
+				},
+				"done": {
+					"title": "That's a full month in Lumo",
+					"body": "Room 103 now has this month's payment. It's counted in your summary and shown on its row. Sign in to add your own rooms",
+					"bodyWithoutPayment": "When you add a payment for Room 103, it will show up here in the summary and on its row. Sign in to add your own rooms"
+				}
+			}
 		},
 		"sidebar": {
 			"overview": "Overview",

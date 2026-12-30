@@ -2,6 +2,11 @@
 
 import { DoorOpen } from "lucide-react";
 import Link from "next/link";
+import {
+	getOverviewRoomAnchor,
+	getOverviewStatusAnchor,
+} from "@/components/dashboard/tour/store";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { formatCurrency } from "@/lib/utils";
 import { VacantBadge } from "../rooms/vacancy-badge";
 import { NotRecordedBadge, StatusBadge } from "./status-badge";
@@ -14,11 +19,18 @@ interface RoomStatusRowProps {
 
 export function RoomStatusRow({ room, isVacant }: RoomStatusRowProps) {
 	const payment = room.payment;
+	const rowAnchor = useTourAnchor<HTMLAnchorElement>(
+		getOverviewRoomAnchor(room.id),
+		{ inset: true },
+	);
+	const statusAnchor = useTourAnchor<HTMLSpanElement>(
+		getOverviewStatusAnchor(room.id, payment != null),
+	);
 
 	return (
 		<Link
+			{...rowAnchor.props("block transition-colors hover:bg-muted/40")}
 			href={`/dashboard/rooms/${room.id}?from=overview`}
-			className="block transition-colors hover:bg-muted/40"
 		>
 			<div className="flex items-center gap-3 px-4 py-3">
 				<div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary/50 shrink-0">
@@ -30,7 +42,13 @@ export function RoomStatusRow({ room, isVacant }: RoomStatusRowProps) {
 					</span>
 					<div className="flex flex-wrap items-center gap-1.5">
 						{isVacant && <VacantBadge />}
-						{payment ? <StatusBadge payment={payment} /> : <NotRecordedBadge />}
+						<span {...statusAnchor.props("inline-flex rounded-md")}>
+							{payment ? (
+								<StatusBadge payment={payment} />
+							) : (
+								<NotRecordedBadge />
+							)}
+						</span>
 					</div>
 				</div>
 				<p className="text-sm font-semibold text-foreground shrink-0 tabular-nums">

@@ -2,6 +2,11 @@ import type { User } from "@supabase/supabase-js";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { usePropertiesStore } from "@/components/dashboard/properties/store";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
 import { renderWithProviders } from "@/test/render";
 import { AuthReminderBanner } from "./auth-reminder-banner";
 import { useAuthStore } from "./store";
@@ -13,6 +18,8 @@ describe("AuthReminderBanner", () => {
 			loading: false,
 			isAuthBannerDismissed: false,
 		});
+		useTourStore.getState().clearStore();
+		usePropertiesStore.getState().clearStore();
 	});
 
 	it("renders when user is not authenticated and not dismissed", () => {
@@ -65,5 +72,36 @@ describe("AuthReminderBanner", () => {
 		await user.click(closeButton);
 
 		expect(dismissSpy).toHaveBeenCalledTimes(1);
+	});
+
+	it("restarts the tour with fresh demo data when take the tour is clicked", async () => {
+		const user = userEvent.setup();
+		useTourStore.setState({
+			status: "dismissed",
+			stepIndex: getTourStepIndex("room"),
+		});
+		usePropertiesStore.setState({
+			properties: [{ id: "extra", userId: "", name: "Extra" }],
+			propertiesStatus: "loaded",
+		});
+
+		renderWithProviders(<AuthReminderBanner />);
+		await user.click(screen.getByRole("button", { name: /take the tour/i }));
+
+		expect(useTourStore.getState().status).toBe("active");
+		expect(useTourStore.getState().stepIndex).toBe(
+			getTourStepIndex("overview"),
+		);
+		expect(usePropertiesStore.getState().properties).toHaveLength(2);
+	});
+
+	it("hides the tour button while the tour is active", () => {
+		useTourStore.setState({ status: "active" });
+
+		renderWithProviders(<AuthReminderBanner />);
+
+		expect(
+			screen.queryByRole("button", { name: /take the tour/i }),
+		).not.toBeInTheDocument();
 	});
 });

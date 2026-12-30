@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/components/dashboard/auth";
+import { useAuthActions } from "@/components/dashboard/auth";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { PrepaidBillingDialog } from "@/components/dashboard/billing/prepaid-billing-dialog";
 import { usePrepaidFormat } from "@/components/dashboard/billing/prepaid-format";
@@ -50,7 +50,6 @@ function BillingCardSkeleton() {
 }
 
 export function SettingsBillingCard() {
-	const authT = useTranslations("auth");
 	const billingT = useTranslations("prepaidBilling");
 	const status = useBillingStore((s) => s.status);
 	const pendingOrder = useBillingStore((s) => s.pendingOrder);
@@ -59,11 +58,10 @@ export function SettingsBillingCard() {
 	const refreshStatus = useBillingStore((s) => s.refreshStatus);
 	const user = useAuthStore((s) => s.user);
 	const authLoading = useAuthStore((s) => s.loading);
-	const { signInWithGoogle } = useAuth();
+	const { signIn, errorDialog } = useAuthActions();
 	const { date, money } = usePrepaidFormat();
 
 	const [upgradeOpen, setUpgradeOpen] = useState(false);
-	const [signInErrorOpen, setSignInErrorOpen] = useState(false);
 
 	useEffect(() => {
 		if (user) {
@@ -90,14 +88,6 @@ export function SettingsBillingCard() {
 		? billingT("plan.resume")
 		: billingT(isPaid ? "plan.renew" : "plan.upgrade");
 	const primaryActionLabel = user ? actionLabel : billingT("settings.signIn");
-
-	const handleSignIn = async () => {
-		try {
-			await signInWithGoogle();
-		} catch {
-			setSignInErrorOpen(true);
-		}
-	};
 
 	return (
 		<section>
@@ -220,7 +210,7 @@ export function SettingsBillingCard() {
 								type="button"
 								className="w-fit"
 								aria-haspopup={user ? "dialog" : undefined}
-								onClick={user ? () => setUpgradeOpen(true) : handleSignIn}
+								onClick={user ? () => setUpgradeOpen(true) : signIn}
 							>
 								{primaryActionLabel}
 							</Button>
@@ -239,12 +229,7 @@ export function SettingsBillingCard() {
 				}}
 			/>
 
-			<ErrorDialog
-				open={signInErrorOpen}
-				onOpenChange={setSignInErrorOpen}
-				title={authT("error.title")}
-				description={authT("error.description")}
-			/>
+			<ErrorDialog {...errorDialog} />
 		</section>
 	);
 }

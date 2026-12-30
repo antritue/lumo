@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { isPathActive, navItems } from "./nav-config";
+import { NavLink } from "./nav-link";
 
 export function TabletNav() {
 	const pathname = usePathname();
@@ -15,9 +15,9 @@ export function TabletNav() {
 			{navItems.map((item) => {
 				const isActive = isPathActive(pathname ?? "", item);
 				return (
-					<Link
+					<NavLink
 						key={item.href}
-						href={item.href}
+						item={item}
 						className={cn(
 							"flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium transition-colors",
 							isActive
@@ -27,7 +27,7 @@ export function TabletNav() {
 					>
 						<item.icon className="h-5 w-5" />
 						{t(item.labelKey)}
-					</Link>
+					</NavLink>
 				);
 			})}
 		</nav>

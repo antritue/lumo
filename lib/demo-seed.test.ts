@@ -7,13 +7,13 @@ import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store
 import { useRoomServicesStore } from "@/components/dashboard/rooms/room-services-store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import { DEMO_ROOM_IDS } from "./constants";
 import {
 	buildDemoSeed,
 	buildDemoSeedEn,
 	buildDemoSeedVi,
-	getCurrentPeriod,
 	isDemoSeeded,
-	seedDemoStoresIfEmpty,
+	seedDemoStores,
 } from "./demo-seed";
 
 const PERIOD = "2026-09";
@@ -31,14 +31,6 @@ function resetStores() {
 beforeEach(() => {
 	resetStores();
 	vi.restoreAllMocks();
-});
-
-describe("getCurrentPeriod", () => {
-	it("returns current YYYY-MM", () => {
-		const now = new Date();
-		const expected = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, "0")}`;
-		expect(getCurrentPeriod()).toBe(expected);
-	});
 });
 
 describe("buildDemoSeedEn", () => {
@@ -62,23 +54,51 @@ describe("buildDemoSeedEn", () => {
 		expect(elec?.unitPrice).toBe(3500);
 	});
 
-	it("has 2 paid and 2 pending payments with one room unrecorded", () => {
+	it("has 2 paid and 2 pending payments with one room unrecorded this month", () => {
 		const seed = buildDemoSeedEn(PERIOD);
+		const currentPayments = seed.rentPayments.filter(
+			(payment) => payment.period === PERIOD,
+		);
 
-		expect(seed.rentPayments).toHaveLength(4);
-		expect(seed.rentPayments.filter((p) => p.status === "paid")).toHaveLength(
+		expect(currentPayments).toHaveLength(4);
+		expect(currentPayments.filter((p) => p.status === "paid")).toHaveLength(2);
+		expect(currentPayments.filter((p) => p.status === "pending")).toHaveLength(
 			2,
 		);
+
+		const paidRoomIds = new Set(currentPayments.map((p) => p.roomId));
+		expect(paidRoomIds.has(DEMO_ROOM_IDS.room103)).toBe(false);
+	});
+
+	it("seeds a previous-month payment for Room 103 with tour readings", () => {
+		const seed = buildDemoSeedEn(PERIOD);
+		const payment = seed.rentPayments.find(
+			(candidate) => candidate.roomId === DEMO_ROOM_IDS.room103,
+		);
+
+		expect(payment).toMatchObject({
+			id: "demo-pay-103-prev",
+			period: "2026-08",
+			status: "paid",
+		});
+		const charges = seed.serviceChargesByPaymentId["demo-pay-103-prev"];
 		expect(
-			seed.rentPayments.filter((p) => p.status === "pending"),
-		).toHaveLength(2);
+			charges?.find((charge) => charge.serviceId === "demo-svc-elec-a")
+				?.currentReading,
+		).toBe(300);
+		expect(
+			charges?.find((charge) => charge.serviceId === "demo-svc-water-a")
+				?.currentReading,
+		).toBe(50);
+	});
 
-		const paidRoomIds = new Set(seed.rentPayments.map((p) => p.roomId));
-		expect(paidRoomIds.has("demo-room-103")).toBe(false);
+	it("derives the previous period across a year boundary", () => {
+		const seed = buildDemoSeedEn("2026-01");
+		const payment = seed.rentPayments.find(
+			(candidate) => candidate.roomId === DEMO_ROOM_IDS.room103,
+		);
 
-		for (const payment of seed.rentPayments) {
-			expect(payment.period).toBe(PERIOD);
-		}
+		expect(payment?.period).toBe("2025-12");
 	});
 
 	it("snapshots the current tenant onto payments", () => {
@@ -171,7 +191,7 @@ describe("buildDemoSeedEn", () => {
 		const freeRoomIds = seed.rooms
 			.filter((room) => !roomIds.includes(room.id))
 			.map((room) => room.id);
-		expect(freeRoomIds).toEqual(["demo-room-103", "demo-room-202"]);
+		expect(freeRoomIds).toEqual([DEMO_ROOM_IDS.room103, DEMO_ROOM_IDS.room202]);
 
 		// Covers the "No contact method" and "No email" row variants.
 		expect(seed.tenants.some((t) => t.phone === null && t.email === null)).toBe(
@@ -338,13 +358,13 @@ describe("buildDemoSeed dispatcher", () => {
 	});
 });
 
-describe("seedDemoStoresIfEmpty", () => {
+describe("seedDemoStores", () => {
 	it("seeds all stores when unauthenticated and empty", () => {
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
 
 		expect(usePropertiesStore.getState().properties).toHaveLength(2);
 		expect(useRoomsStore.getState().rooms).toHaveLength(5);
-		expect(useRentPaymentsStore.getState().rentPayments).toHaveLength(4);
+		expect(useRentPaymentsStore.getState().rentPayments).toHaveLength(5);
 		expect(
 			Object.keys(
 				usePropertyServicesStore.getState().propertyServicesByPropertyId,
@@ -358,7 +378,7 @@ describe("seedDemoStoresIfEmpty", () => {
 	});
 
 	it("seeds Vietnamese content for vi locale", () => {
-		seedDemoStoresIfEmpty("vi");
+		seedDemoStores("vi");
 
 		expect(usePropertiesStore.getState().properties[0].name).toContain(
 			"Vinhomes Central Park",
@@ -366,8 +386,8 @@ describe("seedDemoStoresIfEmpty", () => {
 	});
 
 	it("is idempotent on re-seed", () => {
-		seedDemoStoresIfEmpty("en");
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
+		seedDemoStores("en");
 
 		expect(usePropertiesStore.getState().properties).toHaveLength(2);
 		expect(useRoomsStore.getState().rooms).toHaveLength(5);
@@ -376,7 +396,7 @@ describe("seedDemoStoresIfEmpty", () => {
 	it("does not seed when authenticated", () => {
 		useAuthStore.setState({ user: { id: "user-1" } as User });
 
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
 
 		expect(usePropertiesStore.getState().properties).toHaveLength(0);
 		expect(useRoomsStore.getState().rooms).toHaveLength(0);
@@ -385,7 +405,7 @@ describe("seedDemoStoresIfEmpty", () => {
 	});
 
 	it("re-seeds localized demo data when the locale changes", () => {
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
 		expect(useRoomsStore.getState().rooms[0].name).toBe("Room 101");
 		expect(
 			usePropertyServicesStore
@@ -395,7 +415,7 @@ describe("seedDemoStoresIfEmpty", () => {
 				)?.unitLabel,
 		).toBe("vehicle");
 
-		seedDemoStoresIfEmpty("vi");
+		seedDemoStores("vi");
 
 		expect(useRoomsStore.getState().rooms[0].name).toBe("P.101");
 		expect(usePropertiesStore.getState().properties[1].name).toBe(
@@ -411,7 +431,7 @@ describe("seedDemoStoresIfEmpty", () => {
 	});
 
 	it("does not overwrite demo data when the locale is unchanged", () => {
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
 		usePropertiesStore.setState({
 			properties: [
 				...usePropertiesStore.getState().properties,
@@ -419,10 +439,37 @@ describe("seedDemoStoresIfEmpty", () => {
 			],
 		});
 
-		seedDemoStoresIfEmpty("en");
+		seedDemoStores("en");
 
 		expect(
 			usePropertiesStore.getState().properties.some((p) => p.id === "extra"),
 		).toBe(true);
+	});
+
+	it("overwrites changed demo data when reseeding", () => {
+		seedDemoStores("en");
+		usePropertiesStore.setState({
+			properties: [
+				...usePropertiesStore.getState().properties,
+				{ id: "extra", userId: "", name: "Extra" },
+			],
+		});
+
+		seedDemoStores("en", { reseed: true });
+
+		expect(usePropertiesStore.getState().properties).toHaveLength(2);
+		expect(
+			usePropertiesStore.getState().properties.some((p) => p.id === "extra"),
+		).toBe(false);
+		expect(useRoomsStore.getState().rooms).toHaveLength(5);
+	});
+
+	it("does not seed authenticated users even when reseeding", () => {
+		useAuthStore.setState({ user: { id: "user-1" } as User });
+
+		seedDemoStores("en", { reseed: true });
+
+		expect(usePropertiesStore.getState().properties).toHaveLength(0);
+		expect(useRoomsStore.getState().rooms).toHaveLength(0);
 	});
 });

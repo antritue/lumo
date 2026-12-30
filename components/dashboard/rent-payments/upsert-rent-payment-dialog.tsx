@@ -22,7 +22,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { CURRENCY_CODE } from "@/lib/constants";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, getCurrentPeriod } from "@/lib/utils";
 import { PeriodField } from "./period-field";
 import {
 	type EditableField,
@@ -58,6 +58,7 @@ interface UpsertRentPaymentDialogProps {
 		paymentId: string,
 	) => Promise<void>;
 	serviceChargesByPeriod?: Record<string, ServiceCharge[]>;
+	contentClassName?: string;
 }
 
 interface ReadingAutoFillState {
@@ -195,11 +196,12 @@ export function UpsertRentPaymentDialog({
 	initialServiceCharges,
 	onSaveServiceCharges,
 	serviceChargesByPeriod = EMPTY_CHARGES_BY_PERIOD,
+	contentClassName,
 }: UpsertRentPaymentDialogProps) {
 	const t = useTranslations("app.rentPayments");
 	const sharedT = useTranslations("app.shared.dialog");
 
-	const currentMonth = new Date().toISOString().slice(0, 7);
+	const currentMonth = getCurrentPeriod();
 
 	const [period, setPeriod] = useState(
 		mode === "edit" && payment ? payment.period : currentMonth,
@@ -370,7 +372,7 @@ export function UpsertRentPaymentDialog({
 		<>
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent
-					className="max-h-screen overflow-y-auto"
+					className={cn("max-h-screen overflow-y-auto", contentClassName)}
 					aria-busy={isSubmitting || undefined}
 				>
 					<DialogHeader>

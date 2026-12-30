@@ -9,7 +9,12 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn, formatPeriod } from "@/lib/utils";
+import {
+	cn,
+	formatMonthYear,
+	formatYearMonth,
+	getCurrentPeriod,
+} from "@/lib/utils";
 
 interface MonthPickerProps {
 	id?: string;
@@ -36,7 +41,7 @@ export function MonthPicker({
 
 	// Parse current value or use current date (work with YYYY-MM strings to avoid timezone issues)
 	const today = new Date();
-	const currentYearMonth = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, "0")}`;
+	const currentYearMonth = getCurrentPeriod();
 	const initialYear = value
 		? parseInt(value.split("-")[0], 10)
 		: today.getFullYear();
@@ -51,16 +56,13 @@ export function MonthPicker({
 	}, [locale]);
 
 	const handleMonthSelect = (monthIndex: number) => {
-		const formattedMonth = (monthIndex + 1).toString().padStart(2, "0");
-		onChange(`${viewYear}-${formattedMonth}`);
+		onChange(formatYearMonth(viewYear, monthIndex + 1));
 		setIsOpen(false);
 	};
 
 	const setThisMonth = () => {
-		const currentYear = today.getFullYear();
-		const currentMonth = (today.getMonth() + 1).toString().padStart(2, "0");
-		setViewYear(currentYear);
-		onChange(`${currentYear}-${currentMonth}`);
+		setViewYear(today.getFullYear());
+		onChange(getCurrentPeriod());
 		setIsOpen(false);
 	};
 
@@ -69,7 +71,7 @@ export function MonthPicker({
 		setIsOpen(false);
 	};
 
-	const displayValue = value ? formatPeriod(value) : "";
+	const displayValue = value ? formatMonthYear(value) : "";
 	const popoverOpen = isOpen && !disabled;
 
 	return (
@@ -125,7 +127,7 @@ export function MonthPicker({
 						</div>
 						<div className="grid grid-cols-3 gap-2">
 							{monthNames.map((month, index) => {
-								const monthValue = `${viewYear}-${(index + 1).toString().padStart(2, "0")}`;
+								const monthValue = formatYearMonth(viewYear, index + 1);
 								const isSelected = value === monthValue;
 								const isCurrent = currentYearMonth === monthValue;
 								const isDisabled = disabledMonths.includes(monthValue);

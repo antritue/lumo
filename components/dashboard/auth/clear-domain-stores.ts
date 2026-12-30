@@ -7,6 +7,7 @@ import { useRoomServicesStore } from "@/components/dashboard/rooms/room-services
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
 import { useSettingsStore } from "@/components/dashboard/settings/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import { useTourStore } from "@/components/dashboard/tour/store";
 import { useAuthStore } from "./store";
 
 type ClearableStore = {
@@ -24,6 +25,7 @@ const domainStores: ClearableStore[] = [
 	useOverviewStore,
 	useBillingStore,
 	useSettingsStore,
+	useTourStore,
 ];
 
 export function clearAllDomainStores() {

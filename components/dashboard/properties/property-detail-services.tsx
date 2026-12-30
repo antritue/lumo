@@ -3,6 +3,7 @@
 import { Info, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { ErrorState } from "@/components/shared/error-state";
 import {
 	Popover,
@@ -62,6 +63,7 @@ export function PropertyDetailServices({
 	const t = useTranslations("app.propertyServices");
 	const ts = useTranslations("app.serviceForm");
 	const locale = useLocale() as "en" | "vi";
+	const tourAnchor = useTourAnchor<HTMLDivElement>("property-services");
 
 	const propertyServices = usePropertyServicesStore(
 		(state) => state.propertyServicesByPropertyId[propertyId] ?? EMPTY_SERVICES,
@@ -172,8 +174,10 @@ export function PropertyDetailServices({
 
 	return (
 		<div
+			{...tourAnchor.props(
+				"min-w-0 scroll-mt-20 space-y-3 py-1 md:border-s md:border-border/60 md:ps-5",
+			)}
 			id="property-services"
-			className="min-w-0 scroll-mt-20 space-y-3 py-1 md:border-s md:border-border/60 md:ps-5"
 		>
 			<div className="flex items-center gap-2 sm:gap-3">
 				<h3 className="text-sm font-medium text-foreground">{t("title")}</h3>

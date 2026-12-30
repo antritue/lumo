@@ -1,8 +1,22 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBillingStore } from "@/components/dashboard/billing/store";
+import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
+import { DEMO_ROOM_IDS } from "@/lib/constants";
+import { seedDemoStores } from "@/lib/demo-seed";
+import { getCurrentPeriod } from "@/lib/utils";
 import { renderWithProviders } from "@/test/render";
 import { RoomDetail } from "./room-detail";
 import { useRoomsStore } from "./store";
@@ -38,8 +52,27 @@ describe("RoomDetail", () => {
 		monthlyRent: 1500000,
 		notes: "Test notes",
 	};
+	const tourRoom: Room = { ...mockRoom, id: DEMO_ROOM_IDS.room103 };
+
+	const seedTourRoom = () => {
+		seedDemoStores("en", { reseed: true });
+		const room = useRoomsStore
+			.getState()
+			.rooms.find((candidate) => candidate.id === DEMO_ROOM_IDS.room103);
+		if (!room) throw new Error("Demo room missing");
+		return room;
+	};
+
+	const startTourAt = (step: "payment" | "roomPayment") => {
+		useTourStore.setState({
+			status: "active",
+			stepIndex: getTourStepIndex(step),
+		});
+	};
 
 	beforeEach(() => {
+		useTourStore.getState().clearStore();
+		useRentPaymentsStore.getState().clearStore();
 		useBillingStore.setState({
 			status: {
 				tier: null,
@@ -176,6 +209,9 @@ describe("RoomDetail", () => {
 			await user.click(screen.getByRole("button", { name: /add payment/i }));
 
 			expect(screen.getByText(/payment period/i)).toBeInTheDocument();
+			expect(screen.getByRole("dialog").className).not.toContain(
+				"[&_input[data-tour-target]]:ring-primary",
+			);
 		});
 
 		it("opens the upgrade dialog from the lock notice when payments are locked", async () => {
@@ -190,6 +226,203 @@ describe("RoomDetail", () => {
 				screen.getByRole("heading", { name: /scan with vietqr/i }),
 			).toBeInTheDocument();
 			expect(screen.queryByText(/payment period/i)).not.toBeInTheDocument();
+		});
+
+		it("auto-opens the add payment dialog on Room 103 during the tour payment step", async () => {
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+
+			const dialog = await screen.findByRole("dialog");
+			expect(within(dialog).getByText(/payment period/i)).toBeInTheDocument();
+			expect(dialog).toHaveClass("top-4");
+		});
+
+		it("closes the payment dialog when Escape is pressed during the tour payment step", async () => {
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+			const dialog = await screen.findByRole("dialog");
+
+			fireEvent.keyDown(dialog, { key: "Escape" });
+
+			await waitFor(() => {
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			});
+			expect(useTourStore.getState().stepIndex).toBe(
+				getTourStepIndex("payment"),
+			);
+		});
+
+		it("closes the payment dialog from the close button and reopens it from Add payment", async () => {
+			const user = userEvent.setup();
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+			const dialog = await screen.findByRole("dialog");
+
+			await user.click(
+				within(dialog).getByRole("button", { name: /close dialog/i }),
+			);
+			await waitFor(() => {
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			});
+
+			await user.click(
+				screen.getByRole("button", { name: /add payment record/i }),
+			);
+			expect(await screen.findByRole("dialog")).toBeInTheDocument();
+		});
+
+		it("closes the payment dialog from Cancel during the tour payment step", async () => {
+			const user = userEvent.setup();
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+			const dialog = await screen.findByRole("dialog");
+
+			await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+			await waitFor(() => {
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			});
+		});
+
+		it("closes the dialog when the tour goes back from the payment step", async () => {
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+			await screen.findByRole("dialog");
+
+			act(() => {
+				useTourStore.setState({
+					stepIndex: getTourStepIndex("roomPayment"),
+				});
+			});
+
+			await waitFor(() => {
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			});
+		});
+
+		it("prefills previous readings and highlights the inputs to fill on the payment step", async () => {
+			startTourAt("payment");
+			const demoRoom = seedTourRoom();
+
+			renderWithProviders(<RoomDetail room={demoRoom} />);
+
+			const dialog = await screen.findByRole("dialog");
+			await waitFor(() => {
+				expect(
+					within(dialog).getByLabelText("Electricity previous reading"),
+				).toHaveValue("300");
+				expect(
+					within(dialog).getByLabelText("Water previous reading"),
+				).toHaveValue("50");
+			});
+			const electricityCurrent = within(dialog).getByLabelText(
+				"Electricity current reading",
+			);
+			expect(electricityCurrent).toHaveValue("");
+			expect(dialog.className).toContain(
+				"[&_input[data-tour-target]]:ring-primary",
+			);
+			expect(electricityCurrent).toHaveAttribute("data-tour-target");
+			expect(
+				within(dialog).getByLabelText("Water current reading"),
+			).toHaveAttribute("data-tour-target");
+			expect(within(dialog).getByLabelText("Parking usage")).toHaveAttribute(
+				"data-tour-target",
+			);
+			expect(
+				within(dialog).getByLabelText("Electricity previous reading"),
+			).not.toHaveAttribute("data-tour-target");
+		});
+
+		it("keeps a typed reading when RoomDetail re-renders during the tour payment step", async () => {
+			const user = userEvent.setup();
+			startTourAt("payment");
+			const demoRoom = seedTourRoom();
+
+			const { rerender } = renderWithProviders(<RoomDetail room={demoRoom} />);
+
+			const dialog = await screen.findByRole("dialog");
+			await waitFor(() => {
+				expect(
+					within(dialog).getByLabelText("Electricity previous reading"),
+				).toHaveValue("300");
+			});
+			const electricityCurrent = within(dialog).getByLabelText(
+				"Electricity current reading",
+			);
+			await user.type(electricityCurrent, "400");
+			expect(electricityCurrent).toHaveValue("400");
+
+			rerender(<RoomDetail room={{ ...demoRoom }} />);
+
+			await waitFor(() => {
+				expect(
+					within(screen.getByRole("dialog")).getByLabelText(
+						"Electricity current reading",
+					),
+				).toHaveValue("400");
+			});
+		});
+
+		it("advances to the payment step and opens the dialog when + is clicked on Room 103", async () => {
+			const user = userEvent.setup();
+			startTourAt("roomPayment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+			await user.click(
+				screen.getByRole("button", { name: /add payment record/i }),
+			);
+
+			expect(useTourStore.getState().stepIndex).toBe(
+				getTourStepIndex("payment"),
+			);
+			const dialog = await screen.findByRole("dialog");
+			expect(within(dialog).getByText(/payment period/i)).toBeInTheDocument();
+		});
+
+		it("does not reopen the add payment dialog when Room 103 already has a payment this month", async () => {
+			startTourAt("payment");
+			useRentPaymentsStore.setState({
+				rentPayments: [
+					{
+						id: "payment-1",
+						roomId: DEMO_ROOM_IDS.room103,
+						period: getCurrentPeriod(),
+						rentAmount: 1500000,
+						status: "paid",
+						payerTenantId: null,
+						payerName: null,
+					},
+				],
+			});
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+
+			await waitFor(() => {
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			});
+		});
+
+		it("advances the tour after saving the payment on Room 103", async () => {
+			startTourAt("payment");
+
+			renderWithProviders(<RoomDetail room={tourRoom} />);
+
+			const dialog = await screen.findByRole("dialog");
+			const form = within(dialog)
+				.getByRole("button", { name: /save/i })
+				.closest("form");
+			expect(form).not.toBeNull();
+			fireEvent.submit(form as HTMLFormElement);
+
+			await waitFor(() => {
+				expect(useTourStore.getState().stepIndex).toBe(
+					getTourStepIndex("done"),
+				);
+			});
 		});
 	});
 });

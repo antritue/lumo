@@ -19,7 +19,8 @@ import type {
 } from "@/components/dashboard/rooms/types";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import type { Tenant } from "@/components/dashboard/tenants/types";
-import type { Locale } from "./constants";
+import { DEMO_ROOM_IDS, type Locale } from "./constants";
+import { formatYearMonth, getCurrentPeriod } from "./utils";
 
 interface DemoSeed {
 	period: string;
@@ -33,9 +34,11 @@ interface DemoSeed {
 	tenants: Tenant[];
 }
 
-export function getCurrentPeriod(): string {
-	const now = new Date();
-	return `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, "0")}`;
+function getPreviousPeriod(period: string): string {
+	const [year, month] = period.split("-").map(Number);
+	return month === 1
+		? formatYearMonth(year - 1, 12)
+		: formatYearMonth(year, month - 1);
 }
 
 interface SeedTexts {
@@ -147,6 +150,8 @@ function round2(n: number): number {
 }
 
 function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
+	const previousPeriod = getPreviousPeriod(period);
+
 	const properties: Property[] = [
 		{ id: "demo-prop-a", userId: "", name: t.propAName },
 		{ id: "demo-prop-b", userId: "", name: t.propBName },
@@ -247,35 +252,35 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 
 	const rooms: Room[] = [
 		{
-			id: "demo-room-101",
+			id: DEMO_ROOM_IDS.room101,
 			propertyId: "demo-prop-a",
 			name: t.roomNames[0],
 			monthlyRent: a.rents[0],
 			notes: t.roomNotes[0],
 		},
 		{
-			id: "demo-room-102",
+			id: DEMO_ROOM_IDS.room102,
 			propertyId: "demo-prop-a",
 			name: t.roomNames[1],
 			monthlyRent: a.rents[1],
 			notes: t.roomNotes[1],
 		},
 		{
-			id: "demo-room-103",
+			id: DEMO_ROOM_IDS.room103,
 			propertyId: "demo-prop-a",
 			name: t.roomNames[2],
 			monthlyRent: a.rents[2],
 			notes: t.roomNotes[2],
 		},
 		{
-			id: "demo-room-201",
+			id: DEMO_ROOM_IDS.room201,
 			propertyId: "demo-prop-b",
 			name: t.roomNames[3],
 			monthlyRent: a.rents[3],
 			notes: t.roomNotes[3],
 		},
 		{
-			id: "demo-room-202",
+			id: DEMO_ROOM_IDS.room202,
 			propertyId: "demo-prop-b",
 			name: t.roomNames[4],
 			monthlyRent: a.rents[4],
@@ -286,7 +291,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 	const rentPayments: PaymentRecord[] = [
 		{
 			id: "demo-pay-101",
-			roomId: "demo-room-101",
+			roomId: DEMO_ROOM_IDS.room101,
 			period,
 			rentAmount: a.rents[0],
 			status: "paid",
@@ -295,7 +300,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		},
 		{
 			id: "demo-pay-102",
-			roomId: "demo-room-102",
+			roomId: DEMO_ROOM_IDS.room102,
 			period,
 			rentAmount: a.rents[1],
 			status: "pending",
@@ -304,7 +309,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		},
 		{
 			id: "demo-pay-201",
-			roomId: "demo-room-201",
+			roomId: DEMO_ROOM_IDS.room201,
 			period,
 			rentAmount: a.rents[3],
 			status: "paid",
@@ -313,10 +318,19 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		},
 		{
 			id: "demo-pay-202",
-			roomId: "demo-room-202",
+			roomId: DEMO_ROOM_IDS.room202,
 			period,
 			rentAmount: a.rents[4],
 			status: "pending",
+			payerTenantId: null,
+			payerName: null,
+		},
+		{
+			id: "demo-pay-103-prev",
+			roomId: DEMO_ROOM_IDS.room103,
+			period: previousPeriod,
+			rentAmount: a.rents[2],
+			status: "paid",
 			payerTenantId: null,
 			payerName: null,
 		},
@@ -521,6 +535,43 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 				flatAmount: a.cleanFlatB,
 			}),
 		],
+		// Room 103's previous payment: its current readings (300 kWh, 50 m3)
+		// become the prefilled previous readings of the tour's payment step.
+		"demo-pay-103-prev": [
+			variable({
+				serviceId: "demo-svc-elec-a",
+				serviceName: t.electricity,
+				unitLabel: t.kwh,
+				unitPrice: a.elecUnitA,
+				usage: 100,
+				previousReading: 200,
+			}),
+			variable({
+				serviceId: "demo-svc-water-a",
+				serviceName: t.water,
+				unitLabel: t.m3,
+				unitPrice: a.waterUnitA,
+				usage: 10,
+				previousReading: 40,
+			}),
+			flat({
+				serviceId: "demo-svc-net-a",
+				serviceName: t.wifi,
+				flatAmount: a.netFlatA,
+			}),
+			flat({
+				serviceId: "demo-svc-clean-a",
+				serviceName: t.cleaning,
+				flatAmount: a.cleanFlatA,
+			}),
+			counted({
+				serviceId: "demo-svc-park-a",
+				serviceName: t.parking,
+				unitLabel: t.vehicle,
+				unitPrice: a.parkUnitA,
+				usage: 1,
+			}),
+		],
 	};
 
 	const inherited = (svc: PropertyService): EffectiveRoomService => ({
@@ -539,24 +590,24 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 	const servicesB = propertyServicesByPropertyId["demo-prop-b"];
 
 	const roomServicesByRoomId: Record<string, EffectiveRoomService[]> = {
-		"demo-room-101": servicesA.map(inherited),
+		[DEMO_ROOM_IDS.room101]: servicesA.map(inherited),
 		// Demo override: parking disabled for room 102
-		"demo-room-102": servicesA.map((svc) =>
+		[DEMO_ROOM_IDS.room102]: servicesA.map((svc) =>
 			svc.id === "demo-svc-park-a"
 				? { ...inherited(svc), isEnabled: false, isOverridden: true }
 				: inherited(svc),
 		),
-		"demo-room-103": servicesA.map(inherited),
-		"demo-room-201": servicesB.map(inherited),
-		"demo-room-202": servicesB.map(inherited),
+		[DEMO_ROOM_IDS.room103]: servicesA.map(inherited),
+		[DEMO_ROOM_IDS.room201]: servicesB.map(inherited),
+		[DEMO_ROOM_IDS.room202]: servicesB.map(inherited),
 	};
 
 	const roomPropertyMap: Record<string, string> = {
-		"demo-room-101": "demo-prop-a",
-		"demo-room-102": "demo-prop-a",
-		"demo-room-103": "demo-prop-a",
-		"demo-room-201": "demo-prop-b",
-		"demo-room-202": "demo-prop-b",
+		[DEMO_ROOM_IDS.room101]: "demo-prop-a",
+		[DEMO_ROOM_IDS.room102]: "demo-prop-a",
+		[DEMO_ROOM_IDS.room103]: "demo-prop-a",
+		[DEMO_ROOM_IDS.room201]: "demo-prop-b",
+		[DEMO_ROOM_IDS.room202]: "demo-prop-b",
 	};
 
 	// Three occupied rooms and two free rooms, so the room picker,
@@ -565,7 +616,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		{
 			id: "demo-tenant-1",
 			userId: "",
-			roomId: "demo-room-101",
+			roomId: DEMO_ROOM_IDS.room101,
 			fullName: "Anh Nguyen",
 			phone: "0901 234 567",
 			email: "anh@example.com",
@@ -574,7 +625,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		{
 			id: "demo-tenant-2",
 			userId: "",
-			roomId: "demo-room-102",
+			roomId: DEMO_ROOM_IDS.room102,
 			fullName: "Binh Le",
 			phone: "0912 345 678",
 			email: null,
@@ -583,7 +634,7 @@ function buildTopology(period: string, t: SeedTexts, a: SeedAmounts): DemoSeed {
 		{
 			id: "demo-tenant-3",
 			userId: "",
-			roomId: "demo-room-201",
+			roomId: DEMO_ROOM_IDS.room201,
 			fullName: "Minh Ngo",
 			phone: null,
 			email: "minh@example.com",
@@ -642,10 +693,13 @@ export function isDemoSeeded(): boolean {
 
 let seededLocale: Locale | null = null;
 
-export function seedDemoStoresIfEmpty(locale: Locale = "en"): void {
+export function seedDemoStores(
+	locale: Locale = "en",
+	{ reseed = false }: { reseed?: boolean } = {},
+): void {
 	const user = useAuthStore.getState().user;
 	if (user) return;
-	if (isDemoSeeded() && seededLocale === locale) return;
+	if (!reseed && isDemoSeeded() && seededLocale === locale) return;
 
 	const seed = buildDemoSeed(getCurrentPeriod(), locale);
 

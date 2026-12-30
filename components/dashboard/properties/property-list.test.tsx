@@ -1,6 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
 import { renderWithProviders } from "@/test/render";
 import { PropertyList } from "./property-list";
 import { usePropertiesStore } from "./store";
@@ -19,6 +23,7 @@ describe("PropertyList", () => {
 		usePropertiesStore.setState({
 			properties: [{ id: "1", name: "Test Property", userId: "test-user-id" }],
 		});
+		useTourStore.getState().clearStore();
 		vi.restoreAllMocks();
 	});
 
@@ -42,6 +47,22 @@ describe("PropertyList", () => {
 			expect(
 				screen.getAllByRole("button", { name: /add property/i }).length,
 			).toBeGreaterThanOrEqual(1);
+		});
+
+		it("shows the property services anchor during the property services tour step", () => {
+			useTourStore.setState({
+				status: "active",
+				stepIndex: getTourStepIndex("propertyServices"),
+			});
+
+			renderWithProviders(<PropertyList />);
+
+			expect(
+				screen.getByRole("heading", { name: "Test Property" }),
+			).toBeInTheDocument();
+			expect(
+				document.querySelector('[data-tour-highlight="property-services"]'),
+			).toBeInTheDocument();
 		});
 	});
 

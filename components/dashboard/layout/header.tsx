@@ -3,8 +3,7 @@
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { useAuth } from "@/components/dashboard/auth";
+import { useAuth, useAuthActions } from "@/components/dashboard/auth";
 import { LanguageSwitcher } from "@/components/dashboard/islands/language-switcher";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { Logo } from "@/components/shared/logo";
@@ -20,30 +19,10 @@ import { TabletNav } from "./tablet-nav";
 
 export function AppHeader() {
 	const t = useTranslations("header");
-	const authT = useTranslations("auth");
-	const { user, loading, signInWithGoogle, signOut } = useAuth();
-	const [error, setError] = useState<{
-		show: boolean;
-		title?: string;
-		description?: string;
-	}>({ show: false });
+	const { user, loading } = useAuth();
+	const { signIn, signOut, errorDialog } = useAuthActions();
 
-	const handleAuthAction = async () => {
-		try {
-			if (user) {
-				await signOut();
-			} else {
-				await signInWithGoogle();
-			}
-		} catch (err) {
-			console.error("Auth error:", err);
-			setError({
-				show: true,
-				title: authT("error.title"),
-				description: authT("error.description"),
-			});
-		}
-	};
+	const handleAuthAction = user ? signOut : signIn;
 
 	return (
 		<>
@@ -89,12 +68,7 @@ export function AppHeader() {
 				</nav>
 			</header>
 
-			<ErrorDialog
-				open={error.show}
-				onOpenChange={(show) => setError((prev) => ({ ...prev, show }))}
-				title={error.title}
-				description={error.description}
-			/>
+			<ErrorDialog {...errorDialog} />
 		</>
 	);
 }

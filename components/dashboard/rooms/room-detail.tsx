@@ -10,6 +10,8 @@ import { DeactivateTenantDialog } from "@/components/dashboard/tenants/deactivat
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
 import { UpsertTenantDialog } from "@/components/dashboard/tenants/upsert-tenant-dialog";
 import { getRoomTenantState } from "@/components/dashboard/tenants/utils";
+import { TOUR_PAYMENT_DIALOG_CLASSES } from "@/components/dashboard/tour/tour-layout";
+import { useTourPaymentStep } from "@/components/dashboard/tour/use-tour-payment-step";
 import { ErrorDialog } from "@/components/shared/error-dialog";
 import { DeleteRoomDialog } from "./delete-room-dialog";
 import { RoomDetailHeader } from "./room-detail-header";
@@ -71,6 +73,14 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		defaultCharges,
 	} = useRoomPayments(room.id, paymentPayer);
 
+	const { onSaved, isPaymentStepActive: isTourPaymentStep } =
+		useTourPaymentStep({
+			room,
+			openDialog,
+			closeDialog,
+			rentPayments,
+		});
+
 	const retryFetchTenant = () => {
 		fetchTenantByRoomId(room.id);
 	};
@@ -105,6 +115,7 @@ export function RoomDetail({ room }: RoomDetailProps) {
 		status: PaymentStatus,
 	): Promise<string> => {
 		const paymentId = await handleSavePayment(id, period, rentAmount, status);
+		onSaved();
 		closeDialog();
 		return paymentId;
 	};
@@ -171,6 +182,9 @@ export function RoomDetail({ room }: RoomDetailProps) {
 					serviceChargesByPeriod={serviceChargesByPeriod}
 					onSaveServiceCharges={updateServiceCharges}
 					isPaymentLocked={isPaymentLocked}
+					contentClassName={
+						isTourPaymentStep ? TOUR_PAYMENT_DIALOG_CLASSES : undefined
+					}
 				/>
 			)}
 

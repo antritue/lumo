@@ -137,6 +137,33 @@ describe("ServiceChargeCard", () => {
 		).toBeInTheDocument();
 	});
 
+	it("marks only the current reading as a tour target", () => {
+		renderCard(meteredCharge);
+
+		expect(
+			screen.getByLabelText("Electricity current reading"),
+		).toHaveAttribute("data-tour-target");
+		expect(
+			screen.getByLabelText("Electricity previous reading"),
+		).not.toHaveAttribute("data-tour-target");
+	});
+
+	it("marks the usage input of counted charges as a tour target", () => {
+		renderCard(variableCharge);
+
+		expect(screen.getByLabelText("Water usage")).toHaveAttribute(
+			"data-tour-target",
+		);
+	});
+
+	it("does not mark the flat amount as a tour target", () => {
+		renderCard(flatCharge);
+
+		expect(screen.getByLabelText("Internet flat amount")).not.toHaveAttribute(
+			"data-tour-target",
+		);
+	});
+
 	it("does not show reading errors when there is no error key", () => {
 		renderCard(meteredCharge);
 

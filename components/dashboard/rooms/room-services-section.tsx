@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { usePropertyServicesStore } from "@/components/dashboard/properties/property-services-store";
 import type { PropertyService } from "@/components/dashboard/properties/types";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { AmountInput } from "@/components/shared/amount-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +36,7 @@ export function RoomServicesSection({
 }: RoomServicesSectionProps) {
 	const t = useTranslations("app.roomServices");
 	const ts = useTranslations("app.serviceForm");
+	const tourAnchor = useTourAnchor<HTMLDivElement>("room-services");
 
 	const roomServices = useRoomServicesStore(
 		(state) => state.roomServicesByRoomId[roomId] ?? EMPTY_EFFECTIVE_SERVICES,
@@ -142,7 +144,7 @@ export function RoomServicesSection({
 	};
 
 	return (
-		<div className="space-y-4">
+		<div {...tourAnchor.props("space-y-4")}>
 			<div className="flex items-center gap-3">
 				<h3 className="text-sm font-medium text-foreground">{t("title")}</h3>
 				<div className="flex items-center justify-center rounded-full bg-primary h-5 px-2 text-xs font-medium text-primary-foreground">
