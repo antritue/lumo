@@ -5,8 +5,17 @@ import { renderWithProviders } from "@/test/render";
 import { PropertyList } from "./property-list";
 import { usePropertiesStore } from "./store";
 
+const { mockSearchParams } = vi.hoisted(() => ({
+	mockSearchParams: { current: new URLSearchParams() },
+}));
+
+vi.mock("next/navigation", () => ({
+	useSearchParams: () => mockSearchParams.current,
+}));
+
 describe("PropertyList", () => {
 	beforeEach(() => {
+		mockSearchParams.current = new URLSearchParams();
 		usePropertiesStore.setState({
 			properties: [{ id: "1", name: "Test Property", userId: "test-user-id" }],
 		});
@@ -70,6 +79,24 @@ describe("PropertyList", () => {
 			expect(
 				screen.getByRole("button", { name: /search properties/i }),
 			).toHaveFocus();
+		});
+
+		it("opens the property requested by the URL query parameter", () => {
+			mockSearchParams.current = new URLSearchParams("propertyId=2");
+			usePropertiesStore.setState({
+				properties: [
+					{ id: "1", name: "Sunset Villa", userId: "test-user-id" },
+					{ id: "2", name: "Ocean View", userId: "test-user-id" },
+				],
+			});
+
+			renderWithProviders(<PropertyList />);
+
+			const tabs = screen.getAllByRole("tab");
+			expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+			expect(
+				screen.getByRole("heading", { name: "Ocean View" }),
+			).toBeInTheDocument();
 		});
 
 		it("switches the open property from its tab", async () => {

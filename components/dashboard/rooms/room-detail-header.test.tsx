@@ -44,6 +44,21 @@ describe("RoomDetailHeader", () => {
 			).toBeInTheDocument();
 		});
 
+		it("links back to the property that contains the room", () => {
+			renderWithProviders(
+				<RoomDetailHeader
+					room={mockRoom}
+					isVacant={false}
+					onEdit={vi.fn()}
+					onDelete={vi.fn()}
+				/>,
+			);
+
+			expect(
+				screen.getByRole("link", { name: /back to properties/i }),
+			).toHaveAttribute("href", "/dashboard/properties?propertyId=prop-1");
+		});
+
 		it("shows a vacant badge when the room is vacant", () => {
 			renderWithProviders(
 				<RoomDetailHeader

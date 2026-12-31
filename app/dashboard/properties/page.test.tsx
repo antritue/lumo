@@ -6,6 +6,10 @@ import { usePropertiesStore } from "@/components/dashboard/properties/store";
 import { renderWithProviders } from "@/test/render";
 import PropertiesPage from "./page";
 
+vi.mock("next/navigation", () => ({
+	useSearchParams: () => new URLSearchParams(),
+}));
+
 describe("PropertiesPage", () => {
 	beforeEach(() => {
 		usePropertiesStore.setState({

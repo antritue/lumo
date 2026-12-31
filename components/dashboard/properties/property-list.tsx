@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,11 @@ export function PropertyList() {
 	const createProperty = usePropertiesStore((state) => state.createProperty);
 	const updateProperty = usePropertiesStore((state) => state.updateProperty);
 	const deleteProperty = usePropertiesStore((state) => state.deleteProperty);
+	const searchParams = useSearchParams();
+	const requestedPropertyId = searchParams.get("propertyId");
 
 	const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(
-		null,
+		requestedPropertyId,
 	);
 	const [isAdding, setIsAdding] = useState(false);
 	const [editingProperty, setEditingProperty] = useState<Property | null>(null);
