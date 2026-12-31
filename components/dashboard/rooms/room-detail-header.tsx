@@ -25,7 +25,9 @@ export function RoomDetailHeader({
 	const searchParams = useSearchParams();
 	const from = searchParams.get("from");
 	const backHref =
-		from === "overview" ? "/dashboard/overview" : "/dashboard/properties";
+		from === "overview"
+			? "/dashboard/overview"
+			: `/dashboard/properties?propertyId=${encodeURIComponent(room.propertyId)}`;
 	const backLabel =
 		from === "overview"
 			? t("rooms.backToOverview")
