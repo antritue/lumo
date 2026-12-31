@@ -287,11 +287,12 @@
 			"deleteTitle": "Delete property?",
 			"deleteMessage": "This will permanently delete \"{name}\". This cannot be undone",
 			"deleteConfirm": "Delete property",
-			"searchPlaceholder": "Search properties...",
-			"previous": "Previous",
-			"next": "Next",
-			"selectPrompt": "Select a property to view details",
-			"backToProperties": "Back to properties",
+			"searchPlaceholder": "Search properties",
+			"closeSearch": "Close search",
+			"clearSearch": "Clear search",
+			"scrollTabsLeft": "Scroll properties left",
+			"scrollTabsRight": "Scroll properties right",
+			"noMatches": "No matching properties",
 			"errors": {
 				"create": {
 					"title": "Failed to add property",

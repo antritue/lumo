@@ -82,7 +82,7 @@ If a feature adds complexity without removing confusion, it does not belong in L
 
 ### Core Rent Tracking
 
-- **Properties** — Create, update, delete buildings. Split-panel layout with detail view.
+- **Properties** — Create, update, delete buildings. Searchable property tabs with a detail view for rooms and services.
 - **Rooms** — Create, update, delete rooms within properties. Dedicated room detail page with payments and services.
 - **Rent Payments** — Record payments per room per period (YYYY-MM). Status tracking (paid/pending). Period validation prevents duplicate months.
 - **Rent Overview** — Cross-property payment status per period with summary cards. Backed by `GET /api/overview`.
