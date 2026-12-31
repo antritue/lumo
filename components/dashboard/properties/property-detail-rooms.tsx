@@ -135,8 +135,8 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	};
 
 	return (
-		<div className="flex flex-col flex-1 min-h-0 space-y-4">
-			<div className="flex items-center gap-3">
+		<div id="property-rooms" className="min-w-0 space-y-3 scroll-mt-20">
+			<div className="sticky top-16 z-10 flex items-center gap-3 bg-card py-1">
 				<h3 className="text-sm font-medium text-foreground">{rt("title")}</h3>
 				<div className="flex items-center justify-center rounded-full bg-primary h-5 px-2 text-xs font-medium text-primary-foreground">
 					{roomCount}
@@ -169,7 +169,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 			)}
 
 			{!isRoomsLoading && !isRoomsFetchFailed && (
-				<div className="flex-1 min-h-0 overflow-y-auto">
+				<>
 					{propertyRooms.length > 0 && (
 						<div className="space-y-1">
 							{propertyRooms.map((room) => (
@@ -243,7 +243,7 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 							</p>
 						</div>
 					)}
-				</div>
+				</>
 			)}
 
 			<UpsertRoomDialog

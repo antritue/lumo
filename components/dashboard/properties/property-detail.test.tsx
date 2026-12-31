@@ -15,7 +15,6 @@ const mockProperty: Property = {
 describe("PropertyDetail", () => {
 	const onEdit = vi.fn();
 	const onDelete = vi.fn();
-	const onBack = vi.fn();
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -57,19 +56,22 @@ describe("PropertyDetail", () => {
 			expect(screen.getByText(/2 rooms/i)).toBeInTheDocument();
 		});
 
-		it("shows back button when onBack is provided", () => {
+		it("links the counts to their sections", () => {
 			renderWithProviders(
 				<PropertyDetail
 					property={mockProperty}
 					onEdit={onEdit}
 					onDelete={onDelete}
-					onBack={onBack}
 				/>,
 			);
 
-			expect(
-				screen.getByRole("button", { name: /back to properties/i }),
-			).toBeInTheDocument();
+			for (const name of [/0 rooms/i, /0 services/i]) {
+				const link = screen.getByRole("link", { name });
+				const targetId = link.getAttribute("href")?.replace("#", "");
+
+				expect(targetId).toBeTruthy();
+				expect(document.getElementById(targetId ?? "")).toBeInTheDocument();
+			}
 		});
 
 		it("wraps a long property name instead of truncating it", () => {
@@ -119,24 +121,6 @@ describe("PropertyDetail", () => {
 			await user.click(screen.getByRole("button", { name: /delete/i }));
 
 			expect(onDelete).toHaveBeenCalledWith(mockProperty);
-		});
-
-		it("calls onBack when back button is clicked", async () => {
-			const user = userEvent.setup();
-			renderWithProviders(
-				<PropertyDetail
-					property={mockProperty}
-					onEdit={onEdit}
-					onDelete={onDelete}
-					onBack={onBack}
-				/>,
-			);
-
-			await user.click(
-				screen.getByRole("button", { name: /back to properties/i }),
-			);
-
-			expect(onBack).toHaveBeenCalledTimes(1);
 		});
 	});
 });

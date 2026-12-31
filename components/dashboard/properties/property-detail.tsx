@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronRight, Home, Pencil, Trash2 } from "lucide-react";
+import { Home, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useRoomsStore } from "../rooms/store";
+import { PropertyDetailLayout } from "./property-detail-layout";
 import { PropertyDetailRooms } from "./property-detail-rooms";
 import { PropertyDetailServices } from "./property-detail-services";
 import { usePropertyServicesStore } from "./property-services-store";
@@ -16,16 +17,12 @@ interface PropertyDetailProps {
 	property: Property;
 	onEdit: (property: Property) => void;
 	onDelete: (property: Property) => void;
-	onBack?: () => void;
-	className?: string;
 }
 
 export function PropertyDetail({
 	property,
 	onEdit,
 	onDelete,
-	onBack,
-	className,
 }: PropertyDetailProps) {
 	const t = useTranslations("app");
 	const rooms = useRoomsStore((state) => state.rooms);
@@ -48,61 +45,60 @@ export function PropertyDetail({
 	}, [property.id, fetchPropertyServices]);
 
 	return (
-		<div
-			className={cn(
-				"flex flex-col flex-1 min-h-0 bg-card p-4 space-y-6 sm:p-6 sm:space-y-8",
-				className,
-			)}
-		>
-			<div className="space-y-3 sm:space-y-4">
-				{onBack && (
-					<button
-						type="button"
-						onClick={onBack}
-						className="lg:hidden inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-					>
-						<ChevronRight className="h-4 w-4 rotate-180" />
-						{t("properties.backToProperties")}
-					</button>
-				)}
-				<div className="flex items-center gap-3 sm:gap-4">
-					<div className="hidden items-center justify-center rounded-xl bg-secondary p-3 shrink-0 sm:flex">
-						<Home className="h-6 w-6 text-muted-foreground" />
+		<PropertyDetailLayout
+			header={
+				<>
+					<div className="flex shrink-0 items-center justify-center rounded-xl bg-secondary p-2.5 sm:p-3">
+						<Home className="size-5 text-muted-foreground sm:size-6" />
 					</div>
 					<div className="min-w-0 flex-1">
 						<h2 className="text-lg font-semibold text-balance break-words sm:text-xl">
 							{property.name}
 						</h2>
-						<p className="text-sm text-muted-foreground mt-0.5">
-							{t("rooms.count", { count: roomCount })}
+						<p className="mt-0.5 text-sm text-muted-foreground">
+							<a
+								href="#property-rooms"
+								className="max-md:inline-block max-md:py-2 max-md:text-primary-strong max-md:underline underline-offset-4"
+							>
+								{t("rooms.count", { count: roomCount })}
+							</a>
 							{" · "}
-							{t("propertyServices.count", { count: serviceCount })}
+							<a
+								href="#property-services"
+								className="max-md:inline-block max-md:py-2 max-md:text-primary-strong max-md:underline underline-offset-4"
+							>
+								{t("propertyServices.count", { count: serviceCount })}
+							</a>
 						</p>
 					</div>
-					<div className="flex items-center gap-0.5 shrink-0 sm:gap-1">
-						<button
+					<div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+						<Button
 							type="button"
+							variant="ghost"
+							size="icon"
 							onClick={() => onEdit(property)}
-							className="flex items-center justify-center h-8 w-8 rounded-full hover:bg-muted transition-colors cursor-pointer sm:h-9 sm:w-9"
+							className="size-8 text-muted-foreground hover:bg-muted sm:size-9"
 							aria-label={t("properties.edit")}
 						>
-							<Pencil className="h-4 w-4 text-muted-foreground" />
-						</button>
-						<button
+							<Pencil />
+						</Button>
+						<Button
 							type="button"
+							variant="ghost"
+							size="icon"
 							onClick={() => onDelete(property)}
-							className="flex items-center justify-center h-8 w-8 rounded-full hover:bg-muted transition-colors cursor-pointer sm:h-9 sm:w-9"
+							className="size-8 text-destructive hover:bg-muted hover:text-destructive sm:size-9"
 							aria-label={t("properties.delete")}
 						>
-							<Trash2 className="h-4 w-4 text-destructive" />
-						</button>
+							<Trash2 />
+						</Button>
 					</div>
-				</div>
-			</div>
+				</>
+			}
+		>
+			<PropertyDetailRooms propertyId={property.id} />
 
 			<PropertyDetailServices propertyId={property.id} />
-
-			<PropertyDetailRooms propertyId={property.id} />
-		</div>
+		</PropertyDetailLayout>
 	);
 }

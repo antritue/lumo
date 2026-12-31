@@ -36,6 +36,70 @@ describe("PropertyList", () => {
 		});
 	});
 
+	describe("Property tabs", () => {
+		it("filters all properties with search and restores the selection", async () => {
+			const user = userEvent.setup();
+			usePropertiesStore.setState({
+				properties: Array.from({ length: 6 }, (_, i) => ({
+					id: String(i),
+					name: `House ${i + 1}`,
+					userId: "test",
+				})),
+			});
+			renderWithProviders(<PropertyList />);
+			expect(screen.getAllByRole("tab")).toHaveLength(6);
+
+			await user.click(
+				screen.getByRole("button", { name: /search properties/i }),
+			);
+			const searchInput = screen.getByPlaceholderText("Search properties");
+			expect(searchInput).toHaveFocus();
+
+			await user.type(searchInput, "HOUSE 5");
+			expect(screen.getAllByRole("tab")).toHaveLength(1);
+			await user.click(screen.getByRole("tab"));
+
+			await user.type(searchInput, "x");
+			expect(screen.getByText("No matching properties")).toBeInTheDocument();
+			await user.click(screen.getByRole("button", { name: /clear search/i }));
+
+			expect(screen.getAllByRole("tab")).toHaveLength(6);
+			expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+				"House 5",
+			);
+			expect(
+				screen.getByRole("button", { name: /search properties/i }),
+			).toHaveFocus();
+		});
+
+		it("switches the open property from its tab", async () => {
+			const user = userEvent.setup();
+			usePropertiesStore.setState({
+				properties: [
+					{ id: "1", name: "Sunset Villa", userId: "test-user-id" },
+					{ id: "2", name: "Ocean View", userId: "test-user-id" },
+				],
+			});
+
+			renderWithProviders(<PropertyList />);
+
+			const tabs = screen.getAllByRole("tab");
+			expect(tabs).toHaveLength(2);
+			expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+
+			await user.click(tabs[1]);
+
+			expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+			expect(tabs[0]).toHaveAttribute("aria-selected", "false");
+			expect(
+				screen.getByRole("heading", { name: "Ocean View" }),
+			).toBeInTheDocument();
+			const panel = screen.getByRole("tabpanel");
+			expect(tabs[1]).toHaveAttribute("aria-controls", panel.id);
+			expect(panel).toHaveAttribute("aria-labelledby", tabs[1].id);
+		});
+	});
+
 	describe("Adding Properties", () => {
 		it("opens dialog on add click", async () => {
 			const user = userEvent.setup();

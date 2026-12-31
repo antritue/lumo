@@ -287,11 +287,12 @@
 			"deleteTitle": "Xóa nhà?",
 			"deleteMessage": "Nhà \"{name}\" sẽ bị xóa vĩnh viễn. Không thể hoàn tác",
 			"deleteConfirm": "Xóa nhà",
-			"searchPlaceholder": "Tìm nhà...",
-			"previous": "Trước",
-			"next": "Sau",
-			"selectPrompt": "Chọn nhà để xem chi tiết",
-			"backToProperties": "Quay lại danh sách",
+			"searchPlaceholder": "Tìm nhà",
+			"closeSearch": "Đóng tìm kiếm",
+			"clearSearch": "Xóa tìm kiếm",
+			"scrollTabsLeft": "Cuộn danh sách sang trái",
+			"scrollTabsRight": "Cuộn danh sách sang phải",
+			"noMatches": "Không tìm thấy nhà phù hợp",
 			"errors": {
 				"create": {
 					"title": "Thêm nhà thất bại",

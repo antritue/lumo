@@ -171,7 +171,10 @@ export function PropertyDetailServices({
 		formatServicePrice(service, ts("perMonth"), ts("unit"));
 
 	return (
-		<div className="space-y-3 sm:space-y-4">
+		<div
+			id="property-services"
+			className="min-w-0 scroll-mt-20 space-y-3 py-1 md:border-s md:border-border/60 md:ps-5"
+		>
 			<div className="flex items-center gap-2 sm:gap-3">
 				<h3 className="text-sm font-medium text-foreground">{t("title")}</h3>
 				<div className="flex items-center justify-center rounded-full bg-primary h-5 px-2 text-xs font-medium text-primary-foreground">
@@ -223,7 +226,7 @@ export function PropertyDetailServices({
 					{propertyServices.map((propertyService) => (
 						<div
 							key={propertyService.id}
-							className="inline-flex items-stretch rounded-xl bg-secondary text-sm font-medium overflow-hidden"
+							className="inline-flex lg:w-full lg:justify-between items-stretch rounded-xl bg-secondary text-sm font-medium overflow-hidden"
 						>
 							<button
 								type="button"
@@ -231,7 +234,7 @@ export function PropertyDetailServices({
 									setEditingService(propertyService);
 									setDialogMode("edit");
 								}}
-								className="flex flex-col items-start justify-center gap-0.5 pl-2.5 pr-1 py-1.5 hover:bg-muted transition-colors cursor-pointer min-w-0 sm:pl-3 sm:pr-1.5"
+								className="flex flex-1 flex-col items-start justify-center gap-0.5 pl-2.5 pr-1 py-1.5 hover:bg-muted transition-colors cursor-pointer min-w-0 sm:pl-3 sm:pr-1.5"
 							>
 								<span className="truncate max-w-[140px] leading-tight">
 									{propertyService.serviceName}

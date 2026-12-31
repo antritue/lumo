@@ -1,10 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { DeletePropertyDialog } from "./delete-property-dialog";
 import { PropertyDetail } from "./property-detail";
-import { PropertySidebar } from "./property-sidebar";
+import { getPropertyTabId, PropertyTabBar } from "./property-tab-bar";
 import { usePropertiesStore } from "./store";
 import type { Property } from "./types";
 import { UpsertPropertyDialog } from "./upsert-property-dialog";
@@ -24,24 +25,33 @@ export function PropertyList() {
 	const [deletingProperty, setDeletingProperty] = useState<Property | null>(
 		null,
 	);
-	const [showMobileDetail, setShowMobileDetail] = useState(false);
+	const [query, setQuery] = useState("");
+	const [searchOpen, setSearchOpen] = useState(false);
 
-	const selectedProperty =
-		properties.find((p) => p.id === selectedPropertyId) ?? null;
+	const filteredProperties = useMemo(
+		() =>
+			properties.filter((property) =>
+				property.name.toLowerCase().includes(query.trim().toLowerCase()),
+			),
+		[properties, query],
+	);
+	const activeProperty =
+		filteredProperties.find((property) => property.id === selectedPropertyId) ??
+		filteredProperties[0] ??
+		null;
 
 	useEffect(() => {
-		if (properties.length > 0 && !selectedPropertyId) {
-			setSelectedPropertyId(properties[0].id);
+		const selectionExists =
+			selectedPropertyId !== null &&
+			properties.some((property) => property.id === selectedPropertyId);
+		if (!selectionExists) {
+			setSelectedPropertyId(properties[0]?.id ?? null);
 		}
 	}, [properties, selectedPropertyId]);
 
-	const handleSelect = (property: Property) => {
-		setSelectedPropertyId(property.id);
-		setShowMobileDetail(true);
-	};
-
-	const handleBack = () => {
-		setShowMobileDetail(false);
+	const closeSearch = () => {
+		setSearchOpen(false);
+		setQuery("");
 	};
 
 	const handleSave = async (id: string | null, name: string) => {
@@ -54,50 +64,44 @@ export function PropertyList() {
 
 	return (
 		<>
-			<div className="hidden lg:flex h-[calc(100vh-14.5rem)]">
-				{/* Sidebar */}
-				<div className="w-80 shrink-0 border-r border-border bg-background flex flex-col h-full">
-					<PropertySidebar
-						properties={properties}
-						selectedId={selectedPropertyId}
-						onSelect={handleSelect}
-						onAdd={() => setIsAdding(true)}
-					/>
-				</div>
+			<div className="space-y-3 pt-3 sm:pt-4">
+				<PropertyTabBar
+					visibleProperties={filteredProperties}
+					activeProperty={activeProperty}
+					query={query}
+					searchOpen={searchOpen}
+					onQueryChange={setQuery}
+					onSearchOpenChange={setSearchOpen}
+					onSelect={(property) => setSelectedPropertyId(property.id)}
+					onAdd={() => setIsAdding(true)}
+				/>
 
-				{/* Detail */}
-				<div className="flex-1 min-w-0 flex flex-col h-full">
-					{selectedProperty ? (
+				{activeProperty ? (
+					<div
+						role="tabpanel"
+						id="property-panel"
+						aria-labelledby={getPropertyTabId(activeProperty.id)}
+					>
 						<PropertyDetail
-							property={selectedProperty}
+							property={activeProperty}
 							onEdit={setEditingProperty}
 							onDelete={setDeletingProperty}
-							onBack={handleBack}
 						/>
-					) : (
-						<div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-							{t("selectPrompt")}
-						</div>
-					)}
-				</div>
-			</div>
-
-			{/* Mobile */}
-			<div className="lg:hidden">
-				{showMobileDetail && selectedProperty ? (
-					<PropertyDetail
-						property={selectedProperty}
-						onEdit={setEditingProperty}
-						onDelete={setDeletingProperty}
-						onBack={handleBack}
-					/>
+					</div>
 				) : (
-					<PropertySidebar
-						properties={properties}
-						selectedId={selectedPropertyId}
-						onSelect={handleSelect}
-						onAdd={() => setIsAdding(true)}
-					/>
+					<div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center text-sm text-muted-foreground">
+						<p>{t("noMatches")}</p>
+						{query && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={closeSearch}
+							>
+								{t("clearSearch")}
+							</Button>
+						)}
+					</div>
 				)}
 			</div>
 
