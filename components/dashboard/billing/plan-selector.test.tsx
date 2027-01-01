@@ -35,9 +35,7 @@ describe("PlanSelector", () => {
 		expect(screen.getByText(/300\.000₫/)).toBeInTheDocument();
 		expect(screen.getByText(/1\.000\.000₫/)).toBeInTheDocument();
 		expect(
-			screen.getByText(
-				/Changing the term replaces the QR, not the memo\. Keep it exact so we can match your payment$/,
-			),
+			screen.getByText("Keep the memo exact so we can match your payment"),
 		).toBeInTheDocument();
 	});
 
@@ -53,7 +51,7 @@ describe("PlanSelector", () => {
 		expect(onChoose).toHaveBeenCalledWith("yearly");
 	});
 
-	it("disables all options and hides help while preparing", () => {
+	it("disables all options while preparing", () => {
 		const phase: CheckoutPhase = { type: "preparing", plan: "quarterly" };
 		renderWithProviders(<PlanSelector phase={phase} onChoose={vi.fn()} />);
 
@@ -65,7 +63,7 @@ describe("PlanSelector", () => {
 			"true",
 		);
 		expect(
-			screen.queryByText(/Changing the term replaces the QR/),
+			screen.queryByText("Keep the memo exact so we can match your payment"),
 		).not.toBeInTheDocument();
 	});
 

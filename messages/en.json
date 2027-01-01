@@ -111,7 +111,7 @@
 		"checkout": {
 			"chooseTerm": "Choose how long you want Plus",
 			"transferTitle": "Scan with VietQR",
-			"transferIntro": "Scan the code or transfer below. This screen updates automatically when your payment arrives",
+			"transferIntro": "This screen updates automatically when your payment arrives",
 			"preparingQr": "Preparing your QR...",
 			"updatingQr": "Updating QR...",
 			"choosePlanPrompt": "Choose 3 or 12 months to show a QR code",
@@ -126,7 +126,7 @@
 			"confirmedBody": "Your Plus access is active. You can close this window",
 			"close": "Close",
 			"qrAlt": "VietQR code for this order",
-			"changePlanHelp": "Changing the term replaces the QR, not the memo. Keep it exact so we can match your payment",
+			"memoHelp": "Keep the memo exact so we can match your payment",
 			"cancelOrder": "Cancel payment",
 			"confirmedBodyWithDate": "Your Plus access is active through {date}. You can close this window",
 			"errors": {
