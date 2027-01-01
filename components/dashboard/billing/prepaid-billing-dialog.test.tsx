@@ -268,9 +268,12 @@ describe("PrepaidBillingDialog", () => {
 			).toBeInTheDocument();
 			expect(
 				within(dialog).getByText(
-					/This screen updates automatically when your payment arrives$/,
+					/^This screen updates automatically when your payment arrives$/,
 				),
 			).toBeInTheDocument();
+			expect(
+				within(dialog).queryByText(/Scan the code or transfer below/),
+			).not.toBeInTheDocument();
 		});
 	});
 

@@ -111,7 +111,7 @@
 		"checkout": {
 			"chooseTerm": "Chọn thời hạn bạn muốn dùng Plus",
 			"transferTitle": "Quét mã VietQR",
-			"transferIntro": "Quét mã hoặc chuyển khoản vào tài khoản bên dưới. Màn hình sẽ tự cập nhật khi tiền về",
+			"transferIntro": "Màn hình tự cập nhật ngay khi khoản thanh toán của bạn đến",
 			"preparingQr": "Đang tạo mã QR...",
 			"updatingQr": "Đang cập nhật mã QR...",
 			"choosePlanPrompt": "Chọn 3 hoặc 12 tháng để hiện mã QR",
@@ -126,7 +126,7 @@
 			"confirmedBody": "Gói Plus của bạn đã có hiệu lực. Bạn có thể đóng cửa sổ này",
 			"close": "Đóng",
 			"qrAlt": "Mã VietQR của đơn này",
-			"changePlanHelp": "Đổi thời hạn sẽ tạo mã QR mới nhưng không đổi nội dung chuyển khoản. Giữ nguyên nội dung này để chúng tôi xác nhận được thanh toán của bạn",
+			"memoHelp": "Giữ nguyên nội dung chuyển khoản để chúng tôi xác nhận được thanh toán của bạn",
 			"cancelOrder": "Hủy thanh toán",
 			"confirmedBodyWithDate": "Gói Plus của bạn có hiệu lực đến {date}. Bạn có thể đóng cửa sổ này",
 			"errors": {

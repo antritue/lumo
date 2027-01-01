@@ -59,8 +59,15 @@ export function PrepaidBillingDialog({
 				<DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto gap-5 p-5 sm:max-w-176 sm:p-6">
 					<DialogHeader className="pr-8">
 						<DialogTitle>{checkoutT("transferTitle")}</DialogTitle>
-						<DialogDescription className="text-balance">
-							{checkoutT("transferIntro")}
+						<DialogDescription className="flex items-center justify-center gap-2 text-sm font-medium text-foreground">
+							<span
+								aria-hidden="true"
+								className="relative flex size-2 shrink-0"
+							>
+								<span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+								<span className="relative inline-flex size-2 rounded-full bg-primary" />
+							</span>
+							<span className="text-balance">{checkoutT("transferIntro")}</span>
 						</DialogDescription>
 					</DialogHeader>
 

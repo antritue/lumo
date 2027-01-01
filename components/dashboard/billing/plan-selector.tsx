@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check, Info, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
 	PREPAID_PLAN_IDS,
@@ -87,8 +87,9 @@ export function PlanSelector({ phase, onChoose }: PlanSelectorProps) {
 				})}
 			</div>
 			{showHelp && (
-				<p className="mt-2.5 text-xs text-muted-foreground">
-					{checkoutT("changePlanHelp")}
+				<p className="mt-2.5 flex items-start gap-1.5 text-xs text-secondary-foreground">
+					<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+					<span>{checkoutT("memoHelp")}</span>
 				</p>
 			)}
 		</fieldset>
