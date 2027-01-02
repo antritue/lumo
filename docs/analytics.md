@@ -23,11 +23,12 @@ The website ID is public (it appears in the page source); it is not a secret. An
 
 ## Implementation
 
-| File                      | Purpose                                                                                                                                                                                              |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/layout.tsx`          | Loads `https://cloud.umami.is/script.js` via `next/script`, with `data-exclude-search="true"` so query strings never reach Umami. Renders nothing when the website ID is unset.                      |
-| `lib/analytics.ts`        | `track(event, data)` for client-side events. Calls `window.umami.track()` and automatically adds the current `locale` from `<html lang>`. No-ops when the website ID or `window.umami` is missing.   |
-| `lib/analytics-server.ts` | `trackServerEvent({ event, url, data })` for server-owned events. Posts to `https://gateway.umami.is/api/send` with a 3-second timeout and swallows failures so analytics never breaks app behavior. |
+| File                      | Purpose                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/layout.tsx`          | Loads the Umami tracker from `/stats/script.js` via `next/script`, with `data-host-url="/stats"` and `data-exclude-search="true"` so query strings never reach Umami. Renders nothing when the website ID is unset.                                                                                                 |
+| `lib/analytics.ts`        | `track(event, data)` for client-side events. Calls `window.umami.track()` and automatically adds the current `locale` from `<html lang>`. No-ops when the website ID or `window.umami` is missing.                                                                                                                  |
+| `lib/analytics-server.ts` | `trackServerEvent({ event, url, data })` for server-owned events. Posts to `https://gateway.umami.is/api/send` with a 3-second timeout and swallows failures so analytics never breaks app behavior.                                                                                                                |
+| `next.config.ts`          | Proxies `/stats/script.js` → `https://cloud.umami.is/script.js` and `/stats/api/send` → `https://gateway.umami.is/api/send` on the first-party domain. Umami Cloud hosts are blocked by common ad blockers/tracking-protection lists (EasyPrivacy, Disconnect); the proxy keeps visits from being silently dropped. |
 
 ## Events
 
@@ -78,7 +79,7 @@ Analytics runs in any environment where `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set, u
 4. Trigger events: click a marketing CTA, sign in, create a property/room/payment, start or cancel checkout, or delete a test account.
 5. `checkout_completed` requires the SePay webhook; forward Test mode deliveries with the SePay CLI as described in [the payments guide](./sepay-payments.md#test-mode-with-the-sepay-cli).
 
-If no events arrive, check whether an ad blocker is blocking `cloud.umami.is` and allow it for localhost.
+If no events arrive, check DevTools → Network for `/stats/script.js` and `/stats/api/send`. A response containing `{"beep":"boop"}` means Umami treated the browser as a bot (common with headless/automation browsers); real browsers return `cache`/`sessionId`. Also check `localStorage.getItem("umami.disabled")` is not set and that `data-domains` matches the exact hostname.
 
 ### Preview
 
