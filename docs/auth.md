@@ -115,5 +115,6 @@ All auth logic is colocated in `components/dashboard/auth/`:
 
 - `store.ts`: Zustand state (user, loading).
 - `use-auth.ts`: Hook providing `signInWithGoogle` and `signOut`.
+- `use-auth-actions.ts`: Hook wrapping `signInWithGoogle` and `signOut` with shared error state and dialog copy.
 - `auth-provider.tsx`: Root-level listener for the dashboard.
 - `index.ts`: Public API for the feature.

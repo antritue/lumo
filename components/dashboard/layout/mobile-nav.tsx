@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { isPathActive, navItems } from "./nav-config";
+import { NavLink } from "./nav-link";
 
 export function MobileNav() {
 	const pathname = usePathname();
@@ -16,12 +16,11 @@ export function MobileNav() {
 				{navItems.map((item) => {
 					const isActive = isPathActive(pathname ?? "", item);
 					const label = t(item.shortLabelKey ?? item.labelKey);
-
 					return (
-						<Link
+						<NavLink
 							key={item.href}
-							href={item.href}
-							aria-label={t(item.labelKey)}
+							item={item}
+							ariaLabel={t(item.labelKey)}
 							className={cn(
 								"flex h-16 flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 transition-colors",
 								isActive
@@ -36,7 +35,7 @@ export function MobileNav() {
 							>
 								{label}
 							</span>
-						</Link>
+						</NavLink>
 					);
 				})}
 			</div>

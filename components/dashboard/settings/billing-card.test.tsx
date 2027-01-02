@@ -9,7 +9,10 @@ import { useBillingStore } from "../billing/store";
 import { SettingsBillingCard } from "./billing-card";
 
 const mockUseAuth = vi.fn();
-vi.mock("../auth", () => ({
+vi.mock("@/lib/supabase", () => ({
+	supabase: {},
+}));
+vi.mock("@/components/dashboard/auth/use-auth", () => ({
 	useAuth: () => mockUseAuth(),
 }));
 
@@ -180,6 +183,9 @@ describe("SettingsBillingCard", () => {
 
 		it("shows an error dialog when Google sign-in fails", async () => {
 			const user = userEvent.setup();
+			const consoleSpy = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => {});
 			useAuthStore.setState({ user: null, loading: false });
 			mockUseAuth.mockReturnValue({
 				signInWithGoogle: vi.fn().mockRejectedValue(new Error("auth failed")),
@@ -192,6 +198,7 @@ describe("SettingsBillingCard", () => {
 			expect(
 				screen.getByRole("heading", { name: /auth failed/i }),
 			).toBeInTheDocument();
+			consoleSpy.mockRestore();
 		});
 
 		it("opens directly on the QR screen from Upgrade", async () => {

@@ -8,6 +8,8 @@ import type {
 	PaymentRecord,
 	ServiceCharge,
 } from "@/components/dashboard/rent-payments/types";
+import { useTourAdvance } from "@/components/dashboard/tour/use-tour-advance";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { ErrorState } from "@/components/shared/error-state";
 import {
 	Popover,
@@ -47,6 +49,8 @@ export function RoomPaymentsSection({
 	isPaymentLocked = false,
 }: RoomPaymentsSectionProps) {
 	const t = useTranslations("app.rentPayments");
+	const addPaymentAnchor = useTourAnchor<HTMLButtonElement>("room-add-payment");
+	const advanceTour = useTourAdvance("room-add-payment");
 
 	return (
 		<div className="space-y-4">
@@ -105,10 +109,15 @@ export function RoomPaymentsSection({
 							</span>
 						) : (
 							<button
+								{...addPaymentAnchor.props(
+									"flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer",
+								)}
 								type="button"
-								onClick={onAdd}
+								onClick={() => {
+									advanceTour();
+									onAdd();
+								}}
 								disabled={isPaymentsLoading}
-								className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
 								aria-label={t("addButton")}
 							>
 								<Plus className="h-4 w-4" />

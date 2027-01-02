@@ -12,7 +12,16 @@ export function isValidEmail(email: string): boolean {
 	return EMAIL_PATTERN.test(email);
 }
 
-export function formatPeriod(period: string): string {
+export function formatYearMonth(year: number, month: number): string {
+	return `${year}-${month.toString().padStart(2, "0")}`;
+}
+
+export function getCurrentPeriod(): string {
+	const now = new Date();
+	return formatYearMonth(now.getFullYear(), now.getMonth() + 1);
+}
+
+export function formatMonthYear(period: string): string {
 	const [year, month] = period.split("-");
 	return `${month}-${year}`;
 }

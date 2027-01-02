@@ -4,6 +4,9 @@ import { DoorOpen, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { getPropertyRoomAnchor } from "@/components/dashboard/tour/store";
+import { useTourAdvance } from "@/components/dashboard/tour/use-tour-advance";
+import { useTourAnchor } from "@/components/dashboard/tour/use-tour-anchor";
 import { ErrorState } from "@/components/shared/error-state";
 import {
 	Popover,
@@ -25,13 +28,85 @@ import { UpsertRoomDialog } from "../rooms/upsert-room-dialog";
 import { VacantBadge } from "../rooms/vacancy-badge";
 import { useTenantsStore } from "../tenants/store";
 
+interface PropertyRoomRowProps {
+	room: Room;
+	isVacant: boolean;
+	onEdit: () => void;
+	onDelete: () => void;
+}
+
+function PropertyRoomRow({
+	room,
+	isVacant,
+	onEdit,
+	onDelete,
+}: PropertyRoomRowProps) {
+	const t = useTranslations("app.properties");
+	const tourAnchorId = getPropertyRoomAnchor(room.id);
+	const tourAnchor = useTourAnchor<HTMLDivElement>(tourAnchorId);
+	const advanceTour = useTourAdvance(tourAnchorId);
+
+	return (
+		<div
+			{...tourAnchor.props(
+				"flex items-center gap-3 px-3.5 py-3 rounded-xl bg-card border border-border",
+			)}
+		>
+			<Link
+				href={`/dashboard/rooms/${room.id}?from=properties`}
+				onClick={advanceTour}
+				className="flex items-center gap-3 flex-1 min-w-0 rounded-lg -mx-1.5 -my-1.5 px-1.5 py-1.5 hover:bg-muted/50 transition-colors"
+			>
+				<div className="hidden items-center justify-center rounded-lg bg-secondary p-2 shrink-0 sm:flex">
+					<DoorOpen className="h-4 w-4 text-muted-foreground" />
+				</div>
+				<div className="flex flex-1 min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+					<p className="text-sm font-medium truncate">{room.name}</p>
+					{isVacant && <VacantBadge />}
+				</div>
+				{room.monthlyRent ? (
+					<p className="text-sm font-semibold shrink-0 whitespace-nowrap text-foreground tabular-nums">
+						{formatCurrency(room.monthlyRent)}
+					</p>
+				) : (
+					<p className="text-sm shrink-0 text-muted-foreground">—</p>
+				)}
+			</Link>
+			<Popover>
+				<PopoverTrigger className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-muted transition-colors cursor-pointer shrink-0">
+					<MoreHorizontal className="h-4 w-4" />
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-36 p-1.5">
+					<div className="flex flex-col gap-0.5">
+						<button
+							type="button"
+							onClick={onEdit}
+							className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg hover:bg-muted transition-colors cursor-pointer text-left"
+						>
+							<Pencil className="h-3.5 w-3.5" />
+							{t("edit")}
+						</button>
+						<button
+							type="button"
+							onClick={onDelete}
+							className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg hover:bg-muted hover:text-destructive transition-colors cursor-pointer text-left"
+						>
+							<Trash2 className="h-3.5 w-3.5" />
+							{t("delete")}
+						</button>
+					</div>
+				</PopoverContent>
+			</Popover>
+		</div>
+	);
+}
+
 interface PropertyDetailRoomsProps {
 	propertyId: string;
 }
 
 export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 	const rt = useTranslations("app.rooms");
-	const t = useTranslations("app.properties");
 	const rooms = useRoomsStore((state) => state.rooms);
 	const propertyRoomsRequest = useRoomsStore(
 		(state) => state.propertyRoomsRequest,
@@ -173,59 +248,13 @@ export function PropertyDetailRooms({ propertyId }: PropertyDetailRoomsProps) {
 					{propertyRooms.length > 0 && (
 						<div className="space-y-1">
 							{propertyRooms.map((room) => (
-								<div
+								<PropertyRoomRow
 									key={room.id}
-									className="flex items-center gap-3 px-3.5 py-3 rounded-xl bg-card border border-border"
-								>
-									<Link
-										href={`/dashboard/rooms/${room.id}?from=properties`}
-										className="flex items-center gap-3 flex-1 min-w-0 rounded-lg -mx-1.5 -my-1.5 px-1.5 py-1.5 hover:bg-muted/50 transition-colors"
-									>
-										<div className="hidden items-center justify-center rounded-lg bg-secondary p-2 shrink-0 sm:flex">
-											<DoorOpen className="h-4 w-4 text-muted-foreground" />
-										</div>
-										<div className="flex flex-1 min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-											<p className="text-sm font-medium truncate">
-												{room.name}
-											</p>
-											{vacantRoomIds.has(room.id) && <VacantBadge />}
-										</div>
-										{room.monthlyRent ? (
-											<p className="text-sm font-semibold shrink-0 whitespace-nowrap text-foreground tabular-nums">
-												{formatCurrency(room.monthlyRent)}
-											</p>
-										) : (
-											<p className="text-sm shrink-0 text-muted-foreground">
-												—
-											</p>
-										)}
-									</Link>
-									<Popover>
-										<PopoverTrigger className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-muted transition-colors cursor-pointer shrink-0">
-											<MoreHorizontal className="h-4 w-4" />
-										</PopoverTrigger>
-										<PopoverContent align="end" className="w-36 p-1.5">
-											<div className="flex flex-col gap-0.5">
-												<button
-													type="button"
-													onClick={() => setUpsertRoom(room)}
-													className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg hover:bg-muted transition-colors cursor-pointer text-left"
-												>
-													<Pencil className="h-3.5 w-3.5" />
-													{t("edit")}
-												</button>
-												<button
-													type="button"
-													onClick={() => setDeletingRoom(room)}
-													className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg hover:bg-muted hover:text-destructive transition-colors cursor-pointer text-left"
-												>
-													<Trash2 className="h-3.5 w-3.5" />
-													{t("delete")}
-												</button>
-											</div>
-										</PopoverContent>
-									</Popover>
-								</div>
+									room={room}
+									isVacant={vacantRoomIds.has(room.id)}
+									onEdit={() => setUpsertRoom(room)}
+									onDelete={() => setDeletingRoom(room)}
+								/>
 							))}
 						</div>
 					)}

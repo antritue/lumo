@@ -4,6 +4,11 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBillingStore } from "@/components/dashboard/billing/store";
 import type { Tenant } from "@/components/dashboard/tenants/types";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
+import { DEMO_ROOM_IDS } from "@/lib/constants";
 import { renderWithProviders } from "@/test/render";
 import { RoomLimitReachedError, useRoomsStore } from "../rooms/store";
 import type { Room } from "../rooms/types";
@@ -59,6 +64,7 @@ describe("PropertyDetailRooms", () => {
 		});
 		useTenantsStore.getState().clearStore();
 		useTenantsStore.setState({ fetchTenants: vi.fn() });
+		useTourStore.getState().clearStore();
 		useRoomsStore.setState({
 			rooms: [],
 			propertyRoomsRequest: null,
@@ -303,6 +309,44 @@ describe("PropertyDetailRooms", () => {
 			await user.click(confirmButton);
 
 			expect(deleteRoom).toHaveBeenCalledWith("1");
+		});
+	});
+
+	describe("Tour", () => {
+		const startTourAtPropertyRoom = () => {
+			useTourStore.setState({
+				status: "active",
+				stepIndex: getTourStepIndex("propertyRoom"),
+			});
+		};
+
+		it("advances the tour when the Room 103 link is clicked", () => {
+			startTourAtPropertyRoom();
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: DEMO_ROOM_IDS.room103, name: "Room 103" })],
+			});
+
+			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
+			fireEvent.click(screen.getByRole("link", { name: /room 103/i }));
+
+			expect(useTourStore.getState().stepIndex).toBe(getTourStepIndex("room"));
+		});
+
+		it("does not advance the tour when the row menu is opened", async () => {
+			const user = userEvent.setup();
+			startTourAtPropertyRoom();
+			useRoomsStore.setState({
+				rooms: [mockRoom({ id: DEMO_ROOM_IDS.room103, name: "Room 103" })],
+			});
+
+			renderWithProviders(<PropertyDetailRooms propertyId="prop-1" />);
+			const roomCard = screen.getByText("Room 103").closest("a")
+				?.parentElement as HTMLElement;
+			await user.click(within(roomCard).getByRole("button"));
+
+			expect(useTourStore.getState().stepIndex).toBe(
+				getTourStepIndex("propertyRoom"),
+			);
 		});
 	});
 

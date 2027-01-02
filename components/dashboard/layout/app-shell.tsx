@@ -1,5 +1,6 @@
 import { AuthReminderBanner } from "../auth/auth-reminder-banner";
 import { PaymentWatcher } from "../billing/payment-watcher";
+import { TourCard } from "../tour/tour-card";
 import { AppHeader } from "./header";
 import { MobileNav } from "./mobile-nav";
 import { AppSidebar } from "./sidebar";
@@ -21,6 +22,7 @@ export function AppShell({ children }: AppShellProps) {
 				</div>
 			</main>
 			<MobileNav />
+			<TourCard />
 		</div>
 	);
 }

@@ -8,6 +8,10 @@ import { usePropertiesStore } from "@/components/dashboard/properties/store";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import { useRoomServicesStore } from "@/components/dashboard/rooms/room-services-store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
 import { renderWithProviders } from "@/test/render";
 import { DemoSeedInitializer } from "./demo-seed-initializer";
 
@@ -18,6 +22,7 @@ function resetAll() {
 	useRoomsStore.getState().clearStore();
 	useRoomServicesStore.getState().clearStore();
 	useRentPaymentsStore.getState().clearStore();
+	useTourStore.getState().clearStore();
 }
 
 function propertyCount() {
@@ -35,15 +40,16 @@ describe("DemoSeedInitializer", () => {
 		expect(container.textContent).toBe("");
 	});
 
-	it("does not seed while auth is resolving", () => {
+	it("does not seed or start the tour while auth is resolving", () => {
 		useAuthStore.setState({ user: null, loading: true });
 
 		renderWithProviders(<DemoSeedInitializer />);
 
 		expect(propertyCount()).toBe(0);
+		expect(useTourStore.getState().status).toBe("idle");
 	});
 
-	it("seeds once auth resolves as guest", () => {
+	it("seeds demo data and starts the tour once auth resolves as guest", () => {
 		const { rerender } = renderWithProviders(<DemoSeedInitializer />);
 		expect(propertyCount()).toBe(0);
 
@@ -52,9 +58,13 @@ describe("DemoSeedInitializer", () => {
 
 		expect(propertyCount()).toBe(2);
 		expect(useRoomsStore.getState().rooms).toHaveLength(5);
+		expect(useTourStore.getState().status).toBe("active");
+		expect(useTourStore.getState().stepIndex).toBe(
+			getTourStepIndex("overview"),
+		);
 	});
 
-	it("does not seed for authenticated users", () => {
+	it("does not seed or start the tour for authenticated users", () => {
 		useAuthStore.setState({
 			user: { id: "user-1" } as unknown as User,
 			loading: false,
@@ -63,6 +73,7 @@ describe("DemoSeedInitializer", () => {
 		renderWithProviders(<DemoSeedInitializer />);
 
 		expect(propertyCount()).toBe(0);
+		expect(useTourStore.getState().status).toBe("idle");
 	});
 
 	it("does not reseed on re-render once data exists", () => {
@@ -104,5 +115,28 @@ describe("DemoSeedInitializer", () => {
 		await waitFor(() => {
 			expect(propertyCount()).toBe(2);
 		});
+	});
+
+	it("keeps an active tour at its step when the effect runs again", () => {
+		useTourStore.setState({
+			status: "active",
+			stepIndex: getTourStepIndex("room"),
+		});
+		useAuthStore.setState({ user: null, loading: false });
+
+		const { rerender } = renderWithProviders(<DemoSeedInitializer />);
+		rerender(<DemoSeedInitializer />);
+
+		expect(useTourStore.getState().status).toBe("active");
+		expect(useTourStore.getState().stepIndex).toBe(getTourStepIndex("room"));
+	});
+
+	it("does not reopen a dismissed tour", () => {
+		useTourStore.getState().skip();
+		useAuthStore.setState({ user: null, loading: false });
+
+		renderWithProviders(<DemoSeedInitializer />);
+
+		expect(useTourStore.getState().status).toBe("dismissed");
 	});
 });

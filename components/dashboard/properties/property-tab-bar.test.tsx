@@ -1,7 +1,11 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
 import { renderWithProviders } from "@/test/render";
 import { PropertyTabBar } from "./property-tab-bar";
 import type { Property } from "./types";
@@ -193,6 +197,25 @@ describe("PropertyTabBar", () => {
 			});
 			expect(
 				screen.getByRole("button", { name: "Scroll properties right" }),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("Tour", () => {
+		beforeEach(() => {
+			useTourStore.getState().clearStore();
+		});
+
+		it("highlights the tab bar during the property tabs step", () => {
+			useTourStore.setState({
+				status: "active",
+				stepIndex: getTourStepIndex("propertyTabs"),
+			});
+
+			renderTabBar();
+
+			expect(
+				document.querySelector('[data-tour-highlight="property-tabs"]'),
 			).toBeInTheDocument();
 		});
 	});

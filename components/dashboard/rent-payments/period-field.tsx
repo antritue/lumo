@@ -2,7 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { formatPeriod } from "@/lib/utils";
+import { formatMonthYear } from "@/lib/utils";
 import { MonthPicker } from "./month-picker";
 
 interface PeriodFieldProps {
@@ -50,7 +50,7 @@ export function PeriodField({
 		<div className="space-y-2">
 			<p className="text-sm font-medium">{t("form.period")}</p>
 			<div className="flex h-12 items-center justify-between rounded-xl border border-border bg-secondary/50 px-4 text-base">
-				{formatPeriod(period)}
+				{formatMonthYear(period)}
 				<Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
 			</div>
 			<p className="text-sm leading-relaxed text-muted-foreground">

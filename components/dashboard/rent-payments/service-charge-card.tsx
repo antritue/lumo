@@ -55,6 +55,7 @@ function MeterReadingInput({
 				disabled={disabled}
 				onFocus={onFocus}
 				onBlur={onBlur}
+				data-tour-target={field === "currentReading" ? "" : undefined}
 				className={cn(
 					"h-9 w-full text-right tabular-nums",
 					isInvalid && "border-destructive focus-visible:ring-destructive",
@@ -203,6 +204,7 @@ export function ServiceChargeCard({
 							value={charge.usage?.toString() ?? ""}
 							onChange={(value) => onChange("usage", value)}
 							disabled={disabled}
+							data-tour-target=""
 							className="h-9 w-32 shrink-0 text-right tabular-nums"
 							aria-label={`${charge.serviceName} usage`}
 						/>

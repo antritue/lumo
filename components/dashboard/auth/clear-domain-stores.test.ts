@@ -3,6 +3,10 @@ import { usePropertiesStore } from "@/components/dashboard/properties/store";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import {
+	getTourStepIndex,
+	useTourStore,
+} from "@/components/dashboard/tour/store";
 import { clearAllDomainStores } from "./clear-domain-stores";
 import { useAuthStore } from "./store";
 
@@ -50,8 +54,17 @@ describe("clearAllDomainStores", () => {
 			],
 		});
 
+		useTourStore.setState({
+			status: "dismissed",
+			stepIndex: getTourStepIndex("room"),
+		});
+
 		clearAllDomainStores();
 
+		expect(useTourStore.getState().status).toBe("idle");
+		expect(useTourStore.getState().stepIndex).toBe(
+			getTourStepIndex("overview"),
+		);
 		expect(useAuthStore.getState().user).toBeNull();
 		expect(useAuthStore.getState().isAuthBannerDismissed).toBe(false);
 		expect(usePropertiesStore.getState().properties).toEqual([]);

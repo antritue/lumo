@@ -1,7 +1,11 @@
 "use client";
 
 import { Info, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useTourActive, useTourStore } from "@/components/dashboard/tour/store";
+import { Button } from "@/components/ui/button";
+import type { Locale } from "@/lib/constants";
+import { seedDemoStores } from "@/lib/demo-seed";
 import { useAuthStore } from "./store";
 
 export function AuthReminderBanner() {
@@ -11,6 +15,8 @@ export function AuthReminderBanner() {
 		(state) => state.isAuthBannerDismissed,
 	);
 	const dismissAuthBanner = useAuthStore((state) => state.dismissAuthBanner);
+	const tourActive = useTourActive();
+	const locale = useLocale() as Locale;
 	const t = useTranslations("app.authBanner");
 
 	// Show when unauthenticated, not dismissed, and finished loading
@@ -36,6 +42,19 @@ export function AuthReminderBanner() {
 					</p>
 				</div>
 			</div>
+			{!tourActive && (
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => {
+						// Restarting replaces guest demo edits with fresh tour data.
+						seedDemoStores(locale, { reseed: true });
+						useTourStore.getState().start();
+					}}
+				>
+					{t("tour")}
+				</Button>
+			)}
 			<button
 				type="button"
 				onClick={dismissAuthBanner}
