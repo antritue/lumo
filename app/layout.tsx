@@ -35,8 +35,9 @@ export default async function RootLayout({
 				{children}
 				{umamiWebsiteId && (
 					<Script
-						src="https://cloud.umami.is/script.js"
+						src="/stats/script.js"
 						strategy="afterInteractive"
+						data-host-url="/stats"
 						data-website-id={umamiWebsiteId}
 						data-domains={umamiDomain}
 						data-exclude-search="true"
