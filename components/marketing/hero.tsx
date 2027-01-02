@@ -1,6 +1,6 @@
 import { ArrowRight, Sun } from "lucide-react";
-import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { TrackedLink } from "@/components/shared/tracked-link";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { getPromoAssets } from "@/lib/promo-assets";
@@ -40,12 +40,17 @@ export async function Hero() {
 
 				{/* CTAs */}
 				<div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-in slide-in-from-bottom-4 fade-in duration-700 delay-300">
-					<Link href="/dashboard" target="_blank">
+					<TrackedLink
+						href="/dashboard"
+						target="_blank"
+						event="cta_clicked"
+						eventData={{ location: "hero" }}
+					>
 						<Button size="lg" className="h-12 px-8 text-base w-55">
 							{t("launchApp")}
 							<ArrowRight className="ml-2 h-5 w-5" />
 						</Button>
-					</Link>
+					</TrackedLink>
 				</div>
 
 				{/* Product promo video */}

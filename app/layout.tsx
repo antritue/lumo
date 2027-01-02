@@ -1,7 +1,15 @@
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 import { getAppLocale } from "@/lib/app-locale";
+
+const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+const umamiDomain =
+	process.env.VERCEL_ENV === "production"
+		? new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://www.lumo.homes")
+				.hostname
+		: undefined;
 
 const inter = Inter({
 	variable: "--font-inter",
@@ -25,6 +33,15 @@ export default async function RootLayout({
 				)}
 			>
 				{children}
+				{umamiWebsiteId && (
+					<Script
+						src="https://cloud.umami.is/script.js"
+						strategy="afterInteractive"
+						data-website-id={umamiWebsiteId}
+						data-domains={umamiDomain}
+						data-exclude-search="true"
+					/>
+				)}
 			</body>
 		</html>
 	);

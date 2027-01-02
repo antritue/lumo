@@ -18,6 +18,7 @@ We use a modern, type-safe stack designed for stability and developer experience
 -   **Database & Auth**: [Supabase](https://supabase.com) - Postgres database ([Schema](./database.md)) and Google-only authentication ([Auth Flow](./auth.md)).
 -   **Payments**: [SePay](https://sepay.vn) - VietQR bank-transfer checkout with HMAC-verified webhook confirmation. See [the payments guide](./sepay-payments.md).
 -   **State Management**: [Zustand](https://zustand-demo.pmnd.rs) - Lightweight state management for domain logic.
+-   **Analytics**: [Umami Cloud](https://umami.is) - Cookieless product analytics. See [the analytics guide](./analytics.md).
 -   **Validation**: [Zod](https://zod.dev) - Schema validation for API and forms.
 -   **Internationalization**: [next-intl](https://next-intl-docs.vercel.app) - App-wide localization.
 -   **Linting/Formatting**: [Biome](https://biomejs.dev) - Fast, all-in-one linter and formatter (replaces ESLint/Prettier).
@@ -98,6 +99,7 @@ We use a multi-project setup to balance development speed with production data s
     SEPAY_BANK_ACCOUNT=your_receiving_account
     SEPAY_VA_ACCOUNT=optional_virtual_account
     SEPAY_ACCOUNT_HOLDER=optional_display_name
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID=your_test_site_website_id
     ```
 
     Get your Resend API key from the [Resend dashboard](https://resend.com) under **API Keys**.
@@ -110,6 +112,8 @@ We use a multi-project setup to balance development speed with production data s
     ```
 
     The URL **must include `/api/sepay/webhook`** — otherwise events hit the root route.
+
+    **Analytics:** Product analytics uses [Umami Cloud](https://umami.is) (cookieless, privacy-friendly). Use two Umami websites: the production site's ID in Vercel **Production**, and a separate **test** site's ID in `.env.local` and Vercel **Preview**. Analytics runs whenever `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set, so test events stay isolated from production. Leave it empty to disable analytics. See [the analytics guide](./analytics.md) for the event list and testing steps.
 
     **Production webhooks:** endpoint at `https://www.lumo.homes/api/sepay/webhook` in Live mode, with production env vars on the host (`SEPAY_WEBHOOK_SECRET`, `SEPAY_BANK_NAME`, `SEPAY_BANK_ACCOUNT`, and `SEPAY_VA_ACCOUNT` when the live bank link uses a virtual account). Full checklist in [the payments guide](./sepay-payments.md).
 

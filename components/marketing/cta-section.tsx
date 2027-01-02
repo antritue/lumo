@@ -1,6 +1,6 @@
 import { ArrowRight, Sun } from "lucide-react";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { TrackedLink } from "@/components/shared/tracked-link";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 
@@ -28,12 +28,17 @@ export async function CtaSection() {
 					</p>
 
 					<div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-						<Link href="/dashboard" target="_blank">
+						<TrackedLink
+							href="/dashboard"
+							target="_blank"
+							event="cta_clicked"
+							eventData={{ location: "cta_section" }}
+						>
 							<Button size="lg" className="h-12 px-8">
 								{t("launchApp")}
 								<ArrowRight className="ml-2 h-4 w-4" />
 							</Button>
-						</Link>
+						</TrackedLink>
 					</div>
 				</div>
 			</div>

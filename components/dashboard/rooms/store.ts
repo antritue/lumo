@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { useTenantsStore } from "@/components/dashboard/tenants/store";
+import { track } from "@/lib/analytics";
 import { apiRequest, HttpError } from "@/lib/api/http";
 import { getNextRoomNumber } from "@/lib/rooms";
 import {
@@ -169,8 +170,9 @@ export const useRoomsStore = create<RoomsState>()(
 				notes = null,
 			) => {
 				const input = { name, propertyId, monthlyRent, notes };
+				const user = useAuthStore.getState().user;
 
-				const created: Room = useAuthStore.getState().user
+				const created: Room = user
 					? await apiRequest<Room>("/api/rooms", {
 							method: "POST",
 							headers: { "Content-Type": "application/json" },
@@ -187,10 +189,14 @@ export const useRoomsStore = create<RoomsState>()(
 					: { id: crypto.randomUUID(), ...input };
 
 				set((state) => ({ rooms: [...state.rooms, created] }));
+				track("room_created", { mode: user ? "user" : "guest", count: 1 });
 			},
 
 			createRooms: async (propertyId, count, monthlyRent = null) => {
-				if (useAuthStore.getState().user) {
+				const user = useAuthStore.getState().user;
+				const mode = user ? "user" : "guest";
+
+				if (user) {
 					const created = await apiRequest<Room[]>("/api/rooms/bulk", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
@@ -206,6 +212,7 @@ export const useRoomsStore = create<RoomsState>()(
 					});
 
 					set((state) => ({ rooms: [...state.rooms, ...created] }));
+					track("room_created", { mode, count });
 					return;
 				}
 
@@ -224,6 +231,7 @@ export const useRoomsStore = create<RoomsState>()(
 				}));
 
 				set((state) => ({ rooms: [...state.rooms, ...created] }));
+				track("room_created", { mode, count });
 			},
 
 			updateRoom: async (id, name, monthlyRent, notes) => {

@@ -12,6 +12,7 @@ The project documentation is split into two main guides:
 
 -   **[Product Overview](./docs/product.md)**: Understand the "Why" behind Lumo - target audience, core problems we solve, principles, and roadmap.
 -   **[Development Guide](./docs/development.md)**: Understand the "How" - tech stack, project structure, setup instructions, and coding conventions.
+-   **[Analytics Guide](./docs/analytics.md)**: What we track with Umami, event properties, configuration, and how to test events locally or in preview.
 
 ---
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { FaqAccordion } from "@/components/marketing/islands/faq-accordion";
+import { TrackedLink } from "@/components/shared/tracked-link";
 import { Button } from "@/components/ui/button";
 import {
 	FREE_ROOM_LIMIT,
@@ -67,7 +67,13 @@ export function PrepaidPricing() {
 										</p>
 									</div>
 									<Button asChild variant="outline" className="w-full">
-										<Link href="/dashboard">{t("startFree")}</Link>
+										<TrackedLink
+											href="/dashboard"
+											event="cta_clicked"
+											eventData={{ location: "pricing_free" }}
+										>
+											{t("startFree")}
+										</TrackedLink>
 									</Button>
 								</div>
 							) : (
@@ -102,9 +108,13 @@ export function PrepaidPricing() {
 															: "border-primary/40",
 													)}
 												>
-													<Link href="/dashboard/settings">
+													<TrackedLink
+														href="/dashboard/settings"
+														event="cta_clicked"
+														eventData={{ location: `pricing_${plan}` }}
+													>
 														{t(`choose.${plan}`)}
-													</Link>
+													</TrackedLink>
 												</Button>
 											</div>
 										);

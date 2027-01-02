@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 					Privacy Policy
 				</h1>
 				<p className="text-muted-foreground text-sm mb-10">
-					Last updated: February 2026
+					Last updated: January 2027
 				</p>
 
 				<section className="mb-10">
@@ -74,6 +74,18 @@ export default function PrivacyPage() {
 
 				<section className="mb-10">
 					<h2 className="text-xl font-medium text-foreground mb-3">
+						Analytics
+					</h2>
+					<p className="text-foreground/80 leading-relaxed">
+						We use Umami Cloud to collect aggregate, cookieless usage statistics
+						— such as page views and key actions like creating a property or
+						recording a payment. We do not send tenant names, contact details,
+						or other personal information to our analytics provider.
+					</p>
+				</section>
+
+				<section className="mb-10">
+					<h2 className="text-xl font-medium text-foreground mb-3">
 						Third-party services
 					</h2>
 					<p className="text-foreground/80 leading-relaxed mb-3">
@@ -85,6 +97,10 @@ export default function PrivacyPage() {
 						</li>
 						<li>
 							<strong>Supabase</strong> — for authentication and data storage
+						</li>
+						<li>
+							<strong>Umami Cloud</strong> — for privacy-friendly, cookieless
+							usage analytics
 						</li>
 					</ul>
 				</section>

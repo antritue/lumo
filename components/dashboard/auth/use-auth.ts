@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "./store";
 
@@ -8,6 +9,8 @@ export function useAuth() {
 	const loading = useAuthStore((state) => state.loading);
 
 	const signInWithGoogle = async () => {
+		track("signin_started");
+
 		const { error } = await supabase.auth.signInWithOAuth({
 			provider: "google",
 			options: {
