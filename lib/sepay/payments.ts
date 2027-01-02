@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { trackServerEvent } from "@/lib/analytics-server";
 import { DATABASE_TABLES, PREPAID_PLANS } from "@/lib/constants";
 import type { OrderRow } from "@/lib/sepay/orders";
 import { getSepayBankConfig } from "@/lib/sepay/provider";
@@ -151,6 +152,11 @@ async function settlePendingOrder(
 	input: TransferInput,
 ): Promise<PaymentOutcome> {
 	if (await activateOrder(admin, order, input)) {
+		await trackServerEvent({
+			event: "checkout_completed",
+			url: "/dashboard/settings",
+			data: { plan: order.plan, amount_vnd: order.amount_vnd },
+		});
 		return "paid";
 	}
 

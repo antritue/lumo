@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { track } from "@/lib/analytics";
 import { apiRequest } from "@/lib/api/http";
 import type { PrepaidPlan } from "@/lib/constants";
 import type {
@@ -133,6 +134,7 @@ export const useBillingStore = create<BillingState>()(
 						if (userId && useAuthStore.getState().user?.id === userId) {
 							set({ pendingOrder: data.order });
 						}
+						track("checkout_started", { plan });
 						return data.order;
 					} catch (error) {
 						console.error("Failed to start checkout:", error);
@@ -142,6 +144,7 @@ export const useBillingStore = create<BillingState>()(
 
 				cancelPendingOrder: async () => {
 					const userId = useAuthStore.getState().user?.id;
+					const plan = get().pendingOrder?.plan ?? "unknown";
 
 					try {
 						await apiRequest(CHECKOUT_ENDPOINT, {
@@ -153,6 +156,7 @@ export const useBillingStore = create<BillingState>()(
 						if (userId && useAuthStore.getState().user?.id === userId) {
 							set({ pendingOrder: null });
 						}
+						track("checkout_cancelled", { plan });
 					} catch (error) {
 						console.error("Failed to cancel payment:", error);
 						throw error;

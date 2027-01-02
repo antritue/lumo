@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
+import { track } from "@/lib/analytics";
 
 interface SettingsState {
 	isDeleting: boolean;
@@ -33,6 +34,7 @@ export const useSettingsStore = create<SettingsState>()(
 						throw new Error(body.error ?? "Failed to delete account");
 					}
 
+					track("account_deleted");
 					set({ isDeleting: false });
 				} catch (err) {
 					const message =

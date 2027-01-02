@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
+import { track } from "@/lib/analytics";
 import { apiRequest } from "@/lib/api/http";
 import {
 	isScopedRequestLoading,
@@ -116,6 +117,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 					set((state) => ({
 						rentPayments: [...state.rentPayments, data],
 					}));
+					track("payment_recorded", { mode: "user", status });
 
 					return data.id;
 				}
@@ -135,6 +137,7 @@ export const useRentPaymentsStore = create<RentPaymentsState>()(
 						},
 					],
 				}));
+				track("payment_recorded", { mode: "guest", status });
 				return id;
 			},
 

@@ -11,10 +11,15 @@ const mocks = vi.hoisted(() => ({
 		virtualAccount: null as string | null,
 		accountHolder: "Preview",
 	},
+	trackServerEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/sepay/provider", () => ({
 	getSepayBankConfig: () => mocks.bankConfig,
+}));
+
+vi.mock("@/lib/analytics-server", () => ({
+	trackServerEvent: (...args: unknown[]) => mocks.trackServerEvent(...args),
 }));
 
 interface EventRow {
@@ -159,6 +164,7 @@ const transfer = (overrides: Record<string, unknown> = {}) => ({
 describe("processTransfer", () => {
 	beforeEach(() => {
 		mocks.bankConfig.virtualAccount = null;
+		mocks.trackServerEvent.mockClear();
 	});
 
 	it("activates an exact pending payment once and records the verdict", async () => {
@@ -183,6 +189,12 @@ describe("processTransfer", () => {
 			source_id: "92704",
 			order_id: "order-1",
 			outcome: "paid",
+		});
+		expect(mocks.trackServerEvent).toHaveBeenCalledOnce();
+		expect(mocks.trackServerEvent).toHaveBeenCalledWith({
+			event: "checkout_completed",
+			url: "/dashboard/settings",
+			data: { plan: "quarterly", amount_vnd: 300_000 },
 		});
 	});
 
@@ -250,6 +262,7 @@ describe("processTransfer", () => {
 
 		expect(state.rpcCalls).toHaveLength(1);
 		expect(state.events.size).toBe(1);
+		expect(mocks.trackServerEvent).toHaveBeenCalledOnce();
 	});
 
 	it("records a cancelled_order verdict for a payment on a cancelled order", async () => {

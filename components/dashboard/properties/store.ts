@@ -3,6 +3,7 @@ import { devtools } from "zustand/middleware";
 import { useAuthStore } from "@/components/dashboard/auth/store";
 import { useRentPaymentsStore } from "@/components/dashboard/rent-payments/store";
 import { useRoomsStore } from "@/components/dashboard/rooms/store";
+import { track } from "@/lib/analytics";
 import { apiRequest } from "@/lib/api/http";
 import type { LoadStatus } from "@/lib/store/request-state";
 import type { Property } from "./types";
@@ -71,6 +72,7 @@ export const usePropertiesStore = create<PropertiesState>()(
 					: { id: crypto.randomUUID(), userId: "", name };
 
 				set((state) => ({ properties: [...state.properties, created] }));
+				track("property_created", { mode: user ? "user" : "guest" });
 			},
 
 			updateProperty: async (id, name) => {

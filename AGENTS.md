@@ -16,7 +16,7 @@ Knowledge graph at `graphify-out/`. Use `graphify query|path|explain` for codeba
 
 ## verification
 
-After every code change, run these checks:
+Never stage changes after making edits. Do not run `git add` or otherwise stage files. Leave all changes unstaged for the user to review. After every code change, run these checks:
 
 ```
 npm run lint:fix && npm run typecheck && npm test && npx fallow dead-code
